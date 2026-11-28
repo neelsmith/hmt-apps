@@ -2,7 +2,11 @@
 
 ## Repository version tag
 
-Current version:  **0.15.0**
+Current version:  **0.15.1**
+
+**0.15.1**, *?*:
+
+- expands checks for bad DSE entries in grouping errors by page in `dsecheck-paginated.html` and in `dsecheck-viz.html`.
 
 
 **0.15.0**, *Nov. 28, 2026*:
@@ -268,6 +272,8 @@ Current version:  **0.15.0**
 
 
 ### `dsecheck-paginated.html`
+
+**0.1.1**, *Nov. 28, 2026*: Expand check for inconsistencies when grouping by page.
 
 **0.1.0**, *Nov. 27, 2026*: Review consistency of DSE indexing and group results by  MS page.
 

@@ -62,8 +62,8 @@
   function describe(pr) {
     if (!pr.total) return pr.records ? `${plural(pr.records, 'DSE record', 'DSE records')}; no inconsistencies` : 'no DSE records (no indexed text); no inconsistencies';
     const bits = [];
-    if (pr.badRecords) bits.push(`${plural(pr.badRecords, 'DSE record', 'DSE records')} naming a text not in the release`);
     if (pr.missingScholia) bits.push(`${plural(pr.missingScholia, 'scholion', 'scholia')} without a DSE record`);
+    if (pr.unknownScholia) bits.push(`${plural(pr.unknownScholia, 'DSE record', 'DSE records')} for a scholion not in the editions`);
     return `${plural(pr.total, 'inconsistency', 'inconsistencies')}: ${bits.join('; ')}`;
   }
 

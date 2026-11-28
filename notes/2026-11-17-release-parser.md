@@ -560,3 +560,11 @@ Update (propernames): the scholia of a page are interleaved with the Iliad line 
 
 ## Compact status box (2026-11-28)
 - The status box above the form (`#loading-panel`) in the apps that share `src/apps/iliad-scholia/style.css` (iliad-scholia, all-scholia, editorial, iliad-scholia-image, iliad-scholia-columns) is now one compact line (about 36 px high, was about 90): smaller padding, no paragraph margins. With a load error and the drop zone it grows as needed. The other apps already keep their status line in the header. Browser-checked (scratchpad `ui-test-panel.js`).
+
+## dsecheck-paginated.html: also DSE records for scholia not in the editions (2026-11-28)
+
+- Each page now has two sections: scholia without a DSE record that comment on Iliad lines on the page (as before), and the DSE records that put a scholion on the page though the edition lacks it. `src/scholia-check.js`: `missingScholia` also returns `unknown` (from `checkDse(...).versions[].unknown` of scholia versions that have a text; lemma/comment records merged per scholion and surface); `ScholiaPage` has `unknown` and `codex`; `ScholiaPageCheck.unknown` is the total. Pages that have only the second kind are in the menu; counts there are `a + b`. Real release: 1,993 scholia without a record; 103 DSE records for scholia not in the editions, on 47 pages (all Escorial in the current release's first entries). Tests in `test/scholia-check.test.js`; browser-checked (scratchpad `ui-test-dscpg2.js`; the older `ui-test-dscpg.js` still expects the first-kind-only page).
+
+## dsecheck-viz.html: same criteria as dsecheck-paginated (2026-11-28)
+
+- `src/page-problems.js` now charges a page with `missingScholia` (as before) plus `unknownScholia` (DSE records for scholia not in the editions, from `scholiaMissingByPage(...).pages[].unknown`) instead of `badRecords` (every DSE record on the page whose passage was not in the texts). So *Iliad* lines the text lacks and non-CTS passages no longer count on the light table (dse-check still reports them). Tooltip text updated; new `test/page-problems.test.js`.

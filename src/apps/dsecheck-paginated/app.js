@@ -1,5 +1,6 @@
-// Browser UI for "Scholia without DSE records, by page": the scholia of the editions that no DSE record names, one
-// manuscript page at a time (the page the DSE gives the Iliad line each comments on).  Uses the shared sources inlined
+// Browser UI for "Scholia without DSE records, by page": one manuscript page at a time, with (1) the scholia of the
+// editions that no DSE record names and that comment on Iliad lines the DSE puts on the page, and (2) the DSE records
+// that put a scholion on the page though the editions do not have it.  Uses the shared sources inlined
 // ahead of this file (see index.html).  Address: `?page=<surface URN or id such as 12r>`, or `?page=none` for scholia
 // whose Iliad line has no DSE record.
 (function () {
@@ -23,6 +24,8 @@
 
   /** What each chip shows in the popover. @type {WeakMap<Element, MissingScholion>} */
   const chipData = new WeakMap();
+  /** What each chip of a DSE record without a scholion shows. @type {WeakMap<Element, UnknownScholion>} */
+  const unknownData = new WeakMap();
   const pop = el('div', 'popover');
   pop.id = 'popover';
   pop.setAttribute('role', 'tooltip');
@@ -30,9 +33,16 @@
   document.body.appendChild(pop);
 
   function showPop(chip) {
+    const u = unknownData.get(chip);
     const m = chipData.get(chip);
-    if (!m) return;
+    if (!m && !u) return;
     pop.textContent = '';
+    if (u) {
+      pop.appendChild(el('p', 'on', `${u.label} ${u.ref} is not in the text of the edition, but ${u.records.length === 1 ? 'a DSE record names it' : `${u.records.length} DSE records name it`}:`));
+      for (const r of u.records) pop.appendChild(el('p', '', `record ${n(r.row)}: ${r.passage} → ${r.imageroi || '(no image)'}`));
+      place(chip);
+      return;
+    }
     for (const t of m.texts) {
       if (!t.text.trim()) continue;
       const p = el('p');
@@ -41,6 +51,10 @@
       pop.appendChild(p);
     }
     if (m.comments.length) pop.appendChild(el('p', 'on', `Comments on Iliad ${m.comments.join(', ')}`));
+    place(chip);
+  }
+  /** Show the popover next to a chip. */
+  function place(chip) {
     pop.hidden = false;
     const r = chip.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
@@ -74,6 +88,14 @@
     return ok;
   }
   async function copyChip(chip) {
+    const u = unknownData.get(chip);
+    if (u) {
+      const ok = await copyText(u.records.map(r => r.passage).join('\n'));
+      showPop(chip);
+      pop.appendChild(el('p', 'copied', ok ? 'Passage URN copied to the clipboard' : 'Could not copy to the clipboard'));
+      setStatus(ok ? `Copied the DSE passage of scholion ${u.ref}` : `Could not copy scholion ${u.ref} to the clipboard`);
+      return;
+    }
     const m = chipData.get(chip);
     if (!m) return;
     const ok = await copyText(diplomaticText(m));
@@ -99,6 +121,9 @@
 
   // --- pages ------------------------------------------------------------------------
 
+  /** Label of a page; with the codex when the pages are in more than one. */
+  const nameOf = p => !p.page ? 'No page' : manyCodices && p.codex ? `${shortVersionLabel(p.codex)}, ${p.label}` : p.label;
+  let manyCodices = false;
   const addressOf = p => p.page ? p.page : 'none';
   const idOf = p => p.page ? p.page.slice(p.page.lastIndexOf(':') + 1) : 'none';
 
@@ -112,7 +137,7 @@
     const sel = $('pages');
     sel.textContent = '';
     result.pages.forEach((p, i) => {
-      const o = el('option', '', `${p.page ? p.label : 'No page'} (${n(p.scholia.length)})`);
+      const o = el('option', '', `${nameOf(p)} (${n(p.scholia.length)}${p.unknown.length ? ` + ${n(p.unknown.length)}` : ''})`);
       o.value = String(i);
       sel.appendChild(o);
     });
@@ -126,41 +151,58 @@
     const data = result.pages[i];
     hidePop();
     $('pages').value = String(i);
-    $('page-title').textContent = data.page ? `Scholia on ${data.label}` : 'Scholia whose Iliad line has no DSE record';
-    $('page-badge').className = `badge ${data.scholia.length ? 'warn' : 'ok'}`;
-    $('page-badge').textContent = plural(data.scholia.length, 'scholion', 'scholia');
+    $('page-title').textContent = data.page ? `Scholia on ${nameOf(data)}` : 'Scholia with no page';
+    const bits = [];
+    if (data.scholia.length) bits.push(`${plural(data.scholia.length, 'scholion', 'scholia')} without a DSE record`);
+    if (data.unknown.length) bits.push(`${plural(data.unknown.length, 'DSE record', 'DSE records')} without a scholion`);
+    $('page-badge').className = 'badge warn';
+    $('page-badge').textContent = bits.join(' · ');
     $('prev').disabled = i <= 0;
     $('next').disabled = i >= result.pages.length - 1;
     $('page-note').textContent = data.page
-      ? `Scholia of the editions that comment on an Iliad line the DSE puts on this page (${data.page}), and that no DSE record names.`
-      : 'These scholia have no DSE record, and no Iliad line they comment on has one either (or the index gives them no line), so no page can be given.';
+      ? `For this page (${data.page}): scholia of the editions that no DSE record names and that comment on an Iliad line the DSE puts on it; and DSE records that put a scholion on it though the editions do not have that scholion.`
+      : 'Scholia with no DSE record whose Iliad lines have no DSE record either (or that the index gives no line), so no page can be given; and DSE records for scholia not in the editions that name no page.';
 
     const groups = $('groups');
     groups.textContent = '';
-    /** @type {Map<string, MissingScholion[]>} */
-    const byVersion = new Map();
-    for (const s of data.scholia) {
-      const list = byVersion.get(s.version) ?? [];
-      list.push(s);
-      byVersion.set(s.version, list);
-    }
-    for (const [, list] of byVersion) {
-      const g = el('section', 'vgroup');
-      const h = el('h3', '', list[0].label + ' ');
-      h.appendChild(el('span', 'n', `· ${plural(list.length, 'scholion', 'scholia')}`));
-      g.appendChild(h);
-      const chips = el('div', 'chips');
-      for (const s of list) {
-        const x = el('span', 'chip', s.ref);
-        if (s.texts.some(t => t.text.trim())) { x.tabIndex = 0; x.setAttribute('role', 'button'); chipData.set(x, s); }
-        chips.appendChild(x);
+    /** @param {string} title @param {string} sub @param {any[]} items @param {(x: any) => string} versionOf @param {(chip: HTMLElement, x: any) => void} decorate */
+    const section = (title, sub, items, decorate) => {
+      const sec = el('section', 'finding');
+      const h = el('h3', 'sec', title + ' ');
+      h.appendChild(el('span', 'n', `· ${sub}`));
+      sec.appendChild(h);
+      /** @type {Map<string, any[]>} */
+      const byVersion = new Map();
+      for (const x of items) {
+        const list = byVersion.get(x.version) ?? [];
+        list.push(x);
+        byVersion.set(x.version, list);
       }
-      g.appendChild(chips);
-      groups.appendChild(g);
-    }
+      for (const [, list] of byVersion) {
+        const g = el('section', 'vgroup');
+        const vh = el('h4', '', list[0].label + ' ');
+        vh.appendChild(el('span', 'n', `· ${list.length}`));
+        g.appendChild(vh);
+        const chips = el('div', 'chips');
+        for (const x of list) {
+          const c = el('span', 'chip', x.ref);
+          decorate(c, x);
+          chips.appendChild(c);
+        }
+        g.appendChild(chips);
+        sec.appendChild(g);
+      }
+      groups.appendChild(sec);
+    };
+    if (data.scholia.length) section('Scholia with no DSE record', 'comment on Iliad lines on this page', data.scholia, (c, s) => {
+      if (s.texts.some(t => t.text.trim())) { c.tabIndex = 0; c.setAttribute('role', 'button'); chipData.set(c, s); }
+    });
+    if (data.unknown.length) section('DSE records for scholia not in the editions', `on this page`, data.unknown, (c, u) => {
+      c.classList.add('unk'); c.tabIndex = 0; c.setAttribute('role', 'button'); unknownData.set(c, u);
+    });
     const q = `?page=${encodeURIComponent(addressOf(data)).replace(/%3A/gi, ':')}`;
     if (push !== undefined && location.search !== q) (push ? history.pushState : history.replaceState).call(history, null, '', q);
-    document.title = `Scholia without DSE records – ${data.page ? data.label : 'no page'}`;
+    document.title = `Scholia and the DSE – ${nameOf(data).toLowerCase() === 'no page' ? 'no page' : nameOf(data)}`;
   }
 
   /** Index of the page the address names (a surface URN, or its id such as `12r`, or `none`), else null. */
@@ -182,9 +224,10 @@
     result = scholiaMissingByPage(rel);
     $('drop').hidden = true;
     $('report').hidden = false;
+    manyCodices = new Set(result.pages.map(p => p.codex).filter(Boolean)).size > 1;
     renderNav();
     $('intro').textContent = result.versions
-      ? `${plural(result.missing, 'scholion', 'scholia')} of the ${plural(result.passages, 'scholion', 'scholia')} in the editions (${plural(result.versions, 'version', 'versions')}) ${result.missing === 1 ? 'has' : 'have'} no DSE record. They are grouped by the manuscript page of the Iliad line they comment on; choose a page, or step through the pages.`
+      ? `${plural(result.missing, 'scholion', 'scholia')} of the ${plural(result.passages, 'scholion', 'scholia')} in the editions (${plural(result.versions, 'version', 'versions')}) ${result.missing === 1 ? 'has' : 'have'} no DSE record. They are grouped by the manuscript page of the Iliad line they comment on. ${plural(result.unknown, 'DSE record puts', 'DSE records put')} a scholion on a page though the editions do not have it; those are listed on the page they name. Choose a page, or step through the pages; the numbers in the menu are the scholia without a DSE record, then (after +) the DSE records without a scholion.`
       : 'This release has no edition of scholia.';
     const warnings = [];
     if (!result.dse) warnings.push('The release has no DSE records, so every scholion is listed.');
@@ -193,7 +236,7 @@
     $('warning').textContent = warnings.join(' ');
     $('report').querySelector('#pager').hidden = !result.pages.length;
     show(pageFromAddress() ?? 0, false);
-    setStatus(`${rel.library.name}: ${result.missing ? plural(result.missing, 'scholion', 'scholia') + ' without a DSE record' : 'every scholion has a DSE record'}`);
+    setStatus(`${rel.library.name}: ${plural(result.missing, 'scholion', 'scholia')} without a DSE record, ${plural(result.unknown, 'DSE record', 'DSE records')} for a scholion not in the editions`);
   }
 
   function showProblem(msg) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.1.0">
+<meta name="app-version" content="0.1.1">
 <title>DSE check, light table</title>
 <style>
   :root {
@@ -127,7 +127,7 @@
 <header>
   <h1>DSE check, light table</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/dsecheck-viz/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/dsecheck-viz/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -2138,6 +2138,16 @@ function bookOfRef(ref) {
 }
 
 /**
+ * A DSE record for a scholion that is not in the text editions.
+ * @typedef {Object} UnknownScholion
+ * @property {string} version   Version URN of the scholia.
+ * @property {string} label
+ * @property {string} ref       Reference of the scholion, e.g. `1.10` (its lemma and comment records are one scholion).
+ * @property {string} surface   The page the records put it on ("" if none).
+ * @property {{passage: string, imageroi: string, row: number}[]} records  The DSE records, as written (`row` is the position in the DSE, from 1).
+ */
+
+/**
  * The scholia of the editions with no DSE record, with the *Iliad* passages each comments on.
  * @param {import('./hmt-release.js').HmtRelease} release
  */
@@ -2177,7 +2187,18 @@ function missingScholia(release) {
       list.push({ version: v.version, label: v.label, ref: m.ref, urn, comments: commentsOn.get(urn) ?? [], targets: targetsOf.get(urn) ?? [], text: m.text, texts: m.texts });
     }
   }
-  return { dse: check.found, commentary: pairs.length > 0, versions, passages, list };
+  /** @type {UnknownScholion[]} */
+  const unknown = [];
+  for (const v of check.versions) {
+    if (!SCH_VERSION.test(v.version) || !v.hasText) continue;
+    for (const u of v.unknown) {
+      const ref = u.ref.replace(/\.(lemma|comment)$/, '');
+      let e = unknown.find(x => x.version === v.version && x.ref === ref && x.surface === u.surface);
+      if (!e) { e = { version: v.version, label: v.label, ref, surface: u.surface, records: [] }; unknown.push(e); }
+      e.records.push({ passage: u.passage, imageroi: u.imageroi, row: u.row });
+    }
+  }
+  return { dse: check.found, commentary: pairs.length > 0, versions, passages, list, unknown };
 }
 
 /**
@@ -2202,7 +2223,9 @@ function scholiaMissingByBook(release) {
  * @typedef {Object} ScholiaPage
  * @property {string} page    Surface URN, e.g. `urn:cite2:hmt:msA.v1:12r`; "" for scholia whose *Iliad* line has no DSE record.
  * @property {string} label   Short label, e.g. `folio 12, recto`; "no page" for "".
- * @property {MissingScholion[]} scholia
+ * @property {string} codex   Label of the codex the page is in ("" if none).
+ * @property {MissingScholion[]} scholia  Scholia with no DSE record that comment on *Iliad* lines on this page.
+ * @property {UnknownScholion[]} unknown   DSE records that put a scholion on this page though it is not in the text editions.
  */
 
 /**
@@ -2212,14 +2235,16 @@ function scholiaMissingByBook(release) {
  * @property {number} versions
  * @property {number} passages
  * @property {number} missing     Scholia no DSE record names.
+ * @property {number} unknown    DSE records for scholia that are not in the text editions.
  * @property {number} iliadLines  *Iliad* lines the DSE places on a page.
- * @property {ScholiaPage[]} pages  Only pages that have such scholia, in codex order; then the "no page" entry if any.
+ * @property {ScholiaPage[]} pages  Only pages that have either kind of finding, in codex order; then the "no page" entry if any.
  */
 
 /**
  * The scholia no DSE record names, grouped by the manuscript page of the *Iliad* line each comments on.  The page of a
  * line is the surface of the DSE record for that line, in the same edition of the *Iliad* as the index names.  A scholion on lines of several pages is listed under each; a scholion none of
- * whose lines has a DSE record is under the entry with `page` "".
+ * whose lines has a DSE record is under the entry with `page` "".  Each page also lists the DSE records that put a
+ * scholion on it though the scholion is not in the text editions.
  * @param {import('./hmt-release.js').HmtRelease} release
  * @returns {ScholiaPageCheck}
  */
@@ -2254,23 +2279,25 @@ function scholiaMissingByPage(release) {
   };
 
   // codex order of the pages, and their labels
-  /** @type {Map<string, {order: number, label: string}>} */
+  /** @type {Map<string, {order: number, label: string, codex: string}>} */
   const known = new Map();
   let order = 0;
-  for (const codex of codices(release)) for (const p of codex.pages) known.set(p.urn, { order: order++, label: p.short });
+  for (const codex of codices(release)) for (const p of codex.pages) known.set(p.urn, { order: order++, label: p.short, codex: codex.label });
   const labelOf = (/** @type {string} */ urn) => known.get(urn)?.label ?? urn.slice(urn.lastIndexOf(':') + 1);
 
-  /** @type {Map<string, MissingScholion[]>} */
+  /** @type {Map<string, {scholia: MissingScholion[], unknown: UnknownScholion[]}>} */
   const byPage = new Map();
+  const slot = (/** @type {string} */ p) => {
+    let e = byPage.get(p);
+    if (!e) { e = { scholia: [], unknown: [] }; byPage.set(p, e); }
+    return e;
+  };
   for (const s of found.list) {
     const pages = new Set();
     for (const c of s.targets) for (const p of pagesOf(c)) pages.add(p);
-    for (const p of pages.size ? pages : new Set([''])) {
-      const list = byPage.get(p) ?? [];
-      list.push(s);
-      byPage.set(p, list);
-    }
+    for (const p of pages.size ? pages : new Set([''])) slot(p).scholia.push(s);
   }
+  for (const u of found.unknown) slot(u.surface).unknown.push(u);
   const urns = [...byPage.keys()].filter(Boolean).sort((a, b) => {
     const x = known.get(a)?.order ?? Infinity, y = known.get(b)?.order ?? Infinity;
     return x === y ? a.localeCompare(b, 'en', { numeric: true }) : x - y;
@@ -2279,8 +2306,8 @@ function scholiaMissingByPage(release) {
   const iliadLines = surfaces.size;
   return {
     dse: found.dse, commentary: found.commentary, versions: found.versions, passages: found.passages,
-    missing: found.list.length, iliadLines,
-    pages: urns.map(u => ({ page: u, label: u ? labelOf(u) : 'no page', scholia: /** @type {MissingScholion[]} */ (byPage.get(u)) })),
+    missing: found.list.length, unknown: found.unknown.length, iliadLines,
+    pages: urns.map(u => ({ page: u, label: u ? labelOf(u) : 'no page', codex: known.get(u)?.codex ?? '', scholia: /** @type {any} */ (byPage.get(u)).scholia, unknown: /** @type {any} */ (byPage.get(u)).unknown })),
   };
 }
 
@@ -2290,11 +2317,14 @@ function scholiaMissingByPage(release) {
 /**
  * DSE inconsistencies by manuscript page, for the light table of `dsecheck-viz.html`.  A page is charged with:
  *
- *  - `badRecords`: DSE records that name it as their surface but whose passage is not in the release's texts (or is not a CTS URN)
- *    (see `checkDse`; image problems are not counted here);
+ * the same two findings as `dsecheck-paginated.html` (see `scholiaMissingByPage`):
+ *
  *  - `missingScholia`: scholia of the editions that no DSE record names, placed on the page as `scholiaMissingByPage` places them
  *    (the page of the *Iliad* line the scholion comments on);
+ *  - `unknownScholia`: DSE records that put a scholion on the page (as their surface) though the editions do not have that scholion.
  *
+ * Other DSE problems (an *Iliad* line the text lacks, an image problem) are not counted here.
+
  * A page that no DSE record names (a cover, a blank leaf) has no text to be inconsistent about, so it counts 0.
  * `total` is the sum of the two.  Pure functions; no DOM access.
  *
@@ -2306,7 +2336,7 @@ function scholiaMissingByPage(release) {
 /**
  * @typedef {Object} PageProblems
  * @property {number} records         DSE records naming the page.
- * @property {number} badRecords
+ * @property {number} unknownScholia
  * @property {number} missingScholia
  * @property {number} total
  */
@@ -2329,8 +2359,8 @@ function pageProblems(release) {
   const check = checkDse(release);
   const scholia = scholiaMissingByPage(release);
   /** @type {Map<string, number>} */
-  const missing = new Map();
-  for (const p of scholia.pages) if (p.page) missing.set(p.page, p.scholia.length);
+  const missing = new Map(), unknown = new Map();
+  for (const p of scholia.pages) if (p.page) { missing.set(p.page, p.scholia.length); unknown.set(p.page, p.unknown.length); }
   /** @type {CodexProblems[]} */
   const out = [];
   for (const c of codices(release)) {
@@ -2341,10 +2371,10 @@ function pageProblems(release) {
     for (const p of c.pages) {
       const st = check.surfaces.get(p.urn);
       const records = st?.records ?? 0;
-      const badRecords = st?.badText ?? 0;
+      const unknownScholia = unknown.get(p.urn) ?? 0;
       const missingScholia = missing.get(p.urn) ?? 0;
-      const t = badRecords + missingScholia;
-      byPage.set(p.urn, { records, badRecords, missingScholia, total: t });
+      const t = unknownScholia + missingScholia;
+      byPage.set(p.urn, { records, unknownScholia, missingScholia, total: t });
       total += t;
       if (t) pagesWithProblems++;
     }
@@ -2419,8 +2449,8 @@ function pageProblems(release) {
   function describe(pr) {
     if (!pr.total) return pr.records ? `${plural(pr.records, 'DSE record', 'DSE records')}; no inconsistencies` : 'no DSE records (no indexed text); no inconsistencies';
     const bits = [];
-    if (pr.badRecords) bits.push(`${plural(pr.badRecords, 'DSE record', 'DSE records')} naming a text not in the release`);
     if (pr.missingScholia) bits.push(`${plural(pr.missingScholia, 'scholion', 'scholia')} without a DSE record`);
+    if (pr.unknownScholia) bits.push(`${plural(pr.unknownScholia, 'DSE record', 'DSE records')} for a scholion not in the editions`);
     return `${plural(pr.total, 'inconsistency', 'inconsistencies')}: ${bits.join('; ')}`;
   }
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="app-version" content="@@VERSION@@">
-<title>Scholia without DSE records, by page</title>
+<title>Scholia and the DSE, by page</title>
 <style>
   :root {
     --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
@@ -40,6 +40,9 @@
   .popover .copied { color: var(--accent); font-size: .8125rem; border-top: 1px solid var(--line); padding-top: .25rem; }
   .chip[tabindex] { cursor: copy; }
   .chips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 0; }
+  .chip.unk { border-style: dashed; }
+  h3.sec { margin: 1.1rem 0 .1rem; font-size: 1.05rem; }
+  h3.sec .n { color: var(--muted); font-weight: 400; font-size: .875rem; }
   .chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; font: .8125rem ui-monospace, Menlo, monospace; background: var(--panel); }
   .chip:hover { border-color: var(--accent); }
   #pages { font: inherit; padding: .25rem .4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
@@ -49,7 +52,7 @@
   .badge.ok { background: var(--okbg); color: var(--ok); }
   .badge.warn { background: var(--warnbg); color: var(--err); }
   .vgroup { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: .75rem 0; padding: .5rem .9rem; }
-  .vgroup h3 { font-size: .95rem; margin: 0; font-weight: 600; }
+  .vgroup h3, .vgroup h4 { font-size: .95rem; margin: 0; font-weight: 600; }
   .vgroup .n { color: var(--muted); font-weight: 400; font-size: .875rem; }
   .more { margin: .25rem 0 .5rem; }
   footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
@@ -58,7 +61,7 @@
 </head>
 <body>
 <header>
-  <h1>Scholia without DSE records, by manuscript page</h1>
+  <h1>Scholia and the DSE, by manuscript page</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
   <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/dsecheck-paginated/">Docs</a></span>
 </header>
@@ -81,8 +84,9 @@
   <p class="note" id="page-note"></p>
   <div id="groups"></div>
   <footer>
-    A scholion is listed here if the editions have it and no DSE record names it (its lemma and comment are one passage; subreferences are ignored).
-    The page is the manuscript page on which the DSE puts the <i>Iliad</i> line the index of scholia says the scholion comments on (not where the scholion
+    A scholion is listed as without a DSE record if the editions have it and no DSE record names it (its lemma and comment are one passage; subreferences are ignored).
+    A DSE record is listed as without a scholion if it puts a scholion on the page but the editions do not have that passage (shown dashed).
+    For the first kind, the page is the manuscript page on which the DSE puts the <i>Iliad</i> line the index of scholia says the scholion comments on (not where the scholion
     itself is written); a scholion that comments on lines of several pages is listed under each of them, and one whose lines have no DSE record is under "no page".
     Hover over (or focus) a reference to read the scholion; click it to copy its diplomatic text. Findings are warnings only.
   </footer>

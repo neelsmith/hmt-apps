@@ -8,8 +8,12 @@ Those of `dse-check.html` and `dsecheck-paginated.html` (editions, DSE records, 
 
 ## What is counted on a page
 
-- DSE records naming the page as their surface whose passage is not in the release's texts (or is not a CTS URN). Image problems are not counted.
+The same two findings as `dsecheck-paginated.html`:
+
 - Scholia that no DSE record names, placed on the page as in `dsecheck-paginated.html` (the page of the *Iliad* line the scholion comments on).
+- DSE records that put a scholion on the page (the record's surface) though the editions do not have that scholion.
+
+Other DSE problems (a record for an *Iliad* line the text lacks, a passage that is not a CTS URN, image problems) are not counted here; `dse-check.html` reports them.
 
 A page that no DSE record names (a cover, a blank leaf) counts 0: it has no text to be inconsistent about. Its badge is a grey **0**; the green ✓ is only for pages that have DSE records and no inconsistencies.
 
