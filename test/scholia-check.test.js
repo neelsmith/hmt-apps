@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease } from '../src/hmt-release.js';
-import { scholiaMissingByBook, scholiaMissingByPage, bookOfRef } from '../src/scholia-check.js';
+import { scholiaMissingByBook, scholiaMissingByPage, errorPagesByBook, bookOfRef } from '../src/scholia-check.js';
 
 const T = 'urn:cts:greekLit:tlg0012.tlg001';
 const S = 'urn:cts:greekLit:tlg5026';
@@ -133,4 +133,12 @@ test('scholiaMissingByPage: the current release, if present', { skip: !existsSyn
   const book = scholiaMissingByBook(parseRelease(readFileSync(new URL('../scratch/hmt-current.cex', import.meta.url), 'utf8')));
   assert.equal(r.missing, book.missing);
   assert.ok(r.pages.length > 1);
+});
+
+test('errorPagesByBook: pages with errors in each book of the Iliad', () => {
+  const r = errorPagesByBook(parseRelease(CEX));
+  assert.deepEqual([...r.keys()].sort((a, b) => a - b), [1, 2]);   // 99.99 is in no book; scholia the index does not place have no book
+  // book 1: scholia 1.10 (line 1.62) and 2.5 (line 1.5) on 12r, and the records for 1.62 and 1.5, which the text lacks
+  assert.deepEqual(r.get(1).map(p => [p.page, p.label, p.scholia, p.records]), [['urn:cite2:hmt:msA.v1:12r', '12r', 2, 2]]);
+  assert.deepEqual(r.get(2).map(p => [p.page, p.scholia, p.records]), [['urn:cite2:hmt:msA.v1:2v', 1, 1]]);
 });

@@ -22,5 +22,5 @@ dse-check.html  0.2.1
 coverage.html   0.3.0
 commentary-check.html   0.1.0
 dsecheck-paginated.html 0.1.1
-dsecheck-books.html 0.1.0
+dsecheck-books.html 0.1.1
 dsecheck-viz.html   0.1.1

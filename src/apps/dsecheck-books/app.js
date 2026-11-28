@@ -98,6 +98,9 @@
 
   // --- books ------------------------------------------------------------------------
 
+  /** @type {Map<number, BookErrorPage[]>} */ let errorPages = new Map();
+  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
+
   const bookName = b => b === 0 ? 'no book' : `book ${b}`;
   const slot = b => result.books.find(x => x.book === b);
 
@@ -167,6 +170,28 @@
       g.appendChild(chips);
       groups.appendChild(g);
     }
+    // manuscript pages with errors in this book, each linked to the codices app
+    const ep = errorPages.get(b) ?? [];
+    if (b !== 0) {
+      const sec = el('section', 'vgroup');
+      const h = el('h3', '', `Manuscript pages with errors in book ${b} `);
+      h.appendChild(el('span', 'n', `· ${plural(ep.length, 'page', 'pages')}`));
+      sec.appendChild(h);
+      if (!ep.length) sec.appendChild(el('p', 'note', 'No page has an error in this book.'));
+      const multi = new Set(ep.map(x => x.codex)).size > 1;
+      const chips = el('div', 'chips');
+      for (const x of ep) {
+        const a = el('a', 'chip', multi && x.codex ? `${x.codex} ${x.label}` : x.label);
+        a.href = CODICES_APP + formatPageQuery(x.page);
+        const why = [];
+        if (x.scholia) why.push(`${plural(x.scholia, 'scholion', 'scholia')} without a DSE record`);
+        if (x.records) why.push(`${plural(x.records, 'DSE record', 'DSE records')} for a line not in the text`);
+        a.title = `${x.page}: ${why.join('; ')}`;
+        chips.appendChild(a);
+      }
+      sec.appendChild(chips);
+      groups.appendChild(sec);
+    }
     const q = `?book=${b === 0 ? 'none' : b}`;
     if (push !== undefined && location.search !== q) (push ? history.pushState : history.replaceState).call(history, null, '', q);
     document.title = `Scholia without DSE records – ${bookName(b)}`;
@@ -191,6 +216,7 @@
 
   function start(rel) {
     result = scholiaMissingByBook(rel);
+    errorPages = errorPagesByBook(rel);
     $('drop').hidden = true;
     $('report').hidden = false;
     renderNav();

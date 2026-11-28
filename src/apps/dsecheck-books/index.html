@@ -42,6 +42,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 0; }
   .chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; font: .8125rem ui-monospace, Menlo, monospace; background: var(--panel); }
   .chip:hover { border-color: var(--accent); }
+  a.chip { text-decoration: none; color: var(--accent); }
   #books { display: flex; flex-wrap: wrap; gap: .3rem; margin: .75rem 0; padding: 0; list-style: none; }
   #books button { display: flex; flex-direction: column; align-items: center; min-width: 3rem; padding: .2rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); line-height: 1.2; }
   #books button:hover { border-color: var(--accent); }
@@ -89,6 +90,8 @@
     A scholion is listed here if the editions have it and no DSE record names it (its lemma and comment are one passage; subreferences are ignored).
     The book is the book of the <i>Iliad</i> passage the index of scholia says it comments on, not the number in the scholion's own reference; a scholion
     that comments on passages of several books is listed under each of them, and one the index does not place is under "no book".
+    At the end of each book, the manuscript pages with errors in it are listed, linked to the codices app: pages where scholia without a DSE record comment on
+    lines of the book that the DSE puts on the page, or where DSE records name lines of the book that are not in the text.
     Hover over (or focus) a reference to read the scholion; click it to copy its diplomatic text. Findings are warnings only.
   </footer>
 </main>

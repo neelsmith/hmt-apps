@@ -6,7 +6,7 @@ Current version:  **0.15.1**
 
 **0.15.1**, *?*:
 
-- expands checks for bad DSE entries in grouping errors by page in `dsecheck-paginated.html` and in `dsecheck-viz.html`.
+- expands checks for bad DSE entries in grouping errors by page in `dsecheck-paginated.html` and in `dsecheck-viz.html` and links to pages from `dsecheck-books.html`.
 
 
 **0.15.0**, *Nov. 28, 2026*:
@@ -280,5 +280,7 @@ Current version:  **0.15.1**
 
 
 ### `dsecheck-books.html`
+
+**0.1.1**, *Nov. 28, 2026*:  Adds list of pages with errors per book.
 
 **0.1.0**, *Nov. 27, 2026*: Review consistency of DSE indexing and group results by *Iliad* book.
