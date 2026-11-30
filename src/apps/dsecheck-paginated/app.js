@@ -122,6 +122,7 @@
   // --- pages ------------------------------------------------------------------------
 
   /** Label of a page; with the codex when the pages are in more than one. */
+  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
   const nameOf = p => !p.page ? 'No page' : manyCodices && p.codex ? `${shortVersionLabel(p.codex)}, ${p.label}` : p.label;
   let manyCodices = false;
   const addressOf = p => p.page ? p.page : 'none';
@@ -151,7 +152,15 @@
     const data = result.pages[i];
     hidePop();
     $('pages').value = String(i);
-    $('page-title').textContent = data.page ? `Scholia on ${nameOf(data)}` : 'Scholia with no page';
+    const title = $('page-title');
+    title.textContent = '';
+    if (data.page) {
+      title.appendChild(document.createTextNode('Scholia on '));
+      const a = el('a', '', nameOf(data));
+      a.href = CODICES_APP + formatPageQuery(data.page);
+      a.title = `Open ${data.page} in the codices app`;
+      title.appendChild(a);
+    } else title.textContent = 'Scholia with no page';
     const bits = [];
     if (data.scholia.length) bits.push(`${plural(data.scholia.length, 'scholion', 'scholia')} without a DSE record`);
     if (data.unknown.length) bits.push(`${plural(data.unknown.length, 'DSE record', 'DSE records')} without a scholion`);

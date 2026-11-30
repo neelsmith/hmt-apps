@@ -2,7 +2,12 @@
 
 ## Repository version tag
 
-Current version:  **0.15.1**
+Current version:  **0.15.2**
+
+**0.15.2**, *?*:
+
+- link from `dsecheck-paginated` to `codices`
+
 
 **0.15.1**, *Nov. 30, 2026*:
 
@@ -276,6 +281,10 @@ Current version:  **0.15.1**
 
 
 ### `dsecheck-paginated.html`
+
+
+**0.1.2**, *Nov. 30, 2026*: link from selected page to `codices.html` app.
+
 
 **0.1.1**, *Nov. 28, 2026*: Expand check for inconsistencies when grouping by page.
 

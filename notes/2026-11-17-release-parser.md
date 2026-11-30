@@ -574,3 +574,4 @@ Update (propernames): the scholia of a page are interleaved with the Iliad line 
 - `checkDse` versions have `codex`/`codexLabel` (most-named surface's codex; else codex name found in the label), tested in `test/dse-check-codex.test.js`; the table in `src/apps/dse-check/app.js` has a heading row per codex with totals, texts indented under it (CSS in index.html). Real release: Escorial Y 1.1 (2 texts), Venetus A (11), Venetus B (2; no DSE records, placed by label).
 - dse-check: the section "Text passage missing from DSE" is grouped by codex the same way (`groupByCodex` in `src/apps/dse-check/app.js`, shared with the By text table; `h3.codexhead` per codex).
 - dse-check: "DSE record for text passage not in textual editions" grouped by codex too (same `groupByCodex`); records with no CTS passage follow under their own heading.
+- dsecheck-paginated: the page label in the heading links to codices.html with the page URN as `page`.

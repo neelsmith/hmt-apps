@@ -31,3 +31,5 @@ A DSE record for a passage of a scholia version (`tlg5026.<ms>.<hmt>`, a version
 - A menu of the pages that have either kind of finding, each with its counts (scholia without a DSE record, then, after `+`, DSE records without a scholion; the codex is named when the pages are in more than one codex), in codex order, "No page" last; **‹ Previous page** / **Next page ›** (or `[` and `]`, PageUp/PageDown) step through them. Pages with no such scholia are not listed.
 - Within a page, each kind has its own section, and the scholia are grouped by edition (interior, main, and so on). Hover over (or Tab to) a reference to read the scholion and the *Iliad* passage it comments on.
 - Findings are warnings only: no DSE records means every scholion is listed under "No page"; no commentary index puts everything under "No page" too; the page says so.
+
+The page label in the heading ("Scholia on 12r") links to `codices.html?page=<page URN>` on GitHub Pages.
