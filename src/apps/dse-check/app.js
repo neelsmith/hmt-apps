@@ -134,16 +134,43 @@
     const table = $('summary');
     table.textContent = '';
     const head = el('tr');
-    for (const t of ['Version', 'Text passages', 'DSE records', 'Missing from DSE', 'Not in text']) head.appendChild(el('th', '', t));
+    for (const t of ['Codex and text', 'Text passages', 'DSE records', 'Missing from DSE', 'Not in text']) head.appendChild(el('th', '', t));
     table.appendChild(head);
-    for (const v of c.versions) {
-      const tr = el('tr');
-      tr.appendChild(el('td', '', v.label));
-      tr.appendChild(el('td', '', n(v.passages)));
-      tr.appendChild(el('td', '', n(v.records)));
-      tr.appendChild(el('td', v.missing.length ? 'bad' : '', n(v.missing.length)));
-      tr.appendChild(el('td', v.unknown.length ? 'bad' : '', n(v.unknown.length)));
-      table.appendChild(tr);
+    // the texts, in subgroups by the codex their DSE records name (codices in the order of the codex list; texts with no codex last)
+    const codexOrder = new Map(c.codices.map((x, i) => [x.urn, i]));
+    /** @param {any[]} versions @returns {[string, any[]][]} */
+    const groupByCodex = versions => {
+      /** @type {Map<string, any[]>} */
+      const m = new Map();
+      for (const v of versions) {
+        const list = m.get(v.codex) ?? [];
+        list.push(v);
+        m.set(v.codex, list);
+      }
+      return [...m].sort((a, b) => (a[0] ? codexOrder.get(a[0]) ?? 1e6 : 1e9) - (b[0] ? codexOrder.get(b[0]) ?? 1e6 : 1e9));
+    };
+    const codexName = (urn, list) => urn ? list[0].codexLabel : 'Texts with no DSE records naming a codex page';
+    const groupsInOrder = groupByCodex(c.versions);
+    const sum = (list, f) => list.reduce((t, v) => t + f(v), 0);
+    for (const [urn, list] of groupsInOrder) {
+      const gh = el('tr', 'codexrow');
+      const name = codexName(urn, list);
+      gh.appendChild(el('th', 'codexname', name));
+      gh.appendChild(el('th', '', n(sum(list, v => v.passages))));
+      gh.appendChild(el('th', '', n(sum(list, v => v.records))));
+      const miss = sum(list, v => v.missing.length), unk = sum(list, v => v.unknown.length);
+      gh.appendChild(el('th', miss ? 'bad' : '', n(miss)));
+      gh.appendChild(el('th', unk ? 'bad' : '', n(unk)));
+      table.appendChild(gh);
+      for (const v of list) {
+        const tr = el('tr', 'textrow');
+        tr.appendChild(el('td', '', v.label));
+        tr.appendChild(el('td', '', n(v.passages)));
+        tr.appendChild(el('td', '', n(v.records)));
+        tr.appendChild(el('td', v.missing.length ? 'bad' : '', n(v.missing.length)));
+        tr.appendChild(el('td', v.unknown.length ? 'bad' : '', n(v.unknown.length)));
+        table.appendChild(tr);
+      }
     }
 
     const ctable = $('codex-summary');
@@ -204,21 +231,26 @@
     const miss = c.versions.filter(v => v.missing.length);
     const g1 = group('Text passage missing from DSE', 'Passages of the textual editions that no DSE record names.',
       miss.reduce((s, v) => s + v.missing.length, 0), ['passage', 'passages']);
-    for (const v of miss) {
-      const d = el('details', 'entry');
-      const sum = el('summary', '', `${v.label} `);
-      sum.appendChild(el('span', 'n', `${plural(v.missing.length, 'passage', 'passages')} of ${n(v.passages)}`));
-      if (v.records === 0) sum.appendChild(el('span', 'flag', '  no DSE records for this text at all'));
-      d.appendChild(sum);
-      let built = false;
-      d.addEventListener('toggle', () => {
-        if (!d.open || built) return;
-        built = true;
-        const chips = el('div', 'chips');
-        d.appendChild(chips);
-        renderLimited(chips, v.missing, m => { const x = el('span', 'chip', m.ref); if (m.texts.some(t => t.text.trim())) { x.tabIndex = 0; x.setAttribute('role', 'button'); x.dataset.ref = m.ref; chipTexts.set(x, m); } return x; });
-      });
-      g1.appendChild(d);
+    for (const [codexUrn, list] of groupByCodex(miss)) {
+      const ch = el('h3', 'codexhead', `${codexName(codexUrn, list)} `);
+      ch.appendChild(el('span', 'n', `· ${plural(list.reduce((t, v) => t + v.missing.length, 0), 'passage', 'passages')}`));
+      g1.appendChild(ch);
+      for (const v of list) {
+        const d = el('details', 'entry');
+        const sum = el('summary', '', `${v.label} `);
+        sum.appendChild(el('span', 'n', `${plural(v.missing.length, 'passage', 'passages')} of ${n(v.passages)}`));
+        if (v.records === 0) sum.appendChild(el('span', 'flag', '  no DSE records for this text at all'));
+        d.appendChild(sum);
+        let built = false;
+        d.addEventListener('toggle', () => {
+          if (!d.open || built) return;
+          built = true;
+          const chips = el('div', 'chips');
+          d.appendChild(chips);
+          renderLimited(chips, v.missing, m => { const x = el('span', 'chip', m.ref); if (m.texts.some(t => t.text.trim())) { x.tabIndex = 0; x.setAttribute('role', 'button'); x.dataset.ref = m.ref; chipTexts.set(x, m); } return x; });
+        });
+        g1.appendChild(d);
+      }
     }
     root.appendChild(g1);
 
@@ -240,23 +272,29 @@
       p.appendChild(document.createTextNode(`  ${r.surface}`));
       return p;
     };
-    for (const v of unk) {
-      const d = el('details', 'entry');
-      const sum = el('summary', '', `${v.label} `);
-      sum.appendChild(el('span', 'n', plural(v.unknown.length, 'record', 'records')));
-      if (!v.hasText) sum.appendChild(el('span', 'flag', '  the release has no text of this version'));
-      d.appendChild(sum);
-      let built = false;
-      d.addEventListener('toggle', () => {
-        if (!d.open || built) return;
-        built = true;
-        const box = el('div');
-        d.appendChild(box);
-        renderLimited(box, v.unknown, r => recLine(r, r.ref, true));
-      });
-      g2.appendChild(d);
+    for (const [codexUrn, list] of groupByCodex(unk)) {
+      const ch = el('h3', 'codexhead', `${codexName(codexUrn, list)} `);
+      ch.appendChild(el('span', 'n', `· ${plural(list.reduce((t, v) => t + v.unknown.length, 0), 'record', 'records')}`));
+      g2.appendChild(ch);
+      for (const v of list) {
+        const d = el('details', 'entry');
+        const sum = el('summary', '', `${v.label} `);
+        sum.appendChild(el('span', 'n', plural(v.unknown.length, 'record', 'records')));
+        if (!v.hasText) sum.appendChild(el('span', 'flag', '  the release has no text of this version'));
+        d.appendChild(sum);
+        let built = false;
+        d.addEventListener('toggle', () => {
+          if (!d.open || built) return;
+          built = true;
+          const box = el('div');
+          d.appendChild(box);
+          renderLimited(box, v.unknown, r => recLine(r, r.ref, true));
+        });
+        g2.appendChild(d);
+      }
     }
     if (c.badPassages.length) {
+      if (unk.length) g2.appendChild(el('h3', 'codexhead', 'Records with no passage of a text'));
       const d = el('details', 'entry');
       const sum = el('summary', '', 'Not a CTS passage URN ');
       sum.appendChild(el('span', 'n', plural(c.badPassages.length, 'record', 'records')));

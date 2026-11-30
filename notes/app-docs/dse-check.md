@@ -36,3 +36,10 @@ In "Text passage missing from DSE", hovering or focusing (Tab) a passage referen
 Clicking a passage reference in that list (or pressing Enter or Space on it) copies the passage's diplomatic text to the clipboard (the first exemplar with text if there is no diplomatic one). The popover and status line confirm the copy, or say it failed.
 
 In "DSE record for text passage not in textual editions", the image of each record is a link to the images app on GitHub Pages, `https://neelsmith.github.io/hmt-apps/images.html?image=` followed by the record's image reference as written, region included, so the images app opens that image with the region highlighted. (The image references of "Reference to image not in catalog" are not linked: those images are not in the catalog.)
+
+## By text, grouped by codex (2026-11-30)
+
+The "By text" table is in subgroups, one per codex, each with a heading line giving the totals of its texts (passages, records, missing, not in text); the texts follow, indented. A text belongs to the codex whose pages most of its DSE records name as their surface; a text with no records goes to the codex whose name (without "manuscript") its label contains (e.g. "Venetus B"); the rest are last, under "Texts with no DSE records naming a codex page". Codices are in the order of the "By codex" table. `checkDse` gives each version `codex` and `codexLabel`.
+
+The section **Text passage missing from DSE** has the same subgroups: a heading per codex (with its number of passages) and, under it, the texts of that codex that have passages missing, each folding up as before. Only texts with missing passages appear; codices without any are left out. The section **DSE record for text passage not in textual editions** is grouped the same way (a heading per codex with its record count, the texts with such records under it); records whose passage is not a text passage at all (no usable CTS URN) follow, under their own heading. The section on images not in the catalog is not grouped.
+

@@ -62,6 +62,16 @@ export function bookOfRef(ref) {
 }
 
 /**
+ * A DSE record for a scholion that is not in the text editions.
+ * @typedef {Object} UnknownScholion
+ * @property {string} version   Version URN of the scholia.
+ * @property {string} label
+ * @property {string} ref       Reference of the scholion, e.g. `1.10` (its lemma and comment records are one scholion).
+ * @property {string} surface   The page the records put it on ("" if none).
+ * @property {{passage: string, imageroi: string, row: number}[]} records  The DSE records, as written (`row` is the position in the DSE, from 1).
+ */
+
+/**
  * The scholia of the editions with no DSE record, with the *Iliad* passages each comments on.
  * @param {import('./hmt-release.js').HmtRelease} release
  */
@@ -101,7 +111,18 @@ function missingScholia(release) {
       list.push({ version: v.version, label: v.label, ref: m.ref, urn, comments: commentsOn.get(urn) ?? [], targets: targetsOf.get(urn) ?? [], text: m.text, texts: m.texts });
     }
   }
-  return { dse: check.found, commentary: pairs.length > 0, versions, passages, list };
+  /** @type {UnknownScholion[]} */
+  const unknown = [];
+  for (const v of check.versions) {
+    if (!SCH_VERSION.test(v.version) || !v.hasText) continue;
+    for (const u of v.unknown) {
+      const ref = u.ref.replace(/\.(lemma|comment)$/, '');
+      let e = unknown.find(x => x.version === v.version && x.ref === ref && x.surface === u.surface);
+      if (!e) { e = { version: v.version, label: v.label, ref, surface: u.surface, records: [] }; unknown.push(e); }
+      e.records.push({ passage: u.passage, imageroi: u.imageroi, row: u.row });
+    }
+  }
+  return { dse: check.found, commentary: pairs.length > 0, versions, passages, list, unknown, check };
 }
 
 /**
@@ -123,33 +144,10 @@ export function scholiaMissingByBook(release) {
 }
 
 /**
- * @typedef {Object} ScholiaPage
- * @property {string} page    Surface URN, e.g. `urn:cite2:hmt:msA.v1:12r`; "" for scholia whose *Iliad* line has no DSE record.
- * @property {string} label   Short label, e.g. `folio 12, recto`; "no page" for "".
- * @property {MissingScholion[]} scholia
- */
-
-/**
- * @typedef {Object} ScholiaPageCheck
- * @property {boolean} dse
- * @property {boolean} commentary
- * @property {number} versions
- * @property {number} passages
- * @property {number} missing     Scholia no DSE record names.
- * @property {number} iliadLines  *Iliad* lines the DSE places on a page.
- * @property {ScholiaPage[]} pages  Only pages that have such scholia, in codex order; then the "no page" entry if any.
- */
-
-/**
- * The scholia no DSE record names, grouped by the manuscript page of the *Iliad* line each comments on.  The page of a
- * line is the surface of the DSE record for that line, in the same edition of the *Iliad* as the index names.  A scholion on lines of several pages is listed under each; a scholion none of
- * whose lines has a DSE record is under the entry with `page` "".
+ * Where the DSE puts *Iliad* lines, and the codex pages.
  * @param {import('./hmt-release.js').HmtRelease} release
- * @returns {ScholiaPageCheck}
  */
-export function scholiaMissingByPage(release) {
-  const found = missingScholia(release);
-
+function pageIndex(release) {
   /** @type {Map<string, Set<string>>} Iliad passage key (edition + reference) to surfaces */
   const surfaces = new Map();
   const add = (/** @type {string} */ k, /** @type {string} */ surface) => {
@@ -178,23 +176,61 @@ export function scholiaMissingByPage(release) {
   };
 
   // codex order of the pages, and their labels
-  /** @type {Map<string, {order: number, label: string}>} */
+  /** @type {Map<string, {order: number, label: string, codex: string}>} */
   const known = new Map();
   let order = 0;
-  for (const codex of codices(release)) for (const p of codex.pages) known.set(p.urn, { order: order++, label: p.short });
+  for (const codex of codices(release)) for (const p of codex.pages) known.set(p.urn, { order: order++, label: p.short, codex: codex.label });
   const labelOf = (/** @type {string} */ urn) => known.get(urn)?.label ?? urn.slice(urn.lastIndexOf(':') + 1);
+  return { surfaces, pagesOf, known, labelOf };
+}
 
-  /** @type {Map<string, MissingScholion[]>} */
+/**
+ * @typedef {Object} ScholiaPage
+ * @property {string} page    Surface URN, e.g. `urn:cite2:hmt:msA.v1:12r`; "" for scholia whose *Iliad* line has no DSE record.
+ * @property {string} label   Short label, e.g. `folio 12, recto`; "no page" for "".
+ * @property {string} codex   Label of the codex the page is in ("" if none).
+ * @property {MissingScholion[]} scholia  Scholia with no DSE record that comment on *Iliad* lines on this page.
+ * @property {UnknownScholion[]} unknown   DSE records that put a scholion on this page though it is not in the text editions.
+ */
+
+/**
+ * @typedef {Object} ScholiaPageCheck
+ * @property {boolean} dse
+ * @property {boolean} commentary
+ * @property {number} versions
+ * @property {number} passages
+ * @property {number} missing     Scholia no DSE record names.
+ * @property {number} unknown    DSE records for scholia that are not in the text editions.
+ * @property {number} iliadLines  *Iliad* lines the DSE places on a page.
+ * @property {ScholiaPage[]} pages  Only pages that have either kind of finding, in codex order; then the "no page" entry if any.
+ */
+
+/**
+ * The scholia no DSE record names, grouped by the manuscript page of the *Iliad* line each comments on.  The page of a
+ * line is the surface of the DSE record for that line, in the same edition of the *Iliad* as the index names.  A scholion on lines of several pages is listed under each; a scholion none of
+ * whose lines has a DSE record is under the entry with `page` "".  Each page also lists the DSE records that put a
+ * scholion on it though the scholion is not in the text editions.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {ScholiaPageCheck}
+ */
+export function scholiaMissingByPage(release) {
+  const found = missingScholia(release);
+
+  const { surfaces, pagesOf, known, labelOf } = pageIndex(release);
+
+  /** @type {Map<string, {scholia: MissingScholion[], unknown: UnknownScholion[]}>} */
   const byPage = new Map();
+  const slot = (/** @type {string} */ p) => {
+    let e = byPage.get(p);
+    if (!e) { e = { scholia: [], unknown: [] }; byPage.set(p, e); }
+    return e;
+  };
   for (const s of found.list) {
     const pages = new Set();
     for (const c of s.targets) for (const p of pagesOf(c)) pages.add(p);
-    for (const p of pages.size ? pages : new Set([''])) {
-      const list = byPage.get(p) ?? [];
-      list.push(s);
-      byPage.set(p, list);
-    }
+    for (const p of pages.size ? pages : new Set([''])) slot(p).scholia.push(s);
   }
+  for (const u of found.unknown) slot(u.surface).unknown.push(u);
   const urns = [...byPage.keys()].filter(Boolean).sort((a, b) => {
     const x = known.get(a)?.order ?? Infinity, y = known.get(b)?.order ?? Infinity;
     return x === y ? a.localeCompare(b, 'en', { numeric: true }) : x - y;
@@ -203,7 +239,65 @@ export function scholiaMissingByPage(release) {
   const iliadLines = surfaces.size;
   return {
     dse: found.dse, commentary: found.commentary, versions: found.versions, passages: found.passages,
-    missing: found.list.length, iliadLines,
-    pages: urns.map(u => ({ page: u, label: u ? labelOf(u) : 'no page', scholia: /** @type {MissingScholion[]} */ (byPage.get(u)) })),
+    missing: found.list.length, unknown: found.unknown.length, iliadLines,
+    pages: urns.map(u => ({ page: u, label: u ? labelOf(u) : 'no page', codex: known.get(u)?.codex ?? '', scholia: /** @type {any} */ (byPage.get(u)).scholia, unknown: /** @type {any} */ (byPage.get(u)).unknown })),
   };
+}
+
+/**
+ * @typedef {Object} BookErrorPage
+ * @property {string} page      Surface URN.
+ * @property {string} label     Short label of the page.
+ * @property {string} codex     Label of its codex.
+ * @property {number} scholia   Scholia no DSE record names that comment on *Iliad* lines of the book that the DSE puts on this page.
+ * @property {number} records   DSE records on this page for *Iliad* lines of the book that the text does not have.
+ */
+
+/**
+ * For each book of the *Iliad* (1 to 24), the manuscript pages with errors in that book, in codex order: pages where scholia
+ * without a DSE record comment on lines of the book, or where DSE records name lines of the book that are not in the text.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {Map<number, BookErrorPage[]>}  Books with no such page are absent.
+ */
+export function errorPagesByBook(release) {
+  const found = missingScholia(release);
+  const { surfaces, known, labelOf } = pageIndex(release);
+  /** @type {Map<number, Map<string, {scholia: Set<string>, records: number}>>} */
+  const acc = new Map();
+  const slot = (/** @type {number} */ b, /** @type {string} */ page) => {
+    let m = acc.get(b);
+    if (!m) { m = new Map(); acc.set(b, m); }
+    let e = m.get(page);
+    if (!e) { e = { scholia: new Set(), records: 0 }; m.set(page, e); }
+    return e;
+  };
+  for (const sch of found.list) {
+    for (const target of sch.targets) {
+      const m = SCH_SPLIT.exec(target);
+      if (!m) continue;
+      for (const end of m[2].split(/[-‐-―]/)) {
+        const b = bookOfRef(end);
+        if (!b) continue;
+        for (const page of surfaces.get(m[1] + end.trim()) ?? []) slot(b, page).scholia.add(sch.urn);
+      }
+    }
+  }
+  for (const v of found.check.versions) {
+    if (passageKind(v.version) !== 'iliad') continue;
+    for (const r of v.unknown) {
+      const b = bookOfRef(r.ref);
+      if (b && r.surface) slot(b, r.surface).records++;
+    }
+  }
+  /** @type {Map<number, BookErrorPage[]>} */
+  const out = new Map();
+  for (const [b, pages] of acc) {
+    const list = [...pages].map(([page, e]) => ({ page, label: labelOf(page), codex: known.get(page)?.codex ?? '', scholia: e.scholia.size, records: e.records }));
+    list.sort((x, y) => {
+      const a = known.get(x.page)?.order ?? Infinity, c = known.get(y.page)?.order ?? Infinity;
+      return a === c ? x.page.localeCompare(y.page, 'en', { numeric: true }) : a - c;
+    });
+    out.set(b, list);
+  }
+  return out;
 }

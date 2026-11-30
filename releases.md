@@ -2,7 +2,13 @@
 
 ## Repository version tag
 
-Current version:  **0.15.0**
+Current version:  **0.15.1**
+
+**0.15.1**, *Nov. 30, 2026*:
+
+- expands checks for bad DSE entries in grouping errors by page in `dsecheck-paginated.html` and in `dsecheck-viz.html` 
+- links to pages from `dsecheck-books.html`
+- `dse-check.html` adds subgroups of error reporting by codex
 
 
 **0.15.0**, *Nov. 28, 2026*:
@@ -259,6 +265,8 @@ Current version:  **0.15.0**
 
 ### `dse-check.html`
 
+**0.2.1**, *Nov. 29, 2026*: adds links, and groups text-level reporting in subheads by codex.
+
 **0.2.0**,  *Nov. 24, 2026*: Adds reporting on runs on pages in a MS absent from DSE records.
 
 **0.1.1**,  *Nov. 24, 2026*: Adds standard menu to top of page.
@@ -269,10 +277,14 @@ Current version:  **0.15.0**
 
 ### `dsecheck-paginated.html`
 
+**0.1.1**, *Nov. 28, 2026*: Expand check for inconsistencies when grouping by page.
+
 **0.1.0**, *Nov. 27, 2026*: Review consistency of DSE indexing and group results by  MS page.
 
 
 
 ### `dsecheck-books.html`
+
+**0.1.1**, *Nov. 28, 2026*:  Adds list of pages with errors per book.
 
 **0.1.0**, *Nov. 27, 2026*: Review consistency of DSE indexing and group results by *Iliad* book.

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease } from '../src/hmt-release.js';
-import { scholiaMissingByBook, scholiaMissingByPage, bookOfRef } from '../src/scholia-check.js';
+import { scholiaMissingByBook, scholiaMissingByPage, errorPagesByBook, bookOfRef } from '../src/scholia-check.js';
 
 const T = 'urn:cts:greekLit:tlg0012.tlg001';
 const S = 'urn:cts:greekLit:tlg5026';
@@ -32,6 +32,10 @@ ${S}.msAint.hmt:3.8|urn:cite2:hmt:vaimg.2017a:I1@0.1,0.1,0.1,0.1|urn:cite2:hmt:m
 ${T}.msA:1.62|urn:cite2:hmt:vaimg.2017a:I2@0.1,0.1,0.1,0.1|urn:cite2:hmt:msA.v1:12r
 ${T}.msA:1.5|urn:cite2:hmt:vaimg.2017a:I2@0.1,0.3,0.1,0.1|urn:cite2:hmt:msA.v1:12r
 ${T}.msA:2.1|urn:cite2:hmt:vaimg.2017a:I3@0.1,0.1,0.1,0.1|urn:cite2:hmt:msA.v1:2v
+${S}.msAint.hmt:9.9|urn:cite2:hmt:vaimg.2017a:I2@0.5,0.1,0.1,0.1|urn:cite2:hmt:msA.v1:12r
+${S}.msAint.hmt:8.8.comment|urn:cite2:hmt:vaimg.2017a:I4@0.5,0.1,0.1,0.1|urn:cite2:hmt:msA.v1:7v
+${S}.msAint.hmt:7.7|urn:cite2:hmt:vaimg.2017a:I5@0.5,0.1,0.1,0.1|
+${T}.msA:99.99|urn:cite2:hmt:vaimg.2017a:I2@0.6,0.1,0.1,0.1|urn:cite2:hmt:msA.v1:12r
 #!citerelationset
 urn|urn:cite2:hmt:commentary.v1:all
 label|Commentary
@@ -102,13 +106,18 @@ test('scholiaMissingByBook: the current release (if present)', { skip: !existsSy
 test('scholiaMissingByPage: grouped by the page the DSE gives the Iliad line commented on', () => {
   const r = scholiaMissingByPage(parseRelease(CEX));
   assert.equal(r.missing, 6);
-  assert.equal(r.iliadLines, 3);
-  const pages = r.pages.map(p => [p.page, p.label, p.scholia.map(s => s.ref)]);
+  assert.equal(r.iliadLines, 4);   // DSE records for Iliad lines, whether or not the text has them
+  assert.equal(r.unknown, 3);
+  const pages = r.pages.map(p => [p.page, p.label, p.scholia.map(s => s.ref), p.unknown.map(u => u.ref)]);
   assert.deepEqual(pages, [
-    ['urn:cite2:hmt:msA.v1:2v', '2v', ['2.5']],
-    ['urn:cite2:hmt:msA.v1:12r', '12r', ['1.10', '2.5']],
-    ['', 'no page', ['1.11', '3.7', '4.9', '5.1']],
+    ['urn:cite2:hmt:msA.v1:2v', '2v', ['2.5'], []],
+    ['urn:cite2:hmt:msA.v1:7v', '7v', [], ['8.8']],
+    ['urn:cite2:hmt:msA.v1:12r', '12r', ['1.10', '2.5'], ['9.9']],
+    ['', 'no page', ['1.11', '3.7', '4.9', '5.1'], ['7.7']],
   ]);
+  assert.equal(r.pages[1].unknown[0].records.length, 1);
+  // an Iliad line the text lacks is not a scholion
+  assert.equal(r.pages.flatMap(p => p.unknown).some(u => u.ref === '99.99'), false);
 });
 
 test('scholiaMissingByPage: no DSE or no commentary index', () => {
@@ -124,4 +133,12 @@ test('scholiaMissingByPage: the current release, if present', { skip: !existsSyn
   const book = scholiaMissingByBook(parseRelease(readFileSync(new URL('../scratch/hmt-current.cex', import.meta.url), 'utf8')));
   assert.equal(r.missing, book.missing);
   assert.ok(r.pages.length > 1);
+});
+
+test('errorPagesByBook: pages with errors in each book of the Iliad', () => {
+  const r = errorPagesByBook(parseRelease(CEX));
+  assert.deepEqual([...r.keys()].sort((a, b) => a - b), [1, 2]);   // 99.99 is in no book; scholia the index does not place have no book
+  // book 1: scholia 1.10 (line 1.62) and 2.5 (line 1.5) on 12r, and the records for 1.62 and 1.5, which the text lacks
+  assert.deepEqual(r.get(1).map(p => [p.page, p.label, p.scholia, p.records]), [['urn:cite2:hmt:msA.v1:12r', '12r', 2, 2]]);
+  assert.deepEqual(r.get(2).map(p => [p.page, p.scholia, p.records]), [['urn:cite2:hmt:msA.v1:2v', 1, 1]]);
 });
