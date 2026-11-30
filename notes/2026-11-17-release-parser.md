@@ -575,3 +575,5 @@ Update (propernames): the scholia of a page are interleaved with the Iliad line 
 - dse-check: the section "Text passage missing from DSE" is grouped by codex the same way (`groupByCodex` in `src/apps/dse-check/app.js`, shared with the By text table; `h3.codexhead` per codex).
 - dse-check: "DSE record for text passage not in textual editions" grouped by codex too (same `groupByCodex`); records with no CTS passage follow under their own heading.
 - dsecheck-paginated: the page label in the heading links to codices.html with the page URN as `page`.
+- app-docs: all 17 summaries rewritten with sections Summary, User options and display, Optional URL parameters, Data sources, Output options, Links.
+- notes/links.md: mermaid diagram of the links between apps, by group.

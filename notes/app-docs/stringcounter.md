@@ -1,28 +1,8 @@
 # stringcounter.html — String counter
 
+## Summary
+
 How often each word form containing a Greek string occurs, as a bar chart, with the passages behind each bar.
-
-## Data blocks used
-
-- `#!ctscatalog` and `#!ctsdata`: the texts searched.
-- For the page view of a chosen passage: `#!citerelationset` (the DSE `urn:cite2:hmt:hmtdse.v1:all` and the commentary index `urn:cite2:hmt:commentary.v1:all`, found through `#!datamodels`), `#!datamodels`, `#!citecollections` and `#!citedata` (codex pages and their labels); `#!citelibrary` (release name in the status line).
-- The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
-
-## Optional parameters
-
-Unlike the browsing apps, this app still keeps its state in a `#` hash (no query-string parameters); the address follows the search, so bookmarks and Back and Forward work.
-
-- `#q=<string>&s=all&t=<diplomatic|normalized>` plus any of:
-  - `v` — comma-separated version identifiers (the URN without `urn:cts:` and the final colon, e.g. `greekLit:tlg0012.tlg001.msA`); absent means all texts;
-  - `b` — the word form (bar) selected;
-  - `o=count` — sort by count (default: alphabetical);
-  - `m` — the least number of occurrences to show (default 1);
-  - `p` — the passage chosen.
-
-## Output options
-
-- **Download CSV** of the table of word forms and counts, named `string-counts-<query, transliterated>.csv` (UTF-8 with a byte-order mark, so spreadsheets read it correctly).
-- The same table can be viewed on the page with **Show as table**.
 
 ## User options and display
 
@@ -32,11 +12,32 @@ Unlike the browsing apps, this app still keeps its state in a `#` hash (no query
 - The bar chart shows how often each word form containing the string occurs. **Sort** alphabetically or by count; set **Only words occurring at least N times** (default 1).
 - Clicking a bar lists the passages with that word form (60 at a time); choosing a passage shows its manuscript page with the word marked.
 - Every manuscript page in the page view has **‹ Previous page** and **Next page ›** buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.
+- The **Fold up chart** button (top left of the chart header) hides the bars and their controls (sort, minimum, table, CSV) so the passages and page below get the room. While folded the button reads **Show chart** and the header says which word form is chosen and how often it occurs ("Chosen: μῆνιν (3 occurrences)", or "No bar chosen"). Folding changes nothing else: the chosen bar, passage and page stay as they are, and the chart stays folded through new searches until you show it again. It is not stored in the address.
 
-The page URN under each page heading is a link to the codices app on GitHub Pages, `https://neelsmith.github.io/hmt-apps/codices.html?page=` followed by the page's URN; it opens in a new tab, so your place here is kept.
+## Optional URL parameters
 
-The **Fold up chart** button (top left of the chart header) hides the bars and their controls (sort, minimum, table, CSV) so the passages and page below get the room. While folded the button reads **Show chart** and the header says which word form is chosen and how often it occurs ("Chosen: μῆνιν (3 occurrences)", or "No bar chosen"). Folding changes nothing else: the chosen bar, passage and page address stay as they are, and the chart stays folded through new searches until you show it again. It is not stored in the address.
+This app keeps its state in a `#` hash, not in query-string parameters; the address follows the search, so bookmarks and Back and Forward work.
 
-**Passage links:** in the page view, each Iliad line number (and the number of any other text passage) and each scholion heading ("Scholion 1.13 (main) on 1.9") is a link to `https://neelsmith.github.io/hmt-apps/codices.html?text=` followed by the passage URN. It opens in a new tab, so your place here is kept. The passage lists (the buttons you choose a passage from) are not links.
+- `#q=<string>&s=all&t=<diplomatic|normalized>` plus any of:
+  - `v` — comma-separated version identifiers (the URN without `urn:cts:` and the final colon, e.g. `greekLit:tlg0012.tlg001.msA`); absent means all texts;
+  - `b` — the word form (bar) selected;
+  - `o=count` — sort by count (default: alphabetical);
+  - `m` — the least number of occurrences to show (default 1);
+  - `p` — the passage chosen.
 
-**Passage links in the list:** the reference at the top of each passage in the list (for example `1.1`) is a link to the codices app with `?text=` and the passage URN (new tab). Clicking elsewhere on the row chooses the passage, as before; Tab to a row and press Enter does the same.
+## Data sources
+
+- `#!ctscatalog` and `#!ctsdata`: the texts searched.
+- For the page view of a chosen passage: `#!citerelationset` (the DSE `urn:cite2:hmt:hmtdse.v1:all` and the commentary index `urn:cite2:hmt:commentary.v1:all`, found through `#!datamodels`), `#!datamodels`, `#!citecollections` and `#!citedata` (codex pages and their labels); `#!citelibrary` (release name in the status line).
+- The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
+
+## Output options
+
+- **Download CSV** of the table of word forms and counts, named `string-counts-<query, transliterated>.csv` (UTF-8 with a byte-order mark, so spreadsheets read it correctly).
+- The same table can be viewed on the page with **Show as table**.
+
+## Links
+
+- **Page URN:** the page URN under each page heading links to `https://neelsmith.github.io/hmt-apps/codices.html``?page=<page URN>`, in a new tab (so your place here is kept).
+- **Passage links:** in the page view, each *Iliad* line number (and the number of any other text passage) and each scholion heading ("Scholion 1.13 (main) on 1.9") links to `https://neelsmith.github.io/hmt-apps/codices.html``?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
+- **Passage links in the list:** the reference at the top of each passage in the list (for example `1.1`) links to `https://neelsmith.github.io/hmt-apps/codices.html``?text=<passage URN>` (new tab). Clicking elsewhere on the row chooses the passage; Tab to a row and press Enter does the same.
