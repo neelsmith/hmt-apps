@@ -6,7 +6,9 @@ Current version:  **0.15.1**
 
 **0.15.1**, *?*:
 
-- expands checks for bad DSE entries in grouping errors by page in `dsecheck-paginated.html` and in `dsecheck-viz.html` and links to pages from `dsecheck-books.html`.
+- expands checks for bad DSE entries in grouping errors by page in `dsecheck-paginated.html` and in `dsecheck-viz.html` 
+- links to pages from `dsecheck-books.html`
+- subgroups of texts by codex in `dse-check.html`
 
 
 **0.15.0**, *Nov. 28, 2026*:
@@ -262,6 +264,8 @@ Current version:  **0.15.1**
 
 
 ### `dse-check.html`
+
+**0.2.1**, *Nov. 29, 2026*: adds links, and groups text-level reporting in subheads by codex.
 
 **0.2.0**,  *Nov. 24, 2026*: Adds reporting on runs on pages in a MS absent from DSE records.
 

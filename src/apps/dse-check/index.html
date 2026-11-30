@@ -43,6 +43,12 @@
   .chip[tabindex] { cursor: copy; }
   .popover .copied { color: var(--accent); font-size: .8125rem; border-top: 1px solid var(--line); padding-top: .25rem; }
   .note { color: var(--muted); font-size: .875rem; margin: 0 0 .25rem; }
+  h3.codexhead { margin: .9rem 0 .25rem; font-size: 1rem; }
+  h3.codexhead .n { color: var(--muted); font-weight: 400; font-size: .875rem; }
+  tr.codexrow th { background: var(--panel); text-align: right; font-weight: 600; border-bottom: 1px solid var(--line); }
+  tr.codexrow th.codexname { text-align: left; }
+  tr.codexrow th.bad { color: var(--err); }
+  tr.textrow td:first-child { padding-left: 1.5rem; }
   td.bad { color: var(--err); font-weight: 600; }
   section.group { margin: 1.5rem 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   section.group > .gh { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; padding: .6rem .9rem; }
@@ -82,6 +88,7 @@
   <p id="intro"></p>
   <p><button class="btn" id="csv">Download report as CSV</button></p>
   <h2>By text</h2>
+  <p class="note">Texts are grouped by the codex whose pages their DSE records name; each group's line gives its totals.</p>
   <div class="tablewrap"><table id="summary"></table></div>
   <h2 id="codex-summary-head">By codex</h2>
   <div class="tablewrap" id="codex-summary-wrap"><table id="codex-summary"></table></div>

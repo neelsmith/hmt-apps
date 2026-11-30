@@ -1700,6 +1700,8 @@ function iliadRangeOf(keys, versions, textIndex, pairs) {
  * @property {{ref: string, text: string, texts: {exemplar: string, text: string}[]}[]} missing
  *     Text passages no DSE record names, in text order; `text` is the one shown first, `texts` every exemplar's text (`exemplar` is e.g. `diplomatic`, or "").
  * @property {(DseRecord & {ref: string})[]} unknown      DSE records for passages not in the text.
+ * @property {string} codex       Collection URN of the codex whose pages most of the version's DSE records name as their surface ("" if none; for a version with no records, the codex whose name its label contains).
+ * @property {string} codexLabel  Label of that codex ("" if none).
  */
 
 /**
@@ -1804,12 +1806,15 @@ function checkDse(release) {
   /** @type {Map<string, Map<string, Map<string, string>>>} ref -> exemplar -> text, by version, all exemplars */
   const allTexts = new Map();
 
+  /** @type {Map<string, Map<string, number>>} surfaces named by the records of a version, with how many records */
+  const surfaceTally = new Map();
+
   const versionFor = (/** @type {string} */ urn) => {
     let v = versions.get(urn);
     if (!v) {
       v = {
         version: urn, label: titles.get(urn) ?? urn.split(':')[3], hasText: false,
-        passages: 0, records: 0, indexed: 0, missing: [], unknown: [],
+        passages: 0, records: 0, indexed: 0, missing: [], unknown: [], codex: '', codexLabel: '',
       };
       versions.set(urn, v);
     }
@@ -1878,6 +1883,7 @@ function checkDse(release) {
       const ref = baseRef(m[2]);
       const v = versionFor(version);
       v.records++;
+      if (rec.surface) { const t = surfaceTally.get(version) ?? new Map(); t.set(rec.surface, (t.get(rec.surface) ?? 0) + 1); surfaceTally.set(version, t); }
       let n = named.get(version);
       if (!n) { n = new Set(); named.set(version, n); }
       n.add(ref);
@@ -1916,6 +1922,35 @@ function checkDse(release) {
         if (n.has(ref)) v.indexed++; else v.missing.push({ ref, text: shown?.get(ref) ?? '', texts: [...(allTexts.get(version)?.get(ref) ?? [])].map(([exemplar, text]) => ({ exemplar, text })) });
       }
     }
+  }
+
+  // the codex of each version: the one whose pages its records name most
+  /** @type {Map<string, {urn: string, label: string}>} */
+  const codexOfPage = new Map();
+  for (const c of codices(release)) for (const p of c.pages) codexOfPage.set(p.urn, { urn: c.urn, label: c.label });
+  for (const [version, tally] of surfaceTally) {
+    /** @type {Map<string, {label: string, n: number}>} */
+    const byCodex = new Map();
+    for (const [surface, k] of tally) {
+      const c = codexOfPage.get(surface);
+      if (!c) continue;
+      const e = byCodex.get(c.urn) ?? { label: c.label, n: 0 };
+      e.n += k;
+      byCodex.set(c.urn, e);
+    }
+    const best = [...byCodex].sort((a, b) => b[1].n - a[1].n)[0];
+    const v = versions.get(version);
+    if (v && best) { v.codex = best[0]; v.codexLabel = best[1].label; }
+  }
+  // a version none of whose records names a codex page: the codex whose name (without "manuscript") its label contains, the longest name first
+  const known = [...new Map([...codexOfPage.values()].map(c => [c.urn, c])).values()]
+    .map(c => ({ ...c, name: c.label.replace(/\s+manuscript$/i, '').trim() }))
+    .filter(c => c.name)
+    .sort((a, b) => b.name.length - a.name.length);
+  for (const v of versions.values()) {
+    if (v.codex) continue;
+    const hit = known.find(c => new RegExp(`(^|[^\\p{L}\\p{N}.])${c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}.])`, 'u').test(v.label));
+    if (hit) { v.codex = hit.urn; v.codexLabel = hit.label; }
   }
 
   return {
