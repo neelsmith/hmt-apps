@@ -4,11 +4,11 @@
 
 Current version:  **0.15.1**
 
-**0.15.1**, *?*:
+**0.15.1**, *Nov. 30, 2026*:
 
 - expands checks for bad DSE entries in grouping errors by page in `dsecheck-paginated.html` and in `dsecheck-viz.html` 
 - links to pages from `dsecheck-books.html`
-- subgroups of texts by codex in `dse-check.html`
+- `dse-check.html` adds subgroups of error reporting by codex
 
 
 **0.15.0**, *Nov. 28, 2026*:
