@@ -1,4 +1,4 @@
-# images.html — Images (version 0.3.0)
+# images.html — Images
 
 ## Summary
 
@@ -37,7 +37,7 @@ In the light box, **Shift-click** a thumbnail to select it (a ✓ and an outline
 
 The button beside the count copies a **comma-separated list of image URNs** to the clipboard: **Copy selected URNs (n)** when some thumbnails are selected, otherwise **Copy all URNs (n)**. Only the thumbnails in view count: a Find that hides images leaves them out, so a search followed by Copy all URNs saves the list of the images it found. The list is in the order shown and can be pasted into the `urns` parameter (`?urns=…`). **Clear selection** appears while anything is selected.
 
-- **Code spans in texts:** text a release marks with backticks (Markdown `` `like this` ``) is shown in `<code class="md">` elements, without the backticks (passage text, scholia, snippets, tooltips and popovers; `src/code-spans.js`). A backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+- **Code spans:** text that a release marks with backticks (Markdown `` `like this` ``) is shown in `<code>` elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
 
 ## Optional URL parameters
 
@@ -59,7 +59,7 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 - `#!citelibrary`: the release name in the status line.
 - The pictures are not in the release: they are fetched from the HMT IIIF image server, at an address worked out from each image URN. A picture's pixel size is read from its IIIF `info.json` when it is opened.
 - The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
-- **A dropped release is passed in:** when this app is opened by a link from another app that holds a dropped release, it loads that release instead of the default one (its name is shown in the header as *Release: name*). Links of this app do not pass releases on (it has none). Dropping a file on it works as before. `src/release-share.js`.
+- **Dropped release:** when another app that holds a dropped release opens this one with a link, this app loads that release instead of the default one and shows its name in the header (*Release: name*). Dropping a file on it works as usual. See `notes/links.md`.
 
 ## Output options
 
@@ -68,4 +68,4 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 
 ## Links
 
-None: the app builds no links to other apps. (Other apps link *to* it with `image`, `urns`.)
+None: the app builds no links to other apps. (Other apps link to it with `image` and `urns`.)

@@ -67,6 +67,7 @@ website:
           - docs/coverage/index.qmd          
           - docs/dse-check/index.qmd
           - docs/commentary-check/index.qmd
-          - docs/dsecheck-paginated/index.html
-          - docs/dsecheck-books/index.html
-          - docs/dsecheck-viz/index.html
+          - docs/dsecheck-paginated/index.qmd
+          - docs/dsecheck-books/index.qmd
+          - docs/dsecheck-viz/index.qmd
+          - docs/charusage/index.qmd

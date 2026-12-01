@@ -2,14 +2,13 @@
 
 ## Summary
 
-Gaps between the commentary index, the editions of the scholia and the DSE.
+Gaps between the commentary index, the editions of the scholia and the DSE. Findings are warnings only.
 
 ## User options and display
 
 - A summary table by group of scholia: in editions, in index, not indexed, not in editions.
 - Charts by book, a series for each manuscript: scholia not indexed to an *Iliad* passage; and index entries for scholia not in the editions (a message in place of a chart when there are none).
 - Folding lists by group: the scholia in each gap; scholia indexed to an *Iliad* passage that is **not on the same page** of the manuscript (page of each; compared only where both have DSE records and the passage is in the same manuscript); and index entries whose *Iliad* passage cannot be found.
-- Findings are warnings only.
 
 ## Optional URL parameters
 
