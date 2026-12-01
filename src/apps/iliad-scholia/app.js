@@ -414,7 +414,7 @@
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showLoadError(e, 'That file could not be read.'); }
   }
 
@@ -435,7 +435,7 @@
 
   (async function init() {
     try {
-      start(await fetchRelease());
+      start(await loadRelease());
     } catch (e) {
       showLoadError(e, 'If you are offline, load a copy of the release from your computer.');
     }

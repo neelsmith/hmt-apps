@@ -53,3 +53,7 @@ flowchart LR
 | codices | images | `urns` | "N images" link beside the page count |
 
 `images` links to no other app. Parameters that no link here uses: `images.html` also takes `page` and `text`.
+
+## Dropped releases
+
+When a release file is dropped on an app (or chosen with its file picker), a plain click on any of these links opens the target with that release, whether the link is relative or goes to GitHub Pages: the new tab keeps a link back to the tab that opened it and asks it for the release (`postMessage`, see `src/release-share.js`). With the default release nothing changes: the links open without an opener. Middle or modifier clicks and "open in a new tab" open the plain link, which loads the default release.

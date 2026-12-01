@@ -8,6 +8,7 @@ Current version:  **0.16.0**
 
 - new app `charusage.html`
 - switch allowing relative or absolute links on apps
+- linked apps now carry custom data set with them to linked app
 - link from `dsecheck-paginated` to `codices`
 
 
@@ -105,7 +106,10 @@ Current version:  **0.16.0**
 
 ### `codices.html`
 
-**0.4.2**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.4.2**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
 
 **0.4.1**, *Nov. 26, 2026*:  corrects handling of URL parameters for `image` and `text`.
 
@@ -128,7 +132,10 @@ Current version:  **0.16.0**
 
 ### `iliad-scholia-image.html`
 
-**0.1.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.1.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
 
 **0.1.0**, *Nov. 28, 2026*: interleaved view of text passages and documentary images.
 
@@ -166,7 +173,11 @@ Current version:  **0.16.0**
 
 ### `iliad-scholia.html`
 
-**0.4.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.4.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.4.0**, *Nov. 25, 2026*: Adds crosslinking to `codices` on github passages for all passage references.
 
@@ -180,7 +191,11 @@ Current version:  **0.16.0**
 
 ### `all-scholia.html`
 
-**0.4.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.4.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.4.0**, *Nov. 25, 2026*: Adds crosslinking to `codices` on github passages for all passage references.
 
@@ -192,7 +207,11 @@ Current version:  **0.16.0**
 
 ### `editorial.html`
 
-**0.3.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.3.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.3.0**, *Nov. 25, 2026*: Adds crosslinking to `codices` on github passages for all passage references.
 
@@ -203,7 +222,11 @@ Current version:  **0.16.0**
 
 ### `iliad-scholia-columns.html`
 
-**0.1.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.1.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.1.0**, *Nov. 28, 2026*: Browse multiple versions of *Iliad* and *scholia* in parallel column view.
 
@@ -213,7 +236,11 @@ Current version:  **0.16.0**
 
 ### `stringsearch.html`
 
-**0.3.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.3.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.3.0**, *Nov. 25, 2026*: Adds crosslinking to `codices` on github passages for all passage references.
 
@@ -228,7 +255,11 @@ Current version:  **0.16.0**
 
 ### `stringcounter.html`
 
-**0.3.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.3.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.3.0**, *Nov. 25, 2026*: Adds crosslinking to `codices` on github passages for all passage references.
 
@@ -240,7 +271,11 @@ Current version:  **0.16.0**
 
 ### `lemmatizedsearch.html`
 
-**0.3.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.3.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.3.0**, *Nov. 25, 2026*: Adds crosslinking to `codices` on github passages for all passage references.
 
@@ -253,7 +288,10 @@ Current version:  **0.16.0**
 
 ### `propernames.html`
 
-**0.3.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.3.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
 
 **0.3.0**, *Nov. 25, 2026*: All named entities in text display are now live search links.  Adds crosslinking to `codices` on github passages for all passage references.
 
@@ -274,7 +312,11 @@ Current version:  **0.16.0**
 
 ### `coverage.html`
 
-**0.3.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.3.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.3.0**, *Nov. 24, 2026*: adds report of edited MS pages per book of the *Iliad*.
 
@@ -292,7 +334,10 @@ Current version:  **0.16.0**
 
 ### `dse-check.html`
 
-**0.2.2**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.2.2**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
 
 **0.2.1**, *Nov. 29, 2026*: adds links, and groups text-level reporting in subheads by codex.
 
@@ -307,7 +352,11 @@ Current version:  **0.16.0**
 ### `dsecheck-paginated.html`
 
 
-**0.1.3**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.1.3**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.1.2**, *Nov. 30, 2026*: link from selected page to `codices.html` app.
 
@@ -320,7 +369,10 @@ Current version:  **0.16.0**
 
 ### `dsecheck-books.html`
 
-**0.1.2**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.1.2**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
 
 **0.1.1**, *Nov. 28, 2026*:  Adds list of pages with errors per book.
 
@@ -329,7 +381,11 @@ Current version:  **0.16.0**
 
 ### `dsecheck-viz.html`
 
-**0.1.1**, *Dec. 1, 2026*: Adds option for relative or absolute links.
+**0.1.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
 
 **0.1.0**, *Nov. 27, 2026*: Review consistency of DSE indexing in light tray view.
 

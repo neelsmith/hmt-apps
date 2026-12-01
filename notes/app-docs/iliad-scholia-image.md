@@ -40,6 +40,7 @@ Plus:
 - The DSE `imageroi` values, for the pictures.
 - The pictures themselves come from the IIIF image service named by the image URN, cut as `{service}/x,y,w,h/{width},/0/default.jpg` (width at most 1200 px). The image size comes from `info.json`, fetched once per image; if that fails the region is asked for as percentages (`pct:`).
 - Code: `src/roi-images.js` (`roisByPassage`, `regionRequest`, `createRoiImages`) and `src/roi-images.css`.
+- **A dropped release is carried to the apps its links open:** when you drop a release file on this app (or choose it with the file picker), its name appears in the header (*Release: name*) and the links to other apps open them with that release instead of the default one; each of them then does the same for its own links. This works for relative and GitHub Pages links alike and between local files, web servers and GitHub Pages, but only for a plain click: a middle or modifier click, or "open in a new tab" from the menu, opens the plain link and the other app loads the default release (or asks for a file). The release is passed from tab to tab with `postMessage`, nothing is stored, and the opening tab must stay open while the new tab loads (a reload of the new tab asks again, so it needs the opening tab open too). An app with no dropped release is not changed: its links open without an opener and the other app loads the default release as before. `src/release-share.js`.
 
 ## Output options
 

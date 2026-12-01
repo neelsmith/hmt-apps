@@ -59,6 +59,7 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 - `#!citelibrary`: the release name in the status line.
 - The pictures are not in the release: they are fetched from the HMT IIIF image server, at an address worked out from each image URN. A picture's pixel size is read from its IIIF `info.json` when it is opened.
 - The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
+- **A dropped release is passed in:** when this app is opened by a link from another app that holds a dropped release, it loads that release instead of the default one (its name is shown in the header as *Release: name*). Links of this app do not pass releases on (it has none). Dropping a file on it works as before. `src/release-share.js`.
 
 ## Output options
 

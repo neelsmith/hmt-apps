@@ -268,7 +268,7 @@
   }
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showLoadError(e, 'That file could not be read.'); }
   }
   $('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
@@ -286,7 +286,7 @@
   }
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showLoadError(e, 'If you are offline, load a copy of the release from your computer.'); }
   })();
 })();

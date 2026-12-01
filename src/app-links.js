@@ -13,6 +13,7 @@
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
 import { formatQuery } from './location.js';
+import { sharedRelease, openApp } from './release-share.js';
 
 /** The apps on GitHub Pages. */
 export const APP_SITE = 'https://neelsmith.github.io/hmt-apps/';
@@ -98,4 +99,20 @@ export function initLinkSwitch() {
   alRefresh();
 }
 
-if (typeof document !== 'undefined') initLinkSwitch();
+/**
+ * With a dropped release, a plain click on an app link opens the app so that it can be given the release (see
+ * release-share.js).  Other clicks (new tab by middle or modifier click, "open in a new tab" from the menu) open the
+ * plain link, without the release; with no dropped release nothing is taken over.
+ */
+function alClick(/** @type {MouseEvent} */ e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target instanceof Element ? /** @type {HTMLAnchorElement | null} */ (e.target.closest('a[data-hmt-app]')) : null;
+  if (!a || !sharedRelease()) return;
+  e.preventDefault();
+  openApp(a.href);
+}
+
+if (typeof document !== 'undefined') {
+  initLinkSwitch();
+  document.addEventListener('click', alClick);
+}
