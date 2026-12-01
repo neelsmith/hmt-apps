@@ -48,6 +48,7 @@
       const p = el('p');
       if (m.texts.length > 1) p.appendChild(el('span', 'ex', t.exemplar || 'text'));
       p.appendChild(document.createTextNode(t.text.trim()));
+      codeify(p);
       pop.appendChild(p);
     }
     if (m.comments.length) pop.appendChild(el('p', 'on', `Comments on Iliad ${m.comments.join(', ')}`));
@@ -151,7 +152,15 @@
     const data = result.pages[i];
     hidePop();
     $('pages').value = String(i);
-    $('page-title').textContent = data.page ? `Scholia on ${nameOf(data)}` : 'Scholia with no page';
+    const title = $('page-title');
+    title.textContent = '';
+    if (data.page) {
+      title.appendChild(document.createTextNode('Scholia on '));
+      const a = el('a', '', nameOf(data));
+      appLink(a, 'codices', { page: data.page });
+      a.title = `Open ${data.page} in the codices app`;
+      title.appendChild(a);
+    } else title.textContent = 'Scholia with no page';
     const bits = [];
     if (data.scholia.length) bits.push(`${plural(data.scholia.length, 'scholion', 'scholia')} without a DSE record`);
     if (data.unknown.length) bits.push(`${plural(data.unknown.length, 'DSE record', 'DSE records')} without a scholion`);
@@ -247,7 +256,7 @@
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
@@ -260,7 +269,7 @@
   });
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
   })();
 })();

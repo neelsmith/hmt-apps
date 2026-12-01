@@ -314,6 +314,7 @@
     txt.className = 'greek'; txt.lang = 'grc';
     const alt = cur.other ? cur.other.texts[cur.other.pos.get(line.ref)] : undefined;
     appendText(txt, line.text, alt);
+    codeify(txt);
     head.append(ref, txt);
     div.appendChild(head);
 
@@ -413,7 +414,7 @@
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showLoadError(e, 'That file could not be read.'); }
   }
 
@@ -434,7 +435,7 @@
 
   (async function init() {
     try {
-      start(await fetchRelease());
+      start(await loadRelease());
     } catch (e) {
       showLoadError(e, 'If you are offline, load a copy of the release from your computer.');
     }

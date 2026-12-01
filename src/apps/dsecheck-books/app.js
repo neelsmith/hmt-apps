@@ -37,6 +37,7 @@
       const p = el('p');
       if (m.texts.length > 1) p.appendChild(el('span', 'ex', t.exemplar || 'text'));
       p.appendChild(document.createTextNode(t.text.trim()));
+      codeify(p);
       pop.appendChild(p);
     }
     if (m.comments.length) pop.appendChild(el('p', 'on', `Comments on Iliad ${m.comments.join(', ')}`));
@@ -99,7 +100,6 @@
   // --- books ------------------------------------------------------------------------
 
   /** @type {Map<number, BookErrorPage[]>} */ let errorPages = new Map();
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
   const bookName = b => b === 0 ? 'no book' : `book ${b}`;
   const slot = b => result.books.find(x => x.book === b);
@@ -182,7 +182,7 @@
       const chips = el('div', 'chips');
       for (const x of ep) {
         const a = el('a', 'chip', multi && x.codex ? `${x.codex} ${x.label}` : x.label);
-        a.href = CODICES_APP + formatPageQuery(x.page);
+        appLink(a, 'codices', { page: x.page });
         const why = [];
         if (x.scholia) why.push(`${plural(x.scholia, 'scholion', 'scholia')} without a DSE record`);
         if (x.records) why.push(`${plural(x.records, 'DSE record', 'DSE records')} for a line not in the text`);
@@ -241,7 +241,7 @@
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
@@ -254,7 +254,7 @@
   });
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
   })();
 })();

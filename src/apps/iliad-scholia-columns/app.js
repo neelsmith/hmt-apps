@@ -107,7 +107,7 @@
   /** The text of a line with the words that differ from the reference shaded. */
   function fillText(span, line) {
     span.lang = 'grc';
-    if (!line.segments) { span.textContent = line.text; return; }
+    if (!line.segments) { span.textContent = line.text; codeify(span); return; }
     line.segments.forEach((seg, i) => {
       if (i) span.append(' ');
       if ('text' in seg) { span.append(seg.text); return; }
@@ -122,6 +122,7 @@
         span.append(g);
       }
     });
+    codeify(span);
   }
 
   function renderScholion(urn, kind) {
@@ -134,6 +135,7 @@
     body.lang = 'grc';
     if (s.lemma) { body.append(el('span', 'lemma', s.lemma), ' '); }
     body.append(s.comment || (s.lemma ? '' : '(text not available in this release)'));
+    codeify(body);
     d.appendChild(body);
     return d;
   }
@@ -266,7 +268,7 @@
   }
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showLoadError(e, 'That file could not be read.'); }
   }
   $('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
@@ -284,7 +286,7 @@
   }
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showLoadError(e, 'If you are offline, load a copy of the release from your computer.'); }
   })();
 })();

@@ -36,7 +36,7 @@ test('regionRequest: pixels with the image size, percentages without', () => {
 
 test('imageRoiLink: images app, image URN with its region as the image parameter', () => {
   const u = imageRoiLink('urn:cite2:hmt:vaimg.2017a:VA001RN_0001', { x: 0.1, y: 0.2, w: 0.5, h: 0.05 });
-  assert.match(u, /^https:\/\/neelsmith\.github\.io\/hmt-apps\/images\.html\?image=/);
-  const q = new URL(u).searchParams.get('image');
+  assert.match(u, /^images\.html\?image=/);   // relative links are the default
+  const q = new URL(u, 'https://x.example/').searchParams.get('image');
   assert.equal(q, 'urn:cite2:hmt:vaimg.2017a:VA001RN_0001@0.1,0.2,0.5,0.05');
 });

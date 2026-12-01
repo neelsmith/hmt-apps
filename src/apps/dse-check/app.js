@@ -19,8 +19,6 @@
 
   /** Address of the codices app on GitHub Pages. */
   /** Address of the images app on GitHub Pages. */
-  const IMAGES_APP = 'https://neelsmith.github.io/hmt-apps/images.html';
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
   /** Passage of each chip with text, for the popover. @type {WeakMap<Element, {ref: string, texts: {exemplar: string, text: string}[]}>} */
   const chipTexts = new WeakMap();
@@ -40,6 +38,7 @@
       const p = el('p');
       if (m.texts.length > 1) p.appendChild(el('span', 'ex', t.exemplar || 'text'));
       p.appendChild(document.createTextNode(t.text.trim()));
+      codeify(p);
       pop.appendChild(p);
     }
     pop.hidden = false;
@@ -190,7 +189,7 @@
     // pages with problems, by book of the Iliad
     const pageLink = pg => {
       const a = el('a', '', pg.id);
-      a.href = CODICES_APP + formatPageQuery(pg.urn);
+      appLink(a, 'codices', { page: pg.urn });
       a.title = pg.urn;
       return a;
     };
@@ -265,7 +264,7 @@
       p.appendChild(document.createTextNode(`${text}  `));
       if (linkImage && /^urn:cite2:/.test(r.imageroi)) {
         const a = el('a', '', r.imageroi);
-        a.href = IMAGES_APP + formatQuery({ image: r.imageroi });   // with its region, which the images app highlights
+        appLink(a, 'images', { image: r.imageroi });   // with its region, which the images app highlights
         a.title = 'Open this image in the images app';
         p.appendChild(a);
       } else p.appendChild(document.createTextNode(r.imageroi));
@@ -390,7 +389,7 @@
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
@@ -411,7 +410,7 @@
   });
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
   })();
 })();

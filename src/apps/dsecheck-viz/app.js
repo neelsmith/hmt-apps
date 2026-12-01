@@ -7,7 +7,6 @@
   const $ = id => document.getElementById(id);
   const proto = location.protocol;
   const THUMB_W = 240;
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
   /** @type {CodexProblems[]} */ let list = [];
   /** @type {CodexProblems | null} */ let book = null;
@@ -48,7 +47,7 @@
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
@@ -120,7 +119,7 @@
         badge.className = `badge ${pr.total ? 'bad' : clean ? 'ok' : 'none'}`;
         badge.textContent = clean ? '✓' : String(pr.total);
         b.append(thumb, lbl, badge);
-        b.addEventListener('click', () => window.open(CODICES_APP + formatPageQuery(page.urn), '_blank', 'noopener'));
+        b.addEventListener('click', () => openApp(appUrl('codices', { page: page.urn })));
         frag.appendChild(b);
       });
       grid.appendChild(frag);
@@ -166,7 +165,7 @@
   });
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
   })();
 })();

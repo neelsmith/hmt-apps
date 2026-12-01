@@ -94,6 +94,15 @@
 
   async function loadReleaseNet() {
     progress('ld-release', 'HMT release: connecting…', 0, 0);
+    const given = await requestSharedRelease();   // a release dropped on the app that opened this one
+    if (given) {
+      try {
+        const rel = parseRelease(given.text);
+        setSharedRelease(given.name, given.text);
+        setRelease(rel);
+        return;
+      } catch (e) { /* not a release after all: use the default one */ }
+    }
     try {
       const resp = await get(DEFAULT_RELEASE_URL);
       const text = await readText(resp, 'HMT release', 'ld-release');
@@ -149,7 +158,7 @@
         $('loading').hidden = false;
         progress('ld-release', `HMT release: reading ${file.name}…`, 0, 0);
         await new Promise(r => setTimeout(r, 0));
-        setRelease(await readReleaseFile(file));
+        setRelease(await readDroppedRelease(file));
       } else if (kind === 'meta') {
         setMeta(parseReleasesCex(await file.text()));
       } else {

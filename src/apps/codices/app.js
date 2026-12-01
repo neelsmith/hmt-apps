@@ -22,7 +22,6 @@
   const TIP_MAX_CHARS = 700;
   const TIP_MAX_ITEMS = 4;
   const NS = 'http://www.w3.org/2000/svg';
-  const IMAGES_APP = 'https://neelsmith.github.io/hmt-apps/images.html';
 
   /** @type {Codex[]} */ let books = [];
   /** @type {Codex | null} */ let book = null;
@@ -87,7 +86,7 @@
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
@@ -281,7 +280,7 @@
     const more = $('more-images');
     const imgs = illustrations.get(page.urn) ?? [];
     more.hidden = imgs.length === 0;
-    if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); more.href = imagesListUrl(imgs, IMAGES_APP); }
+    if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { urns: imgs.join(',') }); }
     document.title = `${page.label || page.id} – Codices`;
     const view = pageView(page, regionsOn(page), catalogImages);
     if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') }); }
@@ -452,6 +451,7 @@
         body.appendChild(span);
       }
     }
+    codeify(body);
     div.appendChild(body);
     return div;
   }
@@ -587,7 +587,7 @@
   });
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
   })();
 })();

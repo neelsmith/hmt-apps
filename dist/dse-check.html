@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.2.1">
+<meta name="app-version" content="0.2.2">
 <title>DSE check</title>
 <style>
   :root {
@@ -75,7 +75,7 @@
 <header>
   <h1>DSE check</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/dse-check/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.2</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/dse-check/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -1567,6 +1567,352 @@ function reportCsv(check) {
 
 </script>
 <script>
+// @ts-check
+/**
+ * Markdown code spans in texts.  Releases mark special text with backticks (`` `like this` ``).  In a plain-text display
+ * the backticks are left as they are (they are Markdown); in HTML displays they become `<code>` elements, with the
+ * backticks themselves dropped.  `codePieces` is the pure part; `codeify` rewrites the text nodes of a DOM element.
+ *
+ * A backtick that has no partner (an odd one out, the last of the element) is kept as a literal character.  A span may run
+ * across several text nodes (a match marked inside it, say): each node's part of it gets its own `<code>`.
+ */
+
+/**
+ * Split texts (the text nodes of one element, in order) at paired backticks.
+ * @param {string[]} strings
+ * @returns {{text: string, code: boolean}[][]}  For each string, its pieces; the backticks themselves are not in them.
+ */
+function codePieces(strings) {
+  const total = strings.reduce((n, s) => n + (s.split('`').length - 1), 0);
+  const usable = total - (total % 2);
+  let seen = 0;
+  let inCode = false;
+  return strings.map(s => {
+    /** @type {{text: string, code: boolean}[]} */
+    const pieces = [];
+    let buf = '';
+    for (const ch of s) {
+      if (ch === '`' && seen < usable) {
+        seen++;
+        if (buf) pieces.push({ text: buf, code: inCode });
+        buf = '';
+        inCode = !inCode;
+      } else buf += ch;
+    }
+    if (buf) pieces.push({ text: buf, code: inCode });
+    return pieces;
+  });
+}
+
+let csStyled = false;
+
+/** Add the (one) style rule for code spans in texts, so that they keep the font of the text around them. */
+function csAddStyle() {
+  if (csStyled) return;
+  csStyled = true;
+  const st = document.createElement('style');
+  st.textContent = 'code.md { font-family: inherit; font-size: inherit; background: rgba(127, 127, 127, 0.18); border-radius: 3px; padding: 0 0.15em; }';
+  document.head.appendChild(st);
+}
+
+/**
+ * Turn the Markdown code spans in the text of an element into `<code class="md">` elements.  Call it after the text
+ * (marks and all) has been written.  Text already inside a `<code>` is left alone.
+ * @param {Element} root
+ * @returns {Element} root
+ */
+function codeify(root) {
+  if (!root.textContent || !root.textContent.includes('`')) return root;
+  /** @type {Text[]} */
+  const nodes = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = /** @type {Text} */ (n);
+    if (!t.parentElement || !t.parentElement.closest('code')) nodes.push(t);
+  }
+  const all = codePieces(nodes.map(t => t.data));
+  csAddStyle();
+  nodes.forEach((t, i) => {
+    const pieces = all[i];
+    if (pieces.length === 1 && !pieces[0].code && pieces[0].text === t.data) return;
+    const frag = document.createDocumentFragment();
+    for (const p of pieces) {
+      if (p.code) {
+        const c = document.createElement('code');
+        c.className = 'md';
+        c.textContent = p.text;
+        frag.appendChild(c);
+      } else frag.appendChild(document.createTextNode(p.text));
+    }
+    t.replaceWith(frag);
+  });
+  return root;
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Carrying a release that was dropped on an app (or chosen with its file picker) to the apps its links open.  A file
+ * has no address that another page could fetch, so the data itself goes from tab to tab with `postMessage`:
+ *
+ * - An app that holds a dropped release opens its links with `openApp` (the link click is taken over by app-links.js),
+ *   keeping the new window's link back to the opener, and remembers the window.
+ * - An app that starts with an opener (`window.opener`) asks it for a release (`loadRelease`).  The opener answers a
+ *   window it opened itself, with the text and the file name, or with nothing if it has none; the new app then reads
+ *   that release instead of fetching the default one.  It becomes a holder too, so its own links carry the release on.
+ * - An app that holds no dropped release changes nothing: its links open without an opener (as plain `noopener`
+ *   links), the new app has no opener, asks nothing and loads the default release as before.
+ *
+ * Messages are only taken from the window that opened this one (when asking) or from windows this one opened (when
+ * answering); the text goes through the usual release parser.  Works between `file://` pages, web servers and GitHub
+ * Pages alike (`postMessage` does not need the pages to share an origin).  Nothing is stored.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+const RS_REQUEST = 'hmt-release-request';
+const RS_DATA = 'hmt-release';
+/** How long a window that has an opener waits for its answer (ms). */
+const RS_WAIT = 2500;
+
+/** @type {{name: string, text: string} | null} */
+let rsShared = null;
+/** @type {Set<Window>} */
+const rsChildren = new Set();
+let rsListening = false;
+
+/** The release that was dropped here, or passed on by the app that opened this one (null if none). */
+function sharedRelease() { return rsShared; }
+
+/**
+ * Remember a dropped release, so that links carry it, and show its name in the header.
+ * @param {string} name  File name.
+ * @param {string} text  The release.
+ */
+function setSharedRelease(name, text) {
+  rsShared = { name, text };
+  if (typeof document !== 'undefined') rsBadge(name);
+}
+
+/** Show (or update) the name of the shared release in the header (`.appmeta`). @param {string} name */
+function rsBadge(name) {
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  let b = /** @type {HTMLElement | null} */ (document.getElementById('shared-release'));
+  if (!b) {
+    b = document.createElement('span');
+    b.id = 'shared-release';
+    b.style.fontWeight = '600';
+    b.title = 'This app uses a release that was dropped on it (or on the app that opened it), not the default one. Links to other apps carry it along.';
+    meta.insertBefore(b, meta.querySelector('.linkswitch') || meta.querySelector('.version'));
+  }
+  b.textContent = `Release: ${name}`;
+}
+
+/**
+ * Parse a release from a dropped or chosen file and keep it for the links.  Use instead of `readReleaseFile`.
+ * @param {File | Blob} file
+ */
+async function readDroppedRelease(file) {
+  const text = await file.text();
+  const release = parseRelease(text);
+  setSharedRelease(/** @type {File} */ (file).name || 'release', text);
+  return release;
+}
+
+/** Answer the windows this one opened when they ask for the release. */
+function rsListen() {
+  if (rsListening) return;
+  rsListening = true;
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.type !== RS_REQUEST) return;
+    const from = /** @type {Window} */ (e.source);
+    if (!from || !rsChildren.has(from)) return;
+    try {
+      from.postMessage(rsShared ? { type: RS_DATA, name: rsShared.name, text: rsShared.text } : { type: RS_DATA }, '*');
+    } catch (err) { /* the window is gone */ }
+  });
+}
+
+/**
+ * Open an app in a new tab.  With a shared release the new tab keeps its opener and will be given the release; without
+ * one it opens as a plain `noopener` tab.
+ * @param {string} href
+ * @returns {Window | null}
+ */
+function openApp(href) {
+  if (rsShared) {
+    const w = window.open(href, '_blank');
+    if (w) { rsChildren.add(w); rsListen(); return w; }
+  }
+  return window.open(href, '_blank', 'noopener');
+}
+
+/**
+ * Ask the window that opened this one for its release.
+ * @param {number} [wait]  Milliseconds to wait for the answer.
+ * @returns {Promise<{name: string, text: string} | null>}  Null if there is no opener, it has none, or it does not answer.
+ */
+function requestSharedRelease(wait = RS_WAIT) {
+  if (typeof window === 'undefined' || !window.opener || window.opener === window || window.opener.closed) return Promise.resolve(null);
+  const opener = window.opener;
+  return new Promise(resolve => {
+    /** @type {any} */ let timer = 0;
+    /** @param {MessageEvent} e */
+    const onMessage = e => {
+      if (e.source !== opener) return;
+      const d = e.data;
+      if (!d || d.type !== RS_DATA) return;
+      finish(typeof d.name === 'string' && typeof d.text === 'string' && d.text ? { name: d.name, text: d.text } : null);
+    };
+    /** @param {{name: string, text: string} | null} v */
+    const finish = v => { clearTimeout(timer); window.removeEventListener('message', onMessage); resolve(v); };
+    window.addEventListener('message', onMessage);
+    timer = setTimeout(() => finish(null), wait);
+    try { opener.postMessage({ type: RS_REQUEST }, '*'); } catch (e) { finish(null); }
+  });
+}
+
+/**
+ * Load the release at startup: the one the opening app holds, if there is one, else the default release.  Use instead
+ * of `fetchRelease()`.
+ */
+async function loadRelease() {
+  const given = await requestSharedRelease();
+  if (given) {
+    try {
+      const release = parseRelease(given.text);
+      setSharedRelease(given.name, given.text);
+      return release;
+    } catch (e) { /* not a release after all: use the default one */ }
+  }
+  return fetchRelease();
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
+ * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
+ * is shared by the apps (and tabs) that can read it.
+ *
+ * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
+ * switch to its header (`.appmeta`).
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+/** The apps on GitHub Pages. */
+const APP_SITE = 'https://neelsmith.github.io/hmt-apps/';
+
+const AL_KEY = 'hmt-apps.relative-links';
+let alRelative = true;
+
+/**
+ * Address of an app.
+ * @param {string} name  App name without `.html`, e.g. `codices`.
+ * @param {Record<string, string | number | null | undefined>} [params]  Query-string parameters.
+ * @param {boolean} [relative]  Relative to the page (default) or the one on GitHub Pages.
+ */
+function appHref(name, params = {}, relative = true) {
+  return (relative ? '' : APP_SITE) + `${name}.html` + formatQuery(params);
+}
+
+/** Do links now use relative addresses? */
+function relativeLinks() { return alRelative; }
+
+/** Address of an app under the current setting. @param {string} name @param {Record<string, string | number | null | undefined>} [params] */
+function appUrl(name, params = {}) { return appHref(name, params, alRelative); }
+
+/**
+ * Point a link at an app, and keep it right when the switch is changed.
+ * @param {HTMLAnchorElement} a
+ * @param {string} name
+ * @param {Record<string, string | number | null | undefined>} [params]
+ * @returns {HTMLAnchorElement}
+ */
+function appLink(a, name, params = {}) {
+  a.dataset.hmtApp = name;
+  a.dataset.hmtParams = JSON.stringify(params);
+  a.href = appUrl(name, params);
+  return a;
+}
+
+/** Set the address of every app link of the page again. */
+function alRefresh() {
+  for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[data-hmt-app]'))) {
+    a.href = appUrl(/** @type {string} */ (a.dataset.hmtApp), JSON.parse(a.dataset.hmtParams || '{}'));
+  }
+}
+
+/**
+ * Change the setting, redo the links of the page, and (unless `remember` is false) keep it in the browser.
+ * @param {boolean} on
+ * @param {boolean} [remember]
+ */
+function setRelativeLinks(on, remember = true) {
+  alRelative = on;
+  if (typeof document !== 'undefined') alRefresh();
+  if (remember) { try { localStorage.setItem(AL_KEY, on ? '1' : '0'); } catch (e) { /* the browser does not keep it */ } }
+}
+
+/** Read the remembered setting, if the browser has one. */
+function alStored() {
+  try { const v = localStorage.getItem(AL_KEY); return v === '0' ? false : v === '1' ? true : null; } catch (e) { return null; }
+}
+
+/** Put the switch "Relative links" in the header of the app and read the remembered setting. */
+function initLinkSwitch() {
+  const stored = alStored();
+  if (stored !== null) alRelative = stored;
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  const st = document.createElement('style');
+  st.textContent = '.linkswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .linkswitch input { margin: 0; }';
+  document.head.appendChild(st);
+  const label = document.createElement('label');
+  label.className = 'linkswitch';
+  label.title = 'On: links to other apps find them in the same folder (or on the same site). Off: links go to the apps on GitHub Pages.';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = alRelative;
+  box.addEventListener('change', () => setRelativeLinks(box.checked));
+  label.append(box, 'Relative links');
+  const version = meta.querySelector('.version');
+  meta.insertBefore(label, version);
+  window.addEventListener('storage', e => {
+    if (e.key === AL_KEY && e.newValue !== null) { box.checked = e.newValue === '1'; setRelativeLinks(box.checked, false); }
+  });
+  alRefresh();
+}
+
+/**
+ * With a dropped release, a plain click on an app link opens the app so that it can be given the release (see
+ * release-share.js).  Other clicks (new tab by middle or modifier click, "open in a new tab" from the menu) open the
+ * plain link, without the release; with no dropped release nothing is taken over.
+ */
+function alClick(/** @type {MouseEvent} */ e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target instanceof Element ? /** @type {HTMLAnchorElement | null} */ (e.target.closest('a[data-hmt-app]')) : null;
+  if (!a || !sharedRelease()) return;
+  e.preventDefault();
+  openApp(a.href);
+}
+
+if (typeof document !== 'undefined') {
+  initLinkSwitch();
+  document.addEventListener('click', alClick);
+}
+
+</script>
+<script>
 // Browser UI for the DSE check: summarizes the relational inconsistencies of the
 // DSE records of a release in four groups.  Uses the shared sources inlined
 // ahead of this file (see index.html).
@@ -1588,8 +1934,6 @@ function reportCsv(check) {
 
   /** Address of the codices app on GitHub Pages. */
   /** Address of the images app on GitHub Pages. */
-  const IMAGES_APP = 'https://neelsmith.github.io/hmt-apps/images.html';
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
   /** Passage of each chip with text, for the popover. @type {WeakMap<Element, {ref: string, texts: {exemplar: string, text: string}[]}>} */
   const chipTexts = new WeakMap();
@@ -1609,6 +1953,7 @@ function reportCsv(check) {
       const p = el('p');
       if (m.texts.length > 1) p.appendChild(el('span', 'ex', t.exemplar || 'text'));
       p.appendChild(document.createTextNode(t.text.trim()));
+      codeify(p);
       pop.appendChild(p);
     }
     pop.hidden = false;
@@ -1759,7 +2104,7 @@ function reportCsv(check) {
     // pages with problems, by book of the Iliad
     const pageLink = pg => {
       const a = el('a', '', pg.id);
-      a.href = CODICES_APP + formatPageQuery(pg.urn);
+      appLink(a, 'codices', { page: pg.urn });
       a.title = pg.urn;
       return a;
     };
@@ -1834,7 +2179,7 @@ function reportCsv(check) {
       p.appendChild(document.createTextNode(`${text}  `));
       if (linkImage && /^urn:cite2:/.test(r.imageroi)) {
         const a = el('a', '', r.imageroi);
-        a.href = IMAGES_APP + formatQuery({ image: r.imageroi });   // with its region, which the images app highlights
+        appLink(a, 'images', { image: r.imageroi });   // with its region, which the images app highlights
         a.title = 'Open this image in the images app';
         p.appendChild(a);
       } else p.appendChild(document.createTextNode(r.imageroi));
@@ -1959,7 +2304,7 @@ function reportCsv(check) {
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
@@ -1980,7 +2325,7 @@ function reportCsv(check) {
   });
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
   })();
 })();

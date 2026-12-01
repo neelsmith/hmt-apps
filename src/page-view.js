@@ -14,13 +14,13 @@
  */
 import { ctsVersionOf } from './hmt-release.js';
 import { textsOfVersion, passageText } from './text-index.js';
+import { appLink } from './app-links.js';
 import { passageLabel, catalogTitles } from './dse.js';
 import { iliadVersions, commentaryPairs, commentarySpansAllVersions } from './iliad-scholia.js';
 import { passageKey, sectionOf, attachScholia } from './propernames.js';
 import { codices, pageNeighbours } from './codices.js';
 
 /** The codices app on GitHub Pages, where the URN of a page links to. */
-const PV_CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
 /** Version URN of a passage key (version URN + reference). @param {string} pk */
 export const versionOf = pk => ctsVersionOf(/** @type {RegExpExecArray} */ (/^(urn:cts:[^:]+:[^:]+:)/.exec(pk))[1]);
@@ -76,7 +76,7 @@ function pvPassageLink(urn, text) {
   const a = /** @type {HTMLAnchorElement} */ (document.createElement('a'));
   a.className = 'plink';
   a.textContent = text;
-  a.href = `${PV_CODICES_APP}?text=${urn}`;
+  appLink(a, 'codices', { text: urn });
   a.target = '_blank';
   a.rel = 'noopener';
   a.title = 'Open this passage in the codices app';
@@ -88,6 +88,12 @@ function pvPassageLink(urn, text) {
  * Enter or Space on it clicks it.  Its clicks are for the list; a click on a link inside is the link's own.
  * @returns {HTMLElement}
  */
+/** Write the text of a passage with the app's `fillText`, then make its Markdown code spans `<code>` elements. */
+function pvFill(o, box, pk) {
+  o.fillText(box, pk);
+  codeify(box);
+}
+
 function pvRowEl() {
   const b = pvEl('div', 'row');
   b.setAttribute('role', 'button');
@@ -214,11 +220,11 @@ export function createPageView(data) {
     const target = on || commentedOn(pk);
     if (target) sm.appendChild(pvEl('span', 'on', `on ${target}`));
     const lemma = passageText(textIndex, pk, o.textKind()).parts.find(p => p.part === 'lemma');
-    if (lemma) { const pre = pvEl('span', 'pre greek', lemma.text.length > 60 ? lemma.text.slice(0, 60) + '…' : lemma.text); pre.lang = 'grc'; sm.appendChild(pre); }
+    if (lemma) { const pre = pvEl('span', 'pre greek', lemma.text.length > 60 ? lemma.text.slice(0, 60) + '…' : lemma.text); pre.lang = 'grc'; codeify(pre); sm.appendChild(pre); }
     if (has) sm.appendChild(pvEl('span', 'hasname', o.hitLabel));
     d.appendChild(sm);
     const body = pvEl('div', 'body greek');
-    o.fillText(body, pk);
+    pvFill(o, body, pk);
     const more = o.extra ? o.extra(pk) : null;
     if (more) body.appendChild(more);
     d.appendChild(body);
@@ -232,7 +238,7 @@ export function createPageView(data) {
     box.appendChild(h);
     box.appendChild(pvEl('p', 'sub', 'The DSE records do not place this passage on a page; here is the passage alone.'));
     const t = pvEl('div', 'greek');
-    o.fillText(t, pk);
+    pvFill(o, t, pk);
     box.appendChild(t);
   }
 
@@ -240,7 +246,7 @@ export function createPageView(data) {
     box.appendChild(pvEl('h2', '', pageLabels.get(surface) ?? surface));
     const sub = pvEl('p', 'sub');
     const link = /** @type {HTMLAnchorElement} */ (pvEl('a', 'pageurn', surface));
-    link.href = `${PV_CODICES_APP}?page=${surface}`;
+    appLink(link, 'codices', { page: surface });
     link.target = '_blank';
     link.rel = 'noopener';
     link.title = 'Open this page in the codices app';
@@ -299,7 +305,7 @@ export function createPageView(data) {
         if (isCur(current, pk)) row.classList.add('cur');
         row.appendChild(pvRefEl('ref', pk, refOf(pk)));
         const t = pvEl('span', 'greek');
-        o.fillText(t, pk);
+        pvFill(o, t, pk);
         row.appendChild(t);
         box.appendChild(row);
         const pic = o.extra ? o.extra(pk) : null;
@@ -354,7 +360,7 @@ export function createPageView(data) {
         if (isCur(current, pk)) row.classList.add('cur');
         row.appendChild(pvRefEl('ref', pk, refOf(pk)));
         const t = pvEl('span', 'greek');
-        o.fillText(t, pk);
+        pvFill(o, t, pk);
         row.appendChild(t);
         box.appendChild(row);
       }
