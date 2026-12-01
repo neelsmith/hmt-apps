@@ -1,6 +1,16 @@
 # Links between the apps
 
-The links the apps build to one another, as of 2026-11-30 (per-app detail is in the `Links` section of each note in `notes/app-docs/`). Each edge is labelled with the URL parameter the link uses; the target is `codices.html`, `images.html` or `iliad-scholia.html`, opened in a new tab. Addresses are relative (the apps are found next to each other); the switch **Relative links** in each app's header turns that off, and the links then go to `https://neelsmith.github.io/hmt-apps/`.
+## How links behave
+
+- **Relative by default.** A link from one app to another is relative (`codices.html?text=…`), so the target is found in the same folder or on the same site: from local files, a web server or GitHub Pages. Links open in a new tab.
+- **Switch for absolute links.** 15 apps (all that build links, listed in the `Links` section of their notes in `notes/app-docs/`) have a **Relative links** checkbox in the header, on by default. Off, links go to the apps on `https://neelsmith.github.io/hmt-apps/`, for example when only one app was saved on its own. The choice is remembered in the browser where the browser lets a page keep it (shared by apps on a web server; opened from files some browsers keep it per file). Header links (home, Docs) stay absolute. Code: `src/app-links.js`.
+- **Dropped data sets travel with links.** If a release file was dropped on an app (or chosen with its file picker), a plain click on any app link, relative or absolute, opens the target with that release: the new tab keeps a link back to the tab that opened it and asks it for the release (`postMessage`; `src/release-share.js`). The release name shows in the header of each app (*Release: name*), and each app passes it on in turn.
+- **No dropped data set: nothing changes.** Links open without an opener, and the target loads the default release as before.
+- **Limits.** Middle-click, modifier-click and "open in a new tab" from the menu open the plain link, which loads the default release. The opening tab must stay open while the new tab loads. Only the release is passed, not the lemmatization files of `lemmatizedsearch`. Tested in Chromium; Firefox and Safari may restrict the link between local files.
+
+## Diagram
+
+The links the apps build to one another, as of 2026-12-01 (per-app detail is in the `Links` section of each note in `notes/app-docs/`). Each edge is labelled with the URL parameter the link uses; the target is `codices.html`, `images.html` or `iliad-scholia.html`, opened in a new tab.
 
 Groups are those of `version.txt`. Only three are shown:
 
@@ -53,7 +63,3 @@ flowchart LR
 | codices | images | `urns` | "N images" link beside the page count |
 
 `images` links to no other app. Parameters that no link here uses: `images.html` also takes `page` and `text`.
-
-## Dropped releases
-
-When a release file is dropped on an app (or chosen with its file picker), a plain click on any of these links opens the target with that release, whether the link is relative or goes to GitHub Pages: the new tab keeps a link back to the tab that opened it and asks it for the release (`postMessage`, see `src/release-share.js`). With the default release nothing changes: the links open without an opener. Middle or modifier clicks and "open in a new tab" open the plain link, which loads the default release.
