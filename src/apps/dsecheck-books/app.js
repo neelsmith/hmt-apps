@@ -37,6 +37,7 @@
       const p = el('p');
       if (m.texts.length > 1) p.appendChild(el('span', 'ex', t.exemplar || 'text'));
       p.appendChild(document.createTextNode(t.text.trim()));
+      codeify(p);
       pop.appendChild(p);
     }
     if (m.comments.length) pop.appendChild(el('p', 'on', `Comments on Iliad ${m.comments.join(', ')}`));

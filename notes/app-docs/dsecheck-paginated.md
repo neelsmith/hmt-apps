@@ -12,6 +12,8 @@ One manuscript page at a time, with two kinds of finding: (1) the scholia of the
 - **Kind 2:** a DSE record for a passage of a scholia version (`tlg5026.<ms>.<hmt>`, a version the release has a text of) whose reference is not in that text (the same check as dse-check's "not in the text") is listed on the page named by the record's `surface`; a record with no surface goes under "No page". The lemma and comment records of one scholion count as one entry (with its records listed in the popover). They are shown dashed. Hover shows the record(s) (row, passage URN, image and region); click copies the passage URN(s). *Iliad* lines the text lacks are not part of this check (see dse-check).
 - No DSE records means every scholion is listed under "No page"; no commentary index puts everything under "No page" too; the page says so.
 
+- **Code spans in texts:** text a release marks with backticks (Markdown `` `like this` ``) is shown in `<code class="md">` elements, without the backticks (passage text, scholia, snippets, tooltips and popovers; `src/code-spans.js`). A backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+
 ## Optional URL parameters
 
 Query-string parameters (`?name=value`), never `#` tags.

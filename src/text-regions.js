@@ -124,6 +124,7 @@ export class TextRegions {
         body.appendChild(span);
       }
     }
+    codeify(body);
     div.appendChild(body);
     return div;
   }

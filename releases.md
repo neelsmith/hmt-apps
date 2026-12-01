@@ -2,10 +2,11 @@
 
 ## Repository version tag
 
-Current version:  **0.15.2**
+Current version:  **0.16.0**
 
-**0.15.2**, *?*:
+**0.16.0**, *?*:
 
+- new app `charusage.html`
 - link from `dsecheck-paginated` to `codices`
 
 
@@ -297,3 +298,8 @@ Current version:  **0.15.2**
 **0.1.1**, *Nov. 28, 2026*:  Adds list of pages with errors per book.
 
 **0.1.0**, *Nov. 27, 2026*: Review consistency of DSE indexing and group results by *Iliad* book.
+
+
+### `charusage.html`
+
+**0.1.0**, *Dec. 21, 2026*:  Count frequency of Unicode code points.

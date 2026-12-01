@@ -314,6 +314,7 @@
     txt.className = 'greek'; txt.lang = 'grc';
     const alt = cur.other ? cur.other.texts[cur.other.pos.get(line.ref)] : undefined;
     appendText(txt, line.text, alt);
+    codeify(txt);
     head.append(ref, txt);
     div.appendChild(head);
 

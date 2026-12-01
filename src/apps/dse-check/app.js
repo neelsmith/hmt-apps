@@ -40,6 +40,7 @@
       const p = el('p');
       if (m.texts.length > 1) p.appendChild(el('span', 'ex', t.exemplar || 'text'));
       p.appendChild(document.createTextNode(t.text.trim()));
+      codeify(p);
       pop.appendChild(p);
     }
     pop.hidden = false;

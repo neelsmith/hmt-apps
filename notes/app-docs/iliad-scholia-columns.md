@@ -12,6 +12,8 @@ Like `iliad-scholia.html` (choose a version of the *Iliad* and a passage), but t
 - **Scholia** go with the version they are indexed to: a line of a version has a badge "N scholia" for the scholia whose index entry names that version's line; click it to open the scholia (lemma, comment) under the line, in that column, in the chosen kind of text.
 - **Closing columns:** a **Columns:** row of checkboxes above the table (one per version, the reference's fixed) and a **×** in each other column's heading close and reopen columns; a closed column's cells are hidden and the others share the width. A closed version stays closed when the passage, text or reference changes, until the page is reloaded (not kept between visits). The summary line still counts all the versions.
 
+- **Code spans in texts:** text a release marks with backticks (Markdown `` `like this` ``) is shown in `<code class="md">` elements, without the backticks (passage text, scholia, snippets, tooltips and popovers; `src/code-spans.js`). A backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+
 ## Optional URL parameters
 
 Query-string parameters (`?name=value`), never `#` tags.

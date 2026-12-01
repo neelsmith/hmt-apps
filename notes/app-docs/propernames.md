@@ -13,6 +13,8 @@ Passages where a personal, geographic or ethnic name occurs, each on its manuscr
 - Every manuscript page in the page view has **‹ Previous page** and **Next page ›** buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.
 - **Live names:** in the text of the page, a name the app has identified (a solid-outlined name, not one marked "which one is not determined") is a link within the app: hover to underline it, click to make it the name searched for. The menu and kind follow, and the passage you clicked in is shown with the new name marked. Names whose identity is not determined are not clickable.
 
+- **Code spans in texts:** text a release marks with backticks (Markdown `` `like this` ``) is shown in `<code class="md">` elements, without the backticks (passage text, scholia, snippets, tooltips and popovers; `src/code-spans.js`). A backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+
 ## Optional URL parameters
 
 This app keeps its state in a `#` hash, not in query-string parameters; the address follows the search, so bookmarks and Back and Forward work.

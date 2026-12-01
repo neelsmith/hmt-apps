@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Character usage</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4; --sel: #f6e3dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824; --sel: #46302a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  .layout { display: grid; grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 56rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--head); }
+  tbody tr[aria-selected=true] { background: var(--sel); outline: 2px solid var(--accent); outline-offset: -2px; }
+  #panel { position: sticky; top: .75rem; max-height: 90vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: .75rem 1rem; }
+  @media (max-width: 56rem) { #panel { position: static; max-height: none; } }
+  #panel h2 { font-size: 1.05rem; margin: 0 0 .25rem; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+  #panel h2 .big { font-size: 1.6rem; line-height: 1; }
+  #panel .pname { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+  #panel .sub { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; }
+  #plist { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+  #plist li { break-inside: avoid; padding: .1rem 0; }
+  #plist .kind { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #plist .n { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #plist a.cx { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #more { margin-top: .6rem; font: inherit; }
+  #tip { position: fixed; z-index: 10; max-width: min(34rem, calc(100vw - 1rem)); padding: .5rem .7rem; pointer-events: none;
+         background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  #tip .what { font: .8125rem ui-monospace, monospace; color: var(--muted); }
+  #tip .what b { color: var(--fg); }
+  #tip .greek { font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; font-size: 1.1rem; line-height: 1.5; margin-top: .2rem; }
+  #tip mark { background: #ffd54a; color: #1f1d1a; border-radius: 2px; padding: 0 .05em; }
+  fieldset { border: 0; margin: 0 0 .5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
+  legend { float: left; padding: 0; margin-right: .75rem; font-weight: 600; }
+  #scope { background: var(--head); border-radius: 6px; padding: .35rem .6rem; font-size: .875rem; margin: 0 0 .5rem; }
+  #scope.warn { color: var(--err); }
+  #scope button { font: inherit; margin-left: .5rem; }
+  #summary { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; }
+  .tablewrap { max-height: 75vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: .25rem .8rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  thead th { position: sticky; top: 0; background: var(--head); text-align: left; z-index: 1; }
+  th.mid { text-align: center; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  th button:hover { color: var(--accent); }
+  th button .arrow { display: inline-block; width: 1em; color: var(--accent); }
+  td.cp { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; }
+  td.name { font-size: .8125rem; color: var(--muted); white-space: normal; min-width: 14rem; }
+  td.name.none { font-style: italic; }
+  td.chr { font-size: 1.5rem; line-height: 1.2; text-align: center; }
+  td.chr.stand { color: var(--muted); font-size: 1.1rem; }
+  .sr { position: absolute; left: -9999px; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Character usage</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/charusage/">Docs</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
+</div>
+
+<main id="report" hidden>
+  <div class="layout">
+  <section id="left">
+  <fieldset id="kinds">
+    <legend>Texts</legend>
+    <label><input type="radio" name="kind" value="both" checked> Diplomatic and normalized</label>
+    <label><input type="radio" name="kind" value="diplomatic"> Diplomatic</label>
+    <label><input type="radio" name="kind" value="normalized"> Normalized</label>
+  </fieldset>
+  <p id="scope" hidden></p>
+  <p id="summary"></p>
+  <div class="tablewrap">
+    <table id="usage">
+      <caption class="sr">Code points of the texts, with the number of times each occurs; select a row to list the passages</caption>
+      <thead><tr>
+        <th scope="col" class="mid">Character</th>
+        <th scope="col" class="num"><button type="button" id="sort-count">Count<span class="arrow" aria-hidden="true"></span></button></th>
+        <th scope="col"><button type="button" id="sort-code">Code point<span class="arrow" aria-hidden="true"></span></button></th>
+        <th scope="col">Name</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  </section>
+  <aside id="panel" aria-live="polite" hidden>
+    <h2><span class="big" id="p-char"></span><span id="p-code"></span><span class="pname" id="p-name"></span></h2>
+    <p class="sub" id="p-sub"></p>
+    <ul id="plist"></ul>
+    <button type="button" id="more" hidden></button>
+  </aside>
+  </div>
+  <div id="tip" role="tooltip" hidden></div>
+  <footer>
+    Every Unicode code point of every passage of the diplomatic and normalized texts of the release (<i>Iliad</i>, scholia and
+    any other text with such an exemplar) is counted, as it is written in the release: spaces and punctuation count, and
+    nothing is folded or normalized. The name is the one the Unicode specification gives the code point; a character the name table does not have (it holds the characters of the release it was made from) is shown without one. Select a row (click it, or Tab to it and press Enter) to list the passages where that character occurs; hover over or Tab to a passage to see its text with the character highlighted, and click it to open the passage in the reader of the <i>Iliad</i> and scholia (an <i>Iliad</i> passage also has a small “in codex” link to its manuscript page). A combining mark is shown on a dotted circle (◌); a space is shown as ␣, a control
+    character by its control picture, and any other invisible character as ∅.
+  </footer>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/unicode-names.js -->
+<!-- @inline src/charusage.js -->
+<!-- @inline src/apps/charusage/app.js -->
+</body>
+</html>

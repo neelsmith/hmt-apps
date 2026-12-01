@@ -577,3 +577,10 @@ Update (propernames): the scholia of a page are interleaved with the Iliad line 
 - dsecheck-paginated: the page label in the heading links to codices.html with the page URN as `page`.
 - app-docs: all 17 summaries rewritten with sections Summary, User options and display, Optional URL parameters, Data sources, Output options, Links.
 - notes/links.md: mermaid diagram of the links between apps, by group.
+- Code spans: backtick-delimited special text in releases is shown as `<code class="md">` in every HTML text display (`src/code-spans.js`: `codePieces` pure, `codeify` DOM; used by page-view, the columns app, tooltips, popovers, snippets). Unpaired backticks stay literal; clipboard and CSV unchanged. Test: `test/code-spans.test.js`. Note: `hmt-current.cex` in `scratch/` has stray single backticks (e.g. `δ`'`); two on one line (8.178) pair up and would show as a code span.
+- charusage: new app counting Unicode code points of the diplomatic and normalized texts (`src/charusage.js`, `src/apps/charusage/`, `test/charusage.test.js`); needs a `charusage.html` line in version.txt (user-owned, not yet added when built).
+- charusage: rows selectable (`char` parameter); panel lists the passages with the character (60 at a time), tooltip shows the text with it highlighted, links to codices.html?text=.
+- charusage: Iliad passages in the list link to iliad-scholia.html?text=<exemplar URN> (plus a small codices link); other passages to codices.html?text=.
+- charusage: Name column (Unicode name) from `src/unicode-names.js`, generated for the characters of release 2024c by `scripts/unicode-names.py`; regenerate when a release adds characters.
+- charusage: columns reordered: Character, Count, Code point, Name.
+- charusage: `page` parameter (codex or page URN) restricts the count to passages the DSE puts on that codex or page (`pageScope`, `passagesOnScope` in `src/charusage.js`); "Count all texts" button clears it.

@@ -2516,6 +2516,12 @@ function pvPassageLink(urn, text) {
  * Enter or Space on it clicks it.  Its clicks are for the list; a click on a link inside is the link's own.
  * @returns {HTMLElement}
  */
+/** Write the text of a passage with the app's `fillText`, then make its Markdown code spans `<code>` elements. */
+function pvFill(o, box, pk) {
+  o.fillText(box, pk);
+  codeify(box);
+}
+
 function pvRowEl() {
   const b = pvEl('div', 'row');
   b.setAttribute('role', 'button');
@@ -2642,11 +2648,11 @@ function createPageView(data) {
     const target = on || commentedOn(pk);
     if (target) sm.appendChild(pvEl('span', 'on', `on ${target}`));
     const lemma = passageText(textIndex, pk, o.textKind()).parts.find(p => p.part === 'lemma');
-    if (lemma) { const pre = pvEl('span', 'pre greek', lemma.text.length > 60 ? lemma.text.slice(0, 60) + '…' : lemma.text); pre.lang = 'grc'; sm.appendChild(pre); }
+    if (lemma) { const pre = pvEl('span', 'pre greek', lemma.text.length > 60 ? lemma.text.slice(0, 60) + '…' : lemma.text); pre.lang = 'grc'; codeify(pre); sm.appendChild(pre); }
     if (has) sm.appendChild(pvEl('span', 'hasname', o.hitLabel));
     d.appendChild(sm);
     const body = pvEl('div', 'body greek');
-    o.fillText(body, pk);
+    pvFill(o, body, pk);
     const more = o.extra ? o.extra(pk) : null;
     if (more) body.appendChild(more);
     d.appendChild(body);
@@ -2660,7 +2666,7 @@ function createPageView(data) {
     box.appendChild(h);
     box.appendChild(pvEl('p', 'sub', 'The DSE records do not place this passage on a page; here is the passage alone.'));
     const t = pvEl('div', 'greek');
-    o.fillText(t, pk);
+    pvFill(o, t, pk);
     box.appendChild(t);
   }
 
@@ -2727,7 +2733,7 @@ function createPageView(data) {
         if (isCur(current, pk)) row.classList.add('cur');
         row.appendChild(pvRefEl('ref', pk, refOf(pk)));
         const t = pvEl('span', 'greek');
-        o.fillText(t, pk);
+        pvFill(o, t, pk);
         row.appendChild(t);
         box.appendChild(row);
         const pic = o.extra ? o.extra(pk) : null;
@@ -2782,7 +2788,7 @@ function createPageView(data) {
         if (isCur(current, pk)) row.classList.add('cur');
         row.appendChild(pvRefEl('ref', pk, refOf(pk)));
         const t = pvEl('span', 'greek');
-        o.fillText(t, pk);
+        pvFill(o, t, pk);
         row.appendChild(t);
         box.appendChild(row);
       }
@@ -2814,6 +2820,90 @@ function createPageView(data) {
       renderPage(box, surface, current, [surface], o);
     },
   };
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Markdown code spans in texts.  Releases mark special text with backticks (`` `like this` ``).  In a plain-text display
+ * the backticks are left as they are (they are Markdown); in HTML displays they become `<code>` elements, with the
+ * backticks themselves dropped.  `codePieces` is the pure part; `codeify` rewrites the text nodes of a DOM element.
+ *
+ * A backtick that has no partner (an odd one out, the last of the element) is kept as a literal character.  A span may run
+ * across several text nodes (a match marked inside it, say): each node's part of it gets its own `<code>`.
+ */
+
+/**
+ * Split texts (the text nodes of one element, in order) at paired backticks.
+ * @param {string[]} strings
+ * @returns {{text: string, code: boolean}[][]}  For each string, its pieces; the backticks themselves are not in them.
+ */
+function codePieces(strings) {
+  const total = strings.reduce((n, s) => n + (s.split('`').length - 1), 0);
+  const usable = total - (total % 2);
+  let seen = 0;
+  let inCode = false;
+  return strings.map(s => {
+    /** @type {{text: string, code: boolean}[]} */
+    const pieces = [];
+    let buf = '';
+    for (const ch of s) {
+      if (ch === '`' && seen < usable) {
+        seen++;
+        if (buf) pieces.push({ text: buf, code: inCode });
+        buf = '';
+        inCode = !inCode;
+      } else buf += ch;
+    }
+    if (buf) pieces.push({ text: buf, code: inCode });
+    return pieces;
+  });
+}
+
+let csStyled = false;
+
+/** Add the (one) style rule for code spans in texts, so that they keep the font of the text around them. */
+function csAddStyle() {
+  if (csStyled) return;
+  csStyled = true;
+  const st = document.createElement('style');
+  st.textContent = 'code.md { font-family: inherit; font-size: inherit; background: rgba(127, 127, 127, 0.18); border-radius: 3px; padding: 0 0.15em; }';
+  document.head.appendChild(st);
+}
+
+/**
+ * Turn the Markdown code spans in the text of an element into `<code class="md">` elements.  Call it after the text
+ * (marks and all) has been written.  Text already inside a `<code>` is left alone.
+ * @param {Element} root
+ * @returns {Element} root
+ */
+function codeify(root) {
+  if (!root.textContent || !root.textContent.includes('`')) return root;
+  /** @type {Text[]} */
+  const nodes = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = /** @type {Text} */ (n);
+    if (!t.parentElement || !t.parentElement.closest('code')) nodes.push(t);
+  }
+  const all = codePieces(nodes.map(t => t.data));
+  csAddStyle();
+  nodes.forEach((t, i) => {
+    const pieces = all[i];
+    if (pieces.length === 1 && !pieces[0].code && pieces[0].text === t.data) return;
+    const frag = document.createDocumentFragment();
+    for (const p of pieces) {
+      if (p.code) {
+        const c = document.createElement('code');
+        c.className = 'md';
+        c.textContent = p.text;
+        frag.appendChild(c);
+      } else frag.appendChild(document.createTextNode(p.text));
+    }
+    t.replaceWith(frag);
+  });
+  return root;
 }
 
 </script>
@@ -2927,7 +3017,7 @@ function createPageView(data) {
   /** The text of a line with the words that differ from the reference shaded. */
   function fillText(span, line) {
     span.lang = 'grc';
-    if (!line.segments) { span.textContent = line.text; return; }
+    if (!line.segments) { span.textContent = line.text; codeify(span); return; }
     line.segments.forEach((seg, i) => {
       if (i) span.append(' ');
       if ('text' in seg) { span.append(seg.text); return; }
@@ -2942,6 +3032,7 @@ function createPageView(data) {
         span.append(g);
       }
     });
+    codeify(span);
   }
 
   function renderScholion(urn, kind) {
@@ -2954,6 +3045,7 @@ function createPageView(data) {
     body.lang = 'grc';
     if (s.lemma) { body.append(el('span', 'lemma', s.lemma), ' '); }
     body.append(s.comment || (s.lemma ? '' : '(text not available in this release)'));
+    codeify(body);
     d.appendChild(body);
     return d;
   }

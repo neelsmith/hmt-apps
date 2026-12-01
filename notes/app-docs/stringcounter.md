@@ -14,6 +14,8 @@ How often each word form containing a Greek string occurs, as a bar chart, with 
 - Every manuscript page in the page view has **‹ Previous page** and **Next page ›** buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.
 - The **Fold up chart** button (top left of the chart header) hides the bars and their controls (sort, minimum, table, CSV) so the passages and page below get the room. While folded the button reads **Show chart** and the header says which word form is chosen and how often it occurs ("Chosen: μῆνιν (3 occurrences)", or "No bar chosen"). Folding changes nothing else: the chosen bar, passage and page stay as they are, and the chart stays folded through new searches until you show it again. It is not stored in the address.
 
+- **Code spans in texts:** text a release marks with backticks (Markdown `` `like this` ``) is shown in `<code class="md">` elements, without the backticks (passage text, scholia, snippets, tooltips and popovers; `src/code-spans.js`). A backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+
 ## Optional URL parameters
 
 This app keeps its state in a `#` hash, not in query-string parameters; the address follows the search, so bookmarks and Back and Forward work.

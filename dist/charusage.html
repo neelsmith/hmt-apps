@@ -1,0 +1,2010 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="0.1.0">
+<title>Character usage</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4; --sel: #f6e3dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824; --sel: #46302a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  .layout { display: grid; grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 56rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--head); }
+  tbody tr[aria-selected=true] { background: var(--sel); outline: 2px solid var(--accent); outline-offset: -2px; }
+  #panel { position: sticky; top: .75rem; max-height: 90vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: .75rem 1rem; }
+  @media (max-width: 56rem) { #panel { position: static; max-height: none; } }
+  #panel h2 { font-size: 1.05rem; margin: 0 0 .25rem; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+  #panel h2 .big { font-size: 1.6rem; line-height: 1; }
+  #panel .pname { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+  #panel .sub { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; }
+  #plist { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+  #plist li { break-inside: avoid; padding: .1rem 0; }
+  #plist .kind { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #plist .n { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #plist a.cx { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #more { margin-top: .6rem; font: inherit; }
+  #tip { position: fixed; z-index: 10; max-width: min(34rem, calc(100vw - 1rem)); padding: .5rem .7rem; pointer-events: none;
+         background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  #tip .what { font: .8125rem ui-monospace, monospace; color: var(--muted); }
+  #tip .what b { color: var(--fg); }
+  #tip .greek { font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; font-size: 1.1rem; line-height: 1.5; margin-top: .2rem; }
+  #tip mark { background: #ffd54a; color: #1f1d1a; border-radius: 2px; padding: 0 .05em; }
+  fieldset { border: 0; margin: 0 0 .5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
+  legend { float: left; padding: 0; margin-right: .75rem; font-weight: 600; }
+  #scope { background: var(--head); border-radius: 6px; padding: .35rem .6rem; font-size: .875rem; margin: 0 0 .5rem; }
+  #scope.warn { color: var(--err); }
+  #scope button { font: inherit; margin-left: .5rem; }
+  #summary { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; }
+  .tablewrap { max-height: 75vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: .25rem .8rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  thead th { position: sticky; top: 0; background: var(--head); text-align: left; z-index: 1; }
+  th.mid { text-align: center; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  th button:hover { color: var(--accent); }
+  th button .arrow { display: inline-block; width: 1em; color: var(--accent); }
+  td.cp { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; }
+  td.name { font-size: .8125rem; color: var(--muted); white-space: normal; min-width: 14rem; }
+  td.name.none { font-style: italic; }
+  td.chr { font-size: 1.5rem; line-height: 1.2; text-align: center; }
+  td.chr.stand { color: var(--muted); font-size: 1.1rem; }
+  .sr { position: absolute; left: -9999px; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Character usage</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/charusage/">Docs</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
+</div>
+
+<main id="report" hidden>
+  <div class="layout">
+  <section id="left">
+  <fieldset id="kinds">
+    <legend>Texts</legend>
+    <label><input type="radio" name="kind" value="both" checked> Diplomatic and normalized</label>
+    <label><input type="radio" name="kind" value="diplomatic"> Diplomatic</label>
+    <label><input type="radio" name="kind" value="normalized"> Normalized</label>
+  </fieldset>
+  <p id="scope" hidden></p>
+  <p id="summary"></p>
+  <div class="tablewrap">
+    <table id="usage">
+      <caption class="sr">Code points of the texts, with the number of times each occurs; select a row to list the passages</caption>
+      <thead><tr>
+        <th scope="col" class="mid">Character</th>
+        <th scope="col" class="num"><button type="button" id="sort-count">Count<span class="arrow" aria-hidden="true"></span></button></th>
+        <th scope="col"><button type="button" id="sort-code">Code point<span class="arrow" aria-hidden="true"></span></button></th>
+        <th scope="col">Name</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  </section>
+  <aside id="panel" aria-live="polite" hidden>
+    <h2><span class="big" id="p-char"></span><span id="p-code"></span><span class="pname" id="p-name"></span></h2>
+    <p class="sub" id="p-sub"></p>
+    <ul id="plist"></ul>
+    <button type="button" id="more" hidden></button>
+  </aside>
+  </div>
+  <div id="tip" role="tooltip" hidden></div>
+  <footer>
+    Every Unicode code point of every passage of the diplomatic and normalized texts of the release (<i>Iliad</i>, scholia and
+    any other text with such an exemplar) is counted, as it is written in the release: spaces and punctuation count, and
+    nothing is folded or normalized. The name is the one the Unicode specification gives the code point; a character the name table does not have (it holds the characters of the release it was made from) is shown without one. Select a row (click it, or Tab to it and press Enter) to list the passages where that character occurs; hover over or Tab to a passage to see its text with the character highlighted, and click it to open the passage in the reader of the <i>Iliad</i> and scholia (an <i>Iliad</i> passage also has a small “in codex” link to its manuscript page). A combining mark is shown on a dotted circle (◌); a space is shown as ␣, a control
+    character by its control picture, and any other invisible character as ∅.
+  </footer>
+</main>
+
+<script>
+// @ts-check
+/**
+ * Parsing of an HMT data release (a single CEX text file).
+ *
+ * Design notes
+ * - No imports and no dependencies, so this file runs unchanged in Node
+ *   (tests) and in a browser, and can later be inlined into a single-file app
+ *   by stripping the leading `export` keywords.
+ * - Parsing never throws on irregular data.  Irregularities are collected as
+ *   warnings: see `HmtRelease.validate()`.
+ */
+
+/** Block labels recognised in a release, in the order given in CLAUDE.md. */
+const BLOCK_TYPES = [
+  'cexversion', 'citelibrary', 'citecollections', 'citeproperties',
+  'citedata', 'datamodels', 'ctscatalog', 'ctsdata', 'citerelationset',
+];
+
+/** Default location of the current release. */
+const DEFAULT_RELEASE_URL =
+  'https://raw.githubusercontent.com/homermultitext/hmt-archive/refs/heads/master/releases-cex/hmt-current.cex';
+
+/** Block types whose repeated blocks each start with the same header line. */
+const FIXED_HEADER_TYPES = new Set(['citecollections', 'citeproperties', 'datamodels', 'ctscatalog']);
+
+// ---------------------------------------------------------------------------
+// Step 1: split text into labelled blocks
+// ---------------------------------------------------------------------------
+
+/**
+ * @typedef {Object} Block
+ * @property {string} type       Label without the `#!` prefix.
+ * @property {number} startLine  1-based line number of the header line.
+ * @property {string[]} lines    Data lines: comments and blank lines removed.
+ */
+
+/**
+ * Split CEX text into blocks.  Lines starting with `//` and empty lines are
+ * dropped.  Everything between a `#!` header line and the next belongs to the
+ * first.
+ * @param {string} text
+ * @returns {{blocks: Block[], warnings: string[]}}
+ */
+function splitBlocks(text) {
+  /** @type {Block[]} */
+  const blocks = [];
+  /** @type {string[]} */
+  const warnings = [];
+  /** @type {Block | null} */
+  let current = null;
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith('#!')) {
+      const type = line.slice(2).trim();
+      if (!BLOCK_TYPES.includes(type)) {
+        warnings.push(`line ${i + 1}: unrecognized block type "${type}"`);
+      }
+      current = { type, startLine: i + 1, lines: [] };
+      blocks.push(current);
+      continue;
+    }
+    if (line.startsWith('//') || line.trim() === '') continue;
+    if (current === null) {
+      warnings.push(`line ${i + 1}: content before the first block header ignored`);
+      continue;
+    }
+    current.lines.push(line);
+  }
+  return { blocks, warnings };
+}
+
+// ---------------------------------------------------------------------------
+// URN helpers (CITE2 and CTS)
+// ---------------------------------------------------------------------------
+
+/** True for a collection-level CITE2 URN, e.g. `urn:cite2:hmt:e3pages.v1:`. */
+function isCollectionUrn(urn) {
+  return /^urn:cite2:[^:]+:[^:]+:$/.test(urn);
+}
+
+/** Collection-level URN for an object URN, or null if `urn` is not CITE2. */
+function collectionOfObject(urn) {
+  const m = /^(urn:cite2:[^:]+:[^:]+:)/.exec(urn);
+  return m ? m[1] : null;
+}
+
+/**
+ * Collection-level URN for a property-level URN, e.g.
+ * `urn:cite2:citebl:burney86pages.v1.sequence:` gives
+ * `urn:cite2:citebl:burney86pages.v1:`.  Null if not property-level.
+ */
+function collectionOfProperty(urn) {
+  const m = /^(urn:cite2:[^:]+:[^:]+)\.[^.:]+:$/.exec(urn);
+  return m ? m[1] + ':' : null;
+}
+
+/** Property-level URN for a property name in a collection. */
+function propertyUrn(collectionUrn, name) {
+  return collectionUrn.slice(0, -1) + '.' + name + ':';
+}
+
+/**
+ * Work-component prefix of a CTS URN (`urn:cts:ns:group.work.version[.exemplar]:`),
+ * which is version-level or exemplar-level depending on the URN.
+ */
+function ctsWorkOf(urn) {
+  const m = /^(urn:cts:[^:]+:[^:]+:)/.exec(urn);
+  return m ? m[1] : null;
+}
+
+/** Version-level CTS URN (`urn:cts:ns:group.work.version:`): drops any exemplar part. */
+function ctsVersionOf(urn) {
+  const m = /^(urn:cts:[^:]+:)([^:]+):/.exec(urn);
+  return m ? m[1] + m[2].split('.').slice(0, 3).join('.') + ':' : null;
+}
+
+// ---------------------------------------------------------------------------
+// Step 2: typed access
+// ---------------------------------------------------------------------------
+
+/**
+ * Parse lines of delimited text into objects keyed by `fields`.  Rows with the
+ * wrong number of values are still returned (padded or truncated); they are
+ * reported through `warn` as one summary message per table.
+ * @param {string[]} lines
+ * @param {string[]} fields
+ * @param {(msg: string) => void} warn
+ * @param {string} label  used in warnings
+ * @returns {Record<string, string>[]}
+ */
+function rowsToObjects(lines, fields, warn, label) {
+  let ragged = 0;
+  let firstBad = 0;
+  const out = lines.map((line, i) => {
+    const vals = line.split('|');
+    if (vals.length !== fields.length) {
+      if (!ragged) firstBad = i + 1;
+      ragged++;
+    }
+    /** @type {Record<string, string>} */
+    const obj = {};
+    fields.forEach((f, j) => { obj[f] = vals[j] ?? ''; });
+    return obj;
+  });
+  if (ragged) {
+    warn(`${label}: ${ragged} of ${lines.length} rows do not have ${fields.length} values (first: row ${firstBad})`);
+  }
+  return out;
+}
+
+class HmtRelease {
+  /** @param {string} text  Full text of a CEX release. */
+  constructor(text) {
+    const { blocks, warnings } = splitBlocks(text);
+    /** @type {Block[]} */
+    this.blocks = blocks;
+    /** @type {string[]} */
+    this._warnings = [...warnings];
+    /** @type {Map<string, any>} */
+    this._cache = new Map();
+  }
+
+  /** @param {string} msg */
+  _warn(msg) { if (!this._warnings.includes(msg)) this._warnings.push(msg); }
+
+  /**
+   * @template T
+   * @param {string} key
+   * @param {() => T} compute
+   * @returns {T}
+   */
+  _memo(key, compute) {
+    if (!this._cache.has(key)) this._cache.set(key, compute());
+    return this._cache.get(key);
+  }
+
+  /** Block types actually present, in order of first appearance. */
+  blockTypes() {
+    return [...new Set(this.blocks.map(b => b.type))];
+  }
+
+  /**
+   * Data lines of all blocks of one type, composited into a single array.
+   * For types with one fixed header line (citecollections, citeproperties,
+   * datamodels, ctscatalog) the first line of each repeated block is treated
+   * as its header and dropped, so the result has a single header line at the
+   * start.  For `citedata` and
+   * `citerelationset` the composite is a plain concatenation; use `citeData()`
+   * or `relationSets()` to get the per-block structure.
+   * @param {string} type
+   * @returns {string[]}
+   */
+  getBlock(type) {
+    return this._memo('block:' + type, () => {
+      const same = this.blocks.filter(b => b.type === type);
+      if (!FIXED_HEADER_TYPES.has(type)) return same.flatMap(b => b.lines);
+      /** @type {string[]} */
+      const out = [];
+      for (const b of same) {
+        if (out.length === 0) { out.push(...b.lines); continue; }
+        // Later blocks repeat the header line; drop it.
+        if (b.lines[0] !== out[0]) {
+          this._warn(`${type} (line ${b.startLine}): header "${b.lines[0]}" differs from first header "${out[0]}"`);
+        }
+        out.push(...b.lines.slice(1));
+      }
+      return out;
+    });
+  }
+
+  /** The CEX version string, or null if absent. */
+  get cexVersion() {
+    const lines = this.getBlock('cexversion');
+    if (this.blocks.filter(b => b.type === 'cexversion').length > 1) {
+      this._warn('more than one #!cexversion block');
+    }
+    return lines.length ? lines[0].trim() : null;
+  }
+
+  /**
+   * Library metadata from the `#!citelibrary` block.
+   * @returns {{name: string, urn: string, license: string,
+   *            namespaces: {abbreviation: string, uri: string}[]}}
+   */
+  get library() {
+    return this._memo('library', () => {
+      if (this.blocks.filter(b => b.type === 'citelibrary').length > 1) {
+        this._warn('more than one #!citelibrary block');
+      }
+      const lib = { name: '', urn: '', license: '', namespaces: /** @type {{abbreviation: string, uri: string}[]} */ ([]) };
+      for (const line of this.getBlock('citelibrary')) {
+        const [key, ...rest] = line.split('|');
+        if (key === 'namespace') {
+          if (rest.length !== 2) this._warn(`citelibrary: malformed namespace line "${line}"`);
+          lib.namespaces.push({ abbreviation: rest[0] ?? '', uri: rest[1] ?? '' });
+        } else if (key === 'name' || key === 'urn' || key === 'license') {
+          lib[key] = rest.join('|');
+        } else {
+          this._warn(`citelibrary: unrecognized key "${key}"`);
+        }
+      }
+      return lib;
+    });
+  }
+
+  /** @returns {{urn: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]} */
+  collections() {
+    return this._memo('collections', () => {
+      const [, ...rows] = this.getBlock('citecollections');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['urn', 'description', 'labellingProperty', 'orderingProperty', 'license'],
+        m => this._warn(m), 'citecollections'));
+    });
+  }
+
+  /** @returns {{urn: string, label: string, type: string, authorityList: string}[]} */
+  properties() {
+    return this._memo('properties', () => {
+      const [, ...rows] = this.getBlock('citeproperties');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['urn', 'label', 'type', 'authorityList'], m => this._warn(m), 'citeproperties'));
+    });
+  }
+
+  /** @returns {{collection: string, model: string, label: string, description: string}[]} */
+  dataModels() {
+    return this._memo('datamodels', () => {
+      const [, ...rows] = this.getBlock('datamodels');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['collection', 'model', 'label', 'description'], m => this._warn(m), 'datamodels'));
+    });
+  }
+
+  /** @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language. */
+  ctsCatalog() {
+    return this._memo('ctscatalog', () => {
+      const [, ...rows] = this.getBlock('ctscatalog');
+      return rowsToObjects(rows,
+        ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
+        m => this._warn(m), 'ctscatalog');
+    });
+  }
+
+  /**
+   * Passages of all `#!ctsdata` blocks.  Each line is split at its first `|`.
+   * @returns {{urn: string, text: string}[]}
+   */
+  ctsData() {
+    return this._memo('ctsdata', () => {
+      /** @type {{urn: string, text: string}[]} */
+      const out = [];
+      for (const line of this.getBlock('ctsdata')) {
+        const i = line.indexOf('|');
+        if (i < 0) { this._warn(`ctsdata: line without "|": "${line.slice(0, 60)}"`); continue; }
+        if (line.indexOf('|', i + 1) >= 0) this._warn(`ctsdata: extra "|" in passage ${line.slice(0, i)}`);
+        out.push({ urn: line.slice(0, i), text: line.slice(i + 1) });
+      }
+      return out;
+    });
+  }
+
+  /**
+   * Tables of all `#!citedata` blocks.  Each block has its own header.
+   * `collections` lists the distinct collection URNs of the rows' `urn` values.
+   * @returns {{header: string[], rows: Record<string, string>[], collections: string[], startLine: number}[]}
+   */
+  citeData() {
+    return this._memo('citedata', () => this.blocks.filter(b => b.type === 'citedata').map(b => {
+      const header = (b.lines[0] ?? '').split('|');
+      const rows = rowsToObjects(b.lines.slice(1), header, m => this._warn(m), `citedata (line ${b.startLine})`);
+      const cols = new Set();
+      const urnField = header.find(h => h.toLowerCase() === 'urn');
+      if (urnField !== undefined) {
+        for (const r of rows) {
+          const c = collectionOfObject(r[urnField]);
+          if (c) cols.add(c);
+        }
+      } else if (b.lines.length) {
+        this._warn(`citedata (line ${b.startLine}): no "urn" column, collection unknown`);
+      }
+      return { header, rows, collections: [...cols], startLine: b.startLine };
+    }));
+  }
+
+  /**
+   * Relation sets, one per `#!citerelationset` block: `urn` and `label`
+   * key-value lines, then a header line, then rows.
+   * @returns {{urn: string, label: string, header: string[], rows: Record<string, string>[], startLine: number}[]}
+   */
+  relationSets() {
+    return this._memo('relationsets', () => this.blocks.filter(b => b.type === 'citerelationset').map(b => {
+      let urn = '', label = '';
+      let i = 0;
+      for (; i < b.lines.length; i++) {
+        const [key, ...rest] = b.lines[i].split('|');
+        if (key === 'urn' && rest.length === 1 && !urn) urn = rest[0];
+        else if (key === 'label' && !label) label = rest.join('|');
+        else break;
+      }
+      if (!urn) this._warn(`citerelationset (line ${b.startLine}): no urn`);
+      const header = (b.lines[i] ?? '').split('|');
+      const rows = rowsToObjects(b.lines.slice(i + 1), header, m => this._warn(m), `citerelationset ${urn || b.startLine}`);
+      return { urn, label, header, rows, startLine: b.startLine };
+    }));
+  }
+
+  /**
+   * Check the release for consistency.  Never throws; returns warnings
+   * (including any irregularities noticed while parsing), empty if none.
+   * @returns {string[]}
+   */
+  validate() {
+    // Run every typed parser so their warnings are collected.
+    this.cexVersion; this.library; this.ctsData();
+    const collections = this.collections();
+    const properties = this.properties();
+    const models = this.dataModels();
+    const catalog = this.ctsCatalog();
+    const citeData = this.citeData();
+    const relSets = this.relationSets();
+    const warn = (/** @type {string} */ m) => this._warn(m);
+
+    const collUrns = new Set(collections.map(c => c.urn));
+    const propUrns = new Set(properties.map(p => p.urn));
+    const propLower = new Set(properties.map(p => p.urn.toLowerCase()));
+
+    for (const c of collections) {
+      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.urn}" is not a collection-level CITE2 URN`);
+      if (!propUrns.has(c.labellingProperty)) {
+        warn(`citecollections: labelling property "${c.labellingProperty}" of ${c.urn} is not documented in citeproperties`);
+      }
+      if (c.orderingProperty && !propUrns.has(c.orderingProperty)) {
+        warn(`citecollections: ordering property "${c.orderingProperty}" of ${c.urn} is not documented in citeproperties`);
+      }
+    }
+    for (const p of properties) {
+      const c = collectionOfProperty(p.urn);
+      if (!c) warn(`citeproperties: "${p.urn}" is not a property-level CITE2 URN`);
+      else if (!collUrns.has(c)) warn(`citeproperties: collection ${c} of property ${p.urn} is not documented in citecollections`);
+    }
+    for (const t of citeData) {
+      for (const c of t.collections) {
+        if (!collUrns.has(c)) warn(`citedata (line ${t.startLine}): collection ${c} is not documented in citecollections`);
+        const undocumented = t.header.filter(name => !propUrns.has(propertyUrn(c, name)))
+          .map(name => propLower.has(propertyUrn(c, name).toLowerCase()) ? `${name} (documented with different capitalization)` : name);
+        if (undocumented.length) {
+          warn(`citedata (line ${t.startLine}): ${undocumented.length} of ${t.header.length} properties of ${c} not documented in citeproperties: ${undocumented.join(', ')}`);
+        }
+      }
+    }
+    for (const m of models) {
+      if (!collUrns.has(m.collection) && !relSets.some(r => r.urn === m.collection)) {
+        warn(`datamodels: ${m.collection} is neither a documented collection nor a relation set`);
+      }
+    }
+    const modelled = new Set(models.map(m => m.collection));
+    for (const r of relSets) {
+      if (r.urn && !modelled.has(r.urn)) warn(`citerelationset: ${r.urn} has no entry in datamodels`);
+    }
+    const versions = new Set(catalog.map(c => c.urn));
+    const missing = new Set();
+    for (const p of this.ctsData()) {
+      const w = ctsWorkOf(p.urn);
+      const v = ctsVersionOf(p.urn);
+      if (!(w && versions.has(w)) && !(v && versions.has(v))) missing.add(w ?? p.urn);
+    }
+    for (const v of missing) warn(`ctsdata: no ctscatalog entry for version ${v}`);
+
+    return [...this._warnings];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Loading
+// ---------------------------------------------------------------------------
+
+/** Parse release text. */
+function parseRelease(text) {
+  return new HmtRelease(text);
+}
+
+/**
+ * Fetch and parse a release.  Works when the page is served over http(s);
+ * browsers block fetch from file:// pages, where apps should instead use
+ * `readReleaseFile` with a file picker or drop target.
+ * @param {string} [url]
+ */
+async function fetchRelease(url = DEFAULT_RELEASE_URL) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Could not load ${url}: HTTP ${resp.status}`);
+  return parseRelease(await resp.text());
+}
+
+/** Parse a release from a `File`/`Blob` (file picker or drag-and-drop). */
+async function readReleaseFile(file) {
+  return parseRelease(await file.text());
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Digital scholarly edition (DSE) index: the relation set that links text
+ * passages to regions of interest (ROI) on manuscript images.
+ * No DOM access.
+ */
+
+/** Relation set linking passages, image regions, and manuscript surfaces. */
+const DSE_URN = 'urn:cite2:hmt:hmtdse.v1:all';
+
+/**
+ * @typedef {Object} Roi
+ * @property {number} x  Left edge, as a fraction (0–1) of the image width.
+ * @property {number} y  Top edge, as a fraction of the image height.
+ * @property {number} w  Width, as a fraction of the image width.
+ * @property {number} h  Height, as a fraction of the image height.
+ */
+
+/**
+ * Parse `x,y,w,h` (fractions of the image size).  Whitespace around values
+ * is tolerated.  Returns null if there are not four numbers, or the region is
+ * empty or lies outside the image.  A region that sticks out past the right or
+ * bottom edge by up to 0.02 of the image size (rounding in the source data,
+ * e.g. x+w = 1.004) is clipped to the image.
+ * @param {string} text
+ * @returns {Roi | null}
+ */
+function parseRoi(text) {
+  const parts = text.split(',').map(s => s.trim());
+  if (parts.length !== 4 || parts.some(p => !/^[+-]?(\d+\.?\d*|\.\d+)$/.test(p))) return null;
+  const [x, y, w, h] = parts.map(Number);
+  const eps = 0.02;
+  if (x < 0 || y < 0 || !(w > 0) || !(h > 0) || x + w > 1 + eps || y + h > 1 + eps) return null;
+  return { x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) };
+}
+
+/**
+ * Split an `imageroi` value such as
+ * `urn:cite2:hmt:vaimg.2017a:VA012RN_0013@0.0611,0.2252,0.4675,0.0901`.
+ * @param {string} value
+ * @returns {{image: string, roi: Roi} | null}  Null if there is no usable region.
+ */
+function parseImageRoi(value) {
+  const at = value.indexOf('@');
+  if (at < 0) return null;
+  const roi = parseRoi(value.slice(at + 1));
+  const image = value.slice(0, at).trim();
+  return roi && image ? { image, roi } : null;
+}
+
+/**
+ * Regions of the DSE relation set, grouped by image.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {{byImage: Map<string, {passage: string, roi: Roi}[]>, byPassage: Map<string, string[]>, rows: number, skipped: number, found: boolean}}
+ *   `byPassage` maps a passage key (see `dseKey`) to the images it is indexed
+ *   to, in index order, without repeats.  `skipped` counts rows without a
+ *   usable region; `found` is false if the release has no such relation set.
+ */
+function indexDse(release) {
+  /** @type {Map<string, {passage: string, roi: Roi}[]>} */
+  const byImage = new Map();
+  /** @type {Map<string, string[]>} */
+  const byPassage = new Map();
+  const set = release.relationSets().find(r => r.urn === DSE_URN);
+  if (!set) return { byImage, byPassage, rows: 0, skipped: 0, found: false };
+  let skipped = 0;
+  for (const row of set.rows) {
+    const parsed = parseImageRoi(row.imageroi ?? '');
+    if (!parsed || !row.passage) { skipped++; continue; }
+    const list = byImage.get(parsed.image) ?? [];
+    list.push({ passage: row.passage, roi: parsed.roi });
+    byImage.set(parsed.image, list);
+    const key = dseKey(row.passage);
+    if (key) {
+      const images = byPassage.get(key) ?? [];
+      if (!images.includes(parsed.image)) images.push(parsed.image);
+      byPassage.set(key, images);
+    }
+  }
+  return { byImage, byPassage, rows: set.rows.length, skipped, found: true };
+}
+
+/** @typedef {'iliad' | 'scholia' | 'other'} PassageKind */
+
+/**
+ * Kind of text a passage belongs to: the Iliad (tlg0012.tlg001), scholia
+ * (tlg5026), or anything else.
+ * @param {string} urn
+ * @returns {PassageKind}
+ */
+function passageKind(urn) {
+  const m = /^urn:cts:[^:]+:([^:.]+)\.([^:.]+)/.exec(urn);
+  if (!m) return 'other';
+  if (m[1] === 'tlg0012' && m[2] === 'tlg001') return 'iliad';
+  if (m[1] === 'tlg5026') return 'scholia';
+  return 'other';
+}
+
+const SCHOLIA_ZONES = {
+  msA: 'main', msAint: 'interior', msAext: 'exterior', msAextra: 'extra',
+  msAil: 'interlinear', msAim: 'intermarginal', msAimLater: 'later intermarginal', msAmeta: 'meta',
+};
+
+/**
+ * Short label for a passage: `Iliad 5.506`, `Scholion 1.28 (interior)`,
+ * otherwise the work title from the CTS catalog when known.
+ * @param {string} urn
+ * @param {Map<string, string>} [titles]  Version URN -> work title, from the CTS catalog.
+ */
+function passageLabel(urn, titles) {
+  const m = /^urn:cts:[^:]+:([^:]+):(.*)$/.exec(urn);
+  if (!m) return urn;
+  const kind = passageKind(urn);
+  if (kind === 'iliad') return `Iliad ${m[2]}`;
+  if (kind === 'scholia') {
+    const zone = /** @type {Record<string, string>} */ (SCHOLIA_ZONES)[m[1].split('.')[1]];
+    return `Scholion ${m[2]}${zone ? ` (${zone})` : ''}`;
+  }
+  const version = `urn:cts:${urn.split(':')[2]}:${m[1].split('.').slice(0, 3).join('.')}:`;
+  return `${titles?.get(version) ?? m[1]} ${m[2]}`;
+}
+
+/**
+ * Work titles by version URN, from the CTS catalog.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {Map<string, string>}
+ */
+function catalogTitles(release) {
+  return new Map(release.ctsCatalog().map(c => [c.urn, c.workTitle]));
+}
+
+/**
+ * Key for comparing a passage URN with the passages of the DSE: the
+ * version-level URN with the reference appended, so an exemplar part
+ * (`.diplomatic`, `.normalized`) and a subreference (`@word`) are ignored, as
+ * are the `.lemma` / `.comment` parts of a scholion.
+ * `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.1` gives
+ * `urn:cts:greekLit:tlg0012.tlg001.msA:1.1`.
+ * @param {string} urn
+ * @returns {string | null}  Null if this is not a CTS passage URN.
+ */
+function dseKey(urn) {
+  const m = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec(urn.trim());
+  if (!m) return null;
+  const version = ctsVersionOf(m[1]);
+  if (!version) return null;
+  let ref = m[2].replace(/@.*$/, '');
+  if (/^urn:cts:[^:]+:tlg5026\./.test(version)) ref = ref.replace(/\.(lemma|comment)$/, '');
+  return ref ? version + ref : null;
+}
+
+/**
+ * The DSE key (version URN + reference) of the passage a CTS URN names, or of the first of a range.
+ * `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.1-1.10` gives `urn:cts:greekLit:tlg0012.tlg001.msA:1.1`.
+ * @param {string} textUrn
+ * @returns {string | null}  Null if the URN has no passage.
+ */
+function firstPassageKey(textUrn) {
+  const m = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec((textUrn || '').trim());
+  if (!m) return null;
+  const first = m[2].split(/[-‐-―]/)[0].trim();
+  return first ? dseKey(m[1] + first) : null;
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * What the address of a page can say, shared by the apps that open at a text, a page or an image:
+ * optional query parameters (`?name=value`, never a `#` fragment), each a URN.
+ *
+ *   text   a CTS URN: a passage or range of a text (`urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`),
+ *          in the text apps also a version or one of its texts (`…msA.normalized:`).
+ *   page   a CITE2 URN of a page of a codex (`urn:cite2:hmt:msA.v1:12r`).
+ *   image  a CITE2 URN of an image (`urn:cite2:hmt:vaimg.2017a:VA012RN_0013`); the images app also
+ *          takes the URN of an image collection.
+ *
+ * The functions that read and format are pure.  `setQuery` changes the address of the page without
+ * reloading it, so a copy of the address is a bookmark; where the browser does not allow that (for
+ * some pages opened from a file) it does nothing and returns false.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The names of the parameters that hold a URN. */
+const PARAM_NAMES = /** @type {const} */ (['text', 'page', 'image']);
+
+/**
+ * The values of the named parameters in a query string; null for one that is missing or empty.
+ * @template {string} K
+ * @param {string} search  e.g. `location.search`
+ * @param {readonly K[]} [names]
+ * @returns {Record<K, string | null>}
+ */
+function readParams(search, names = /** @type {readonly K[]} */ (/** @type {unknown} */ (PARAM_NAMES))) {
+  const q = new URLSearchParams((search ?? '').replace(/^\?/, ''));
+  /** @type {Record<string, string | null>} */
+  const out = {};
+  for (const name of names) out[name] = q.get(name)?.trim() || null;
+  return /** @type {Record<K, string | null>} */ (out);
+}
+
+/**
+ * Query string for the given parameters, in the order given, without the empty ones: `?page=urn:cite2:hmt:msA.v1:12r`,
+ * or the empty string when none is left.  URN punctuation (`:` `@` `,`) is left readable.
+ * @param {Record<string, string | number | null | undefined>} params
+ */
+function formatQuery(params) {
+  const parts = [];
+  for (const [name, value] of Object.entries(params)) {
+    if (value === null || value === undefined || value === '') continue;
+    const v = encodeURIComponent(String(value)).replace(/%3A/gi, ':').replace(/%40/g, '@').replace(/%2C/g, ',');
+    parts.push(`${name}=${v}`);
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/**
+ * Put these parameters in the address of the page (and nothing else: no `#`), as a new entry of the
+ * history or, with `replace`, in place of the current one.
+ * @param {Record<string, string | number | null | undefined>} params
+ * @param {boolean} [replace]
+ * @returns {boolean}  False if the browser would not change the address.
+ */
+function setQuery(params, replace = false) {
+  const url = location.pathname + formatQuery(params);
+  if (url === location.pathname + location.search && !location.hash) return true;
+  try {
+    if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Logic for the images app: the image collections of a release, their items,
+ * where the pictures are served, paging, and the address of a page or image.
+ * Pure functions; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+/** Data model of image collections. */
+const IMAGE_MODEL = 'urn:cite2:cite:datamodels.v1:imagemodel';
+
+/**
+ * Base of the HMT IIIF image server.  The release lists images by CITE2 URN
+ * only, so their location follows the server's convention:
+ * `urn:cite2:hmt:vaimg.2017a:VA012RN_0013` is the image
+ * `<base>hmt/vaimg/2017a/VA012RN_0013.tif`.  (Verified for the `hmt` namespace
+ * from the Venetus A manifest; the other namespaces assume the same layout.)
+ */
+const IMAGE_SERVICE_BASE =
+  'http://www.homermultitext.org/iipsrv?IIIF=/project/homer/pyramidal/deepzoom/';
+
+/**
+ * @typedef {Object} ImageItem
+ * @property {string} urn      Image URN.
+ * @property {string} id       Object part of the URN, e.g. `VA012RN_0013`.
+ * @property {string} caption
+ * @property {string} rights
+ * @property {string} label    Short label for a grid cell, e.g. `folio 12, recto`.
+ */
+
+/**
+ * @typedef {Object} ImageCollection
+ * @property {string} urn      Collection URN, e.g. `urn:cite2:hmt:vaimg.2017a:`.
+ * @property {string} label
+ * @property {string} license
+ * @property {ImageItem[]} items  In the order of the release.
+ */
+
+/**
+ * Short label for an image: the part of its caption that says which page it
+ * is (`folio 12, recto`, `front cover`, `page 7`), else the whole caption's
+ * tail, else the id.
+ * @param {string} caption
+ * @param {string} id
+ */
+function cellLabel(caption, id) {
+  const m = /\b(?:bifolio|folio|page|front|inside|back|rear|spine|cover|fly)\b.*$/i.exec(caption);
+  const s = (m ? m[0] : '').replace(/[\s.]+$/, '').trim();
+  return s && s.length <= 48 ? s : id;
+}
+
+/**
+ * Every collection documented in `datamodels` as following the image model,
+ * with its items, ordered by label.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {ImageCollection[]}
+ */
+function imageCollections(release) {
+  const wanted = new Set(release.dataModels().filter(m => m.model === IMAGE_MODEL).map(m => m.collection));
+  const info = new Map(release.collections().map(c => [c.urn, c]));
+  /** @type {Map<string, ImageCollection>} */
+  const out = new Map();
+  for (const urn of wanted) {
+    const c = info.get(urn);
+    out.set(urn, { urn, label: c?.description || urn, license: c?.license || '', items: [] });
+  }
+  for (const block of release.citeData()) {
+    const urnField = block.header.find(h => h.toLowerCase() === 'urn');
+    if (!urnField || !block.collections.some(c => wanted.has(c))) continue;
+    for (const row of block.rows) {
+      const urn = row[urnField];
+      const coll = out.get(collectionOfObject(urn) ?? '');
+      if (!coll) continue;
+      const id = urn.slice(urn.lastIndexOf(':') + 1);
+      const caption = row.caption ?? '';
+      coll.items.push({ urn, id, caption, rights: row.rights ?? '', label: cellLabel(caption, id) });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, 'en'));
+}
+
+/**
+ * IIIF Image API base URL of an image.
+ * @param {string} imageUrn  e.g. `urn:cite2:hmt:vaimg.2017a:VA012RN_0013`
+ * @param {string} [base]
+ * @returns {string | null}
+ */
+function imageService(imageUrn, base = IMAGE_SERVICE_BASE) {
+  const m = /^urn:cite2:([^:]+):([^:.]+)\.([^:]+):([^:]+)$/.exec(imageUrn);
+  return m ? `${base}${m[1]}/${m[2]}/${m[3]}/${m[4]}.tif` : null;
+}
+
+/**
+ * Width and height from an IIIF Image API `info.json` (any version).
+ * @param {any} info
+ * @returns {{width: number, height: number} | null}
+ */
+function parseInfo(info) {
+  const width = Number(info?.width), height = Number(info?.height);
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+/**
+ * Query string for a collection (its light box) or for one image: `?image=<collection URN>` or `?image=<image URN>`.
+ * @param {{urn: string}} where
+ */
+function formatImageQuery(where) {
+  return formatQuery(imageParams(where));
+}
+
+/**
+ * The parameters of that query string, for `setQuery`.
+ * @param {{urn: string}} where
+ */
+function imageParams(where) {
+  return { image: where.urn };
+}
+
+/**
+ * The image URNs of a list: comma-separated, each optionally with a region of interest (`urn:…:VA012RN_0013@0.2,0.3,0.1,0.1`,
+ * whose own commas do not split it: a new entry starts only where `urn:` does).  Order kept, repeats dropped.
+ * @param {string} text
+ * @returns {{urn: string, roiText: string}[]}
+ */
+function parseImageList(text) {
+  /** @type {Map<string, {urn: string, roiText: string}>} */
+  const out = new Map();
+  for (const part of (text ?? '').split(/,(?=\s*urn:)/)) {
+    const t = part.replace(/^[\s,]+|[\s,]+$/g, '');
+    if (!t) continue;
+    const at = t.indexOf('@');
+    const urn = (at < 0 ? t : t.slice(0, at)).trim();
+    if (urn && !out.has(urn)) out.set(urn, { urn, roiText: at < 0 ? '' : t.slice(at + 1).trim() });
+  }
+  return [...out.values()];
+}
+
+/**
+ * Treat a list of image URNs as a collection: the images of the release that are in the list, in the order of the list.
+ * @param {ImageCollection[]} collections
+ * @param {string} text  the `urns` parameter
+ * @returns {{collection: ImageCollection, rois: Map<string, string>, missing: string[]}}
+ *   `rois` holds the region written with an image, `missing` the URNs that are no image of the release.
+ */
+function imageList(collections, text) {
+  const byUrn = new Map(collections.flatMap(c => c.items.map(i => /** @type {[string, ImageItem]} */ ([i.urn, i]))));
+  const entries = parseImageList(text);
+  const items = [], missing = [], rois = new Map();
+  for (const e of entries) {
+    const item = byUrn.get(e.urn);
+    if (item) { items.push(item); if (e.roiText) rois.set(e.urn, e.roiText); } else missing.push(e.urn);
+  }
+  return { collection: { urn: '', label: 'Selected images', license: '', items }, rois, missing };
+}
+
+/**
+ * Read a query string written by `formatImageQuery`.
+ * @param {string} search
+ * @returns {{urn: string} | null}  Null if there is no `image` parameter with a CITE2 URN.
+ */
+function parseImageQuery(search) {
+  const { image } = readParams(search, ['image']);
+  return image && /^urn:cite2:/.test(image) ? { urn: image } : null;
+}
+
+/**
+ * Whether an image matches what was typed in the Find box: the text, as typed, is somewhere in its caption (or its
+ * label, which comes from the caption; for an image without a caption, its id).  Capitals and runs of spaces do not
+ * matter.
+ * @param {{caption: string, label: string, id: string}} item
+ * @param {string} query
+ */
+function imageMatches(item, query) {
+  const norm = (/** @type {string} */ x) => x.toLowerCase().replace(/\s+/g, ' ').trim();
+  const q = norm(query);
+  if (!q) return true;
+  return [item.caption || item.id, item.label].some(h => norm(h).includes(q));
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Logic for the codices app: the codices (manuscripts) of a release, their
+ * pages, and for each page the image and indexed text regions given by the
+ * DSE records.  Pure functions; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+
+
+/** Data model of codices (collections of pages). */
+const CODEX_MODEL = 'urn:cite2:hmt:datamodels.v1:codexmodel';
+
+/**
+ * @typedef {Object} CodexPage
+ * @property {string} urn       Page (surface) URN, e.g. `urn:cite2:hmt:msA.v1:12r`.
+ * @property {string} id        Object part of the URN, e.g. `12r`.
+ * @property {string} label     Label from the release.
+ * @property {string} short     Short label for a menu, e.g. `folio 12, recto`.
+ * @property {number} sequence  Position in the codex (the release's `sequence`), else order of appearance.
+ * @property {string} image     Image URN the catalog gives for the page, or "".
+ */
+
+/**
+ * @typedef {Object} Codex
+ * @property {string} urn      Collection URN, e.g. `urn:cite2:hmt:msA.v1:`.
+ * @property {string} label
+ * @property {CodexPage[]} pages  In codex order.
+ */
+
+/**
+ * Every collection documented as following the codex model, with its pages,
+ * ordered by label.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {Codex[]}
+ */
+function codices(release) {
+  const wanted = new Set(release.dataModels().filter(m => m.model === CODEX_MODEL).map(m => m.collection));
+  const info = new Map(release.collections().map(c => [c.urn, c]));
+  /** @type {Map<string, Codex>} */
+  const out = new Map();
+  for (const urn of wanted) out.set(urn, { urn, label: info.get(urn)?.description || urn, pages: [] });
+  for (const block of release.citeData()) {
+    const urnField = block.header.find(h => h.toLowerCase() === 'urn');
+    if (!urnField || !block.collections.some(c => wanted.has(c))) continue;
+    for (const row of block.rows) {
+      const urn = row[urnField];
+      const codex = out.get(collectionOfObject(urn) ?? '');
+      if (!codex) continue;
+      const id = urn.slice(urn.lastIndexOf(':') + 1);
+      const label = row.label ?? '';
+      const seq = parseFloat(row.sequence ?? '');
+      codex.pages.push({
+        urn, id, label, short: cellLabel(label, id),
+        sequence: Number.isFinite(seq) ? seq : codex.pages.length,
+        image: (row.image ?? '').trim(),
+      });
+    }
+  }
+  for (const c of out.values()) c.pages.sort((a, b) => a.sequence - b.sequence);   // stable: ties keep release order
+  return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, 'en'));
+}
+
+/**
+ * @typedef {Object} PageRegion
+ * @property {string} passage  Passage URN as in the DSE record.
+ * @property {string} image    Image URN of the record.
+ * @property {import('./dse.js').Roi} roi
+ */
+
+/**
+ * Indexed regions of the DSE records, by surface (page) URN.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {{bySurface: Map<string, PageRegion[]>, rows: number, skipped: number, found: boolean}}
+ *   `skipped` counts records without a usable surface, passage or region.
+ */
+function indexRegionsBySurface(release) {
+  /** @type {Map<string, PageRegion[]>} */
+  const bySurface = new Map();
+  const set = release.relationSets().find(r => r.urn === DSE_URN);
+  if (!set) return { bySurface, rows: 0, skipped: 0, found: false };
+  let skipped = 0;
+  for (const row of set.rows) {
+    const parsed = parseImageRoi(row.imageroi ?? '');
+    const surface = (row.surface ?? '').trim();
+    const passage = (row.passage ?? '').trim();
+    if (!parsed || !surface || !passage) { skipped++; continue; }
+    const list = bySurface.get(surface) ?? [];
+    list.push({ passage, image: parsed.image, roi: parsed.roi });
+    bySurface.set(surface, list);
+  }
+  return { bySurface, rows: set.rows.length, skipped, found: true };
+}
+
+/**
+ * What to show for a page: the image of its DSE records and the regions on it.
+ * The DSE records decide the image: the one they name most often among the
+ * images of the catalog (a record may carry a different image from the
+ * catalog's page image, e.g. another scan).  Without usable records the
+ * catalog's image for the page is shown, without regions.
+ * @param {CodexPage} page
+ * @param {PageRegion[]} regions        DSE regions of the page
+ * @param {Set<string>} catalogImages   Image URNs of the image catalog
+ * @returns {{image: string, regions: PageRegion[], elsewhere: number, source: 'dse' | 'catalog' | 'none'}}
+ *   `elsewhere` counts regions on other images, which are not shown.
+ */
+function pageView(page, regions, catalogImages) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const r of regions) if (catalogImages.has(r.image)) counts.set(r.image, (counts.get(r.image) ?? 0) + 1);
+  let best = '';
+  for (const [image, n] of counts) if (n > (counts.get(best) ?? 0)) best = image;
+  if (best) {
+    const shown = regions.filter(r => r.image === best);
+    return { image: best, regions: shown, elsewhere: regions.length - shown.length, source: 'dse' };
+  }
+  return { image: page.image, regions: [], elsewhere: regions.length, source: page.image ? 'catalog' : 'none' };
+}
+
+/**
+ * Query string that opens a page (`?page=urn:cite2:hmt:msA.v1:12r`), and its reading.
+ * @param {string} pageUrn
+ */
+const formatPageQuery = pageUrn => formatQuery({ page: pageUrn });
+
+/** @param {string} search  e.g. `location.search` @returns {string | null} */
+function parsePageQuery(search) {
+  const { page } = readParams(search, ['page']);
+  return page && /^urn:cite2:/.test(page) ? page : null;
+}
+
+/**
+ * The page before and after each page, within its codex (in codex order).
+ * @param {Codex[]} list
+ * @returns {Map<string, {prev: string | null, next: string | null}>}
+ */
+function pageNeighbours(list) {
+  /** @type {Map<string, {prev: string | null, next: string | null}>} */
+  const out = new Map();
+  for (const c of list) {
+    c.pages.forEach((p, i) => out.set(p.urn, { prev: i > 0 ? c.pages[i - 1].urn : null, next: i + 1 < c.pages.length ? c.pages[i + 1].urn : null }));
+  }
+  return out;
+}
+
+</script>
+<script>
+// Generated by scripts/unicode-names.py from the texts of hmt-current.cex (Unicode 13.0.0); do not edit.
+// Unicode names of the characters of the release texts, by code point.  See charusage.js.
+
+const UNICODE_VERSION = '13.0.0';
+
+/** @type {Record<number, string>} */
+const UNICODE_NAMES = {
+  0x0020: 'SPACE',
+  0x0027: 'APOSTROPHE',
+  0x0028: 'LEFT PARENTHESIS',
+  0x0029: 'RIGHT PARENTHESIS',
+  0x002B: 'PLUS SIGN',
+  0x002C: 'COMMA',
+  0x002D: 'HYPHEN-MINUS',
+  0x002E: 'FULL STOP',
+  0x002F: 'SOLIDUS',
+  0x0030: 'DIGIT ZERO',
+  0x0032: 'DIGIT TWO',
+  0x0033: 'DIGIT THREE',
+  0x0035: 'DIGIT FIVE',
+  0x0036: 'DIGIT SIX',
+  0x0037: 'DIGIT SEVEN',
+  0x0039: 'DIGIT NINE',
+  0x003A: 'COLON',
+  0x003B: 'SEMICOLON',
+  0x003D: 'EQUALS SIGN',
+  0x003E: 'GREATER-THAN SIGN',
+  0x0041: 'LATIN CAPITAL LETTER A',
+  0x0042: 'LATIN CAPITAL LETTER B',
+  0x0045: 'LATIN CAPITAL LETTER E',
+  0x0048: 'LATIN CAPITAL LETTER H',
+  0x004B: 'LATIN CAPITAL LETTER K',
+  0x004D: 'LATIN CAPITAL LETTER M',
+  0x004E: 'LATIN CAPITAL LETTER N',
+  0x004F: 'LATIN CAPITAL LETTER O',
+  0x0054: 'LATIN CAPITAL LETTER T',
+  0x0058: 'LATIN CAPITAL LETTER X',
+  0x005A: 'LATIN CAPITAL LETTER Z',
+  0x005C: 'REVERSE SOLIDUS',
+  0x005E: 'CIRCUMFLEX ACCENT',
+  0x005F: 'LOW LINE',
+  0x0060: 'GRAVE ACCENT',
+  0x0061: 'LATIN SMALL LETTER A',
+  0x0062: 'LATIN SMALL LETTER B',
+  0x0063: 'LATIN SMALL LETTER C',
+  0x0064: 'LATIN SMALL LETTER D',
+  0x0065: 'LATIN SMALL LETTER E',
+  0x0067: 'LATIN SMALL LETTER G',
+  0x0068: 'LATIN SMALL LETTER H',
+  0x0069: 'LATIN SMALL LETTER I',
+  0x006C: 'LATIN SMALL LETTER L',
+  0x006D: 'LATIN SMALL LETTER M',
+  0x006E: 'LATIN SMALL LETTER N',
+  0x006F: 'LATIN SMALL LETTER O',
+  0x0070: 'LATIN SMALL LETTER P',
+  0x0072: 'LATIN SMALL LETTER R',
+  0x0073: 'LATIN SMALL LETTER S',
+  0x0074: 'LATIN SMALL LETTER T',
+  0x0075: 'LATIN SMALL LETTER U',
+  0x0076: 'LATIN SMALL LETTER V',
+  0x0077: 'LATIN SMALL LETTER W',
+  0x0078: 'LATIN SMALL LETTER X',
+  0x0079: 'LATIN SMALL LETTER Y',
+  0x00A0: 'NO-BREAK SPACE',
+  0x00A8: 'DIAERESIS',
+  0x00AB: 'LEFT-POINTING DOUBLE ANGLE QUOTATION MARK',
+  0x00AF: 'MACRON',
+  0x00B4: 'ACUTE ACCENT',
+  0x00BB: 'RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK',
+  0x00CF: 'LATIN CAPITAL LETTER I WITH DIAERESIS',
+  0x02C6: 'MODIFIER LETTER CIRCUMFLEX ACCENT',
+  0x02D8: 'BREVE',
+  0x02D9: 'DOT ABOVE',
+  0x0300: 'COMBINING GRAVE ACCENT',
+  0x0301: 'COMBINING ACUTE ACCENT',
+  0x0302: 'COMBINING CIRCUMFLEX ACCENT',
+  0x0303: 'COMBINING TILDE',
+  0x0304: 'COMBINING MACRON',
+  0x0305: 'COMBINING OVERLINE',
+  0x0306: 'COMBINING BREVE',
+  0x0307: 'COMBINING DOT ABOVE',
+  0x0308: 'COMBINING DIAERESIS',
+  0x030B: 'COMBINING DOUBLE ACUTE ACCENT',
+  0x030F: 'COMBINING DOUBLE GRAVE ACCENT',
+  0x0313: 'COMBINING COMMA ABOVE',
+  0x0314: 'COMBINING REVERSED COMMA ABOVE',
+  0x0323: 'COMBINING DOT BELOW',
+  0x0342: 'COMBINING GREEK PERISPOMENI',
+  0x0343: 'COMBINING GREEK KORONIS',
+  0x0344: 'COMBINING GREEK DIALYTIKA TONOS',
+  0x0345: 'COMBINING GREEK YPOGEGRAMMENI',
+  0x037E: 'GREEK QUESTION MARK',
+  0x0384: 'GREEK TONOS',
+  0x0385: 'GREEK DIALYTIKA TONOS',
+  0x0386: 'GREEK CAPITAL LETTER ALPHA WITH TONOS',
+  0x0388: 'GREEK CAPITAL LETTER EPSILON WITH TONOS',
+  0x0389: 'GREEK CAPITAL LETTER ETA WITH TONOS',
+  0x038A: 'GREEK CAPITAL LETTER IOTA WITH TONOS',
+  0x038C: 'GREEK CAPITAL LETTER OMICRON WITH TONOS',
+  0x0390: 'GREEK SMALL LETTER IOTA WITH DIALYTIKA AND TONOS',
+  0x0391: 'GREEK CAPITAL LETTER ALPHA',
+  0x0392: 'GREEK CAPITAL LETTER BETA',
+  0x0393: 'GREEK CAPITAL LETTER GAMMA',
+  0x0394: 'GREEK CAPITAL LETTER DELTA',
+  0x0395: 'GREEK CAPITAL LETTER EPSILON',
+  0x0396: 'GREEK CAPITAL LETTER ZETA',
+  0x0397: 'GREEK CAPITAL LETTER ETA',
+  0x0398: 'GREEK CAPITAL LETTER THETA',
+  0x0399: 'GREEK CAPITAL LETTER IOTA',
+  0x039A: 'GREEK CAPITAL LETTER KAPPA',
+  0x039B: 'GREEK CAPITAL LETTER LAMDA',
+  0x039C: 'GREEK CAPITAL LETTER MU',
+  0x039D: 'GREEK CAPITAL LETTER NU',
+  0x039E: 'GREEK CAPITAL LETTER XI',
+  0x039F: 'GREEK CAPITAL LETTER OMICRON',
+  0x03A0: 'GREEK CAPITAL LETTER PI',
+  0x03A1: 'GREEK CAPITAL LETTER RHO',
+  0x03A3: 'GREEK CAPITAL LETTER SIGMA',
+  0x03A4: 'GREEK CAPITAL LETTER TAU',
+  0x03A5: 'GREEK CAPITAL LETTER UPSILON',
+  0x03A6: 'GREEK CAPITAL LETTER PHI',
+  0x03A7: 'GREEK CAPITAL LETTER CHI',
+  0x03A8: 'GREEK CAPITAL LETTER PSI',
+  0x03A9: 'GREEK CAPITAL LETTER OMEGA',
+  0x03AA: 'GREEK CAPITAL LETTER IOTA WITH DIALYTIKA',
+  0x03AB: 'GREEK CAPITAL LETTER UPSILON WITH DIALYTIKA',
+  0x03AC: 'GREEK SMALL LETTER ALPHA WITH TONOS',
+  0x03AD: 'GREEK SMALL LETTER EPSILON WITH TONOS',
+  0x03AE: 'GREEK SMALL LETTER ETA WITH TONOS',
+  0x03AF: 'GREEK SMALL LETTER IOTA WITH TONOS',
+  0x03B0: 'GREEK SMALL LETTER UPSILON WITH DIALYTIKA AND TONOS',
+  0x03B1: 'GREEK SMALL LETTER ALPHA',
+  0x03B2: 'GREEK SMALL LETTER BETA',
+  0x03B3: 'GREEK SMALL LETTER GAMMA',
+  0x03B4: 'GREEK SMALL LETTER DELTA',
+  0x03B5: 'GREEK SMALL LETTER EPSILON',
+  0x03B6: 'GREEK SMALL LETTER ZETA',
+  0x03B7: 'GREEK SMALL LETTER ETA',
+  0x03B8: 'GREEK SMALL LETTER THETA',
+  0x03B9: 'GREEK SMALL LETTER IOTA',
+  0x03BA: 'GREEK SMALL LETTER KAPPA',
+  0x03BB: 'GREEK SMALL LETTER LAMDA',
+  0x03BC: 'GREEK SMALL LETTER MU',
+  0x03BD: 'GREEK SMALL LETTER NU',
+  0x03BE: 'GREEK SMALL LETTER XI',
+  0x03BF: 'GREEK SMALL LETTER OMICRON',
+  0x03C0: 'GREEK SMALL LETTER PI',
+  0x03C1: 'GREEK SMALL LETTER RHO',
+  0x03C2: 'GREEK SMALL LETTER FINAL SIGMA',
+  0x03C3: 'GREEK SMALL LETTER SIGMA',
+  0x03C4: 'GREEK SMALL LETTER TAU',
+  0x03C5: 'GREEK SMALL LETTER UPSILON',
+  0x03C6: 'GREEK SMALL LETTER PHI',
+  0x03C7: 'GREEK SMALL LETTER CHI',
+  0x03C8: 'GREEK SMALL LETTER PSI',
+  0x03C9: 'GREEK SMALL LETTER OMEGA',
+  0x03CA: 'GREEK SMALL LETTER IOTA WITH DIALYTIKA',
+  0x03CB: 'GREEK SMALL LETTER UPSILON WITH DIALYTIKA',
+  0x03CC: 'GREEK SMALL LETTER OMICRON WITH TONOS',
+  0x03CD: 'GREEK SMALL LETTER UPSILON WITH TONOS',
+  0x03CE: 'GREEK SMALL LETTER OMEGA WITH TONOS',
+  0x03DA: 'GREEK LETTER STIGMA',
+  0x03DB: 'GREEK SMALL LETTER STIGMA',
+  0x03DD: 'GREEK SMALL LETTER DIGAMMA',
+  0x043A: 'CYRILLIC SMALL LETTER KA',
+  0x0442: 'CYRILLIC SMALL LETTER TE',
+  0x1E2F: 'LATIN SMALL LETTER I WITH DIAERESIS AND ACUTE',
+  0x1F00: 'GREEK SMALL LETTER ALPHA WITH PSILI',
+  0x1F01: 'GREEK SMALL LETTER ALPHA WITH DASIA',
+  0x1F02: 'GREEK SMALL LETTER ALPHA WITH PSILI AND VARIA',
+  0x1F03: 'GREEK SMALL LETTER ALPHA WITH DASIA AND VARIA',
+  0x1F04: 'GREEK SMALL LETTER ALPHA WITH PSILI AND OXIA',
+  0x1F05: 'GREEK SMALL LETTER ALPHA WITH DASIA AND OXIA',
+  0x1F06: 'GREEK SMALL LETTER ALPHA WITH PSILI AND PERISPOMENI',
+  0x1F07: 'GREEK SMALL LETTER ALPHA WITH DASIA AND PERISPOMENI',
+  0x1F08: 'GREEK CAPITAL LETTER ALPHA WITH PSILI',
+  0x1F09: 'GREEK CAPITAL LETTER ALPHA WITH DASIA',
+  0x1F0A: 'GREEK CAPITAL LETTER ALPHA WITH PSILI AND VARIA',
+  0x1F0C: 'GREEK CAPITAL LETTER ALPHA WITH PSILI AND OXIA',
+  0x1F0D: 'GREEK CAPITAL LETTER ALPHA WITH DASIA AND OXIA',
+  0x1F0E: 'GREEK CAPITAL LETTER ALPHA WITH PSILI AND PERISPOMENI',
+  0x1F10: 'GREEK SMALL LETTER EPSILON WITH PSILI',
+  0x1F11: 'GREEK SMALL LETTER EPSILON WITH DASIA',
+  0x1F12: 'GREEK SMALL LETTER EPSILON WITH PSILI AND VARIA',
+  0x1F13: 'GREEK SMALL LETTER EPSILON WITH DASIA AND VARIA',
+  0x1F14: 'GREEK SMALL LETTER EPSILON WITH PSILI AND OXIA',
+  0x1F15: 'GREEK SMALL LETTER EPSILON WITH DASIA AND OXIA',
+  0x1F18: 'GREEK CAPITAL LETTER EPSILON WITH PSILI',
+  0x1F19: 'GREEK CAPITAL LETTER EPSILON WITH DASIA',
+  0x1F1B: 'GREEK CAPITAL LETTER EPSILON WITH DASIA AND VARIA',
+  0x1F1C: 'GREEK CAPITAL LETTER EPSILON WITH PSILI AND OXIA',
+  0x1F1D: 'GREEK CAPITAL LETTER EPSILON WITH DASIA AND OXIA',
+  0x1F20: 'GREEK SMALL LETTER ETA WITH PSILI',
+  0x1F21: 'GREEK SMALL LETTER ETA WITH DASIA',
+  0x1F22: 'GREEK SMALL LETTER ETA WITH PSILI AND VARIA',
+  0x1F23: 'GREEK SMALL LETTER ETA WITH DASIA AND VARIA',
+  0x1F24: 'GREEK SMALL LETTER ETA WITH PSILI AND OXIA',
+  0x1F25: 'GREEK SMALL LETTER ETA WITH DASIA AND OXIA',
+  0x1F26: 'GREEK SMALL LETTER ETA WITH PSILI AND PERISPOMENI',
+  0x1F27: 'GREEK SMALL LETTER ETA WITH DASIA AND PERISPOMENI',
+  0x1F28: 'GREEK CAPITAL LETTER ETA WITH PSILI',
+  0x1F29: 'GREEK CAPITAL LETTER ETA WITH DASIA',
+  0x1F2A: 'GREEK CAPITAL LETTER ETA WITH PSILI AND VARIA',
+  0x1F2C: 'GREEK CAPITAL LETTER ETA WITH PSILI AND OXIA',
+  0x1F2D: 'GREEK CAPITAL LETTER ETA WITH DASIA AND OXIA',
+  0x1F2E: 'GREEK CAPITAL LETTER ETA WITH PSILI AND PERISPOMENI',
+  0x1F2F: 'GREEK CAPITAL LETTER ETA WITH DASIA AND PERISPOMENI',
+  0x1F30: 'GREEK SMALL LETTER IOTA WITH PSILI',
+  0x1F31: 'GREEK SMALL LETTER IOTA WITH DASIA',
+  0x1F32: 'GREEK SMALL LETTER IOTA WITH PSILI AND VARIA',
+  0x1F33: 'GREEK SMALL LETTER IOTA WITH DASIA AND VARIA',
+  0x1F34: 'GREEK SMALL LETTER IOTA WITH PSILI AND OXIA',
+  0x1F35: 'GREEK SMALL LETTER IOTA WITH DASIA AND OXIA',
+  0x1F36: 'GREEK SMALL LETTER IOTA WITH PSILI AND PERISPOMENI',
+  0x1F37: 'GREEK SMALL LETTER IOTA WITH DASIA AND PERISPOMENI',
+  0x1F38: 'GREEK CAPITAL LETTER IOTA WITH PSILI',
+  0x1F39: 'GREEK CAPITAL LETTER IOTA WITH DASIA',
+  0x1F3A: 'GREEK CAPITAL LETTER IOTA WITH PSILI AND VARIA',
+  0x1F3C: 'GREEK CAPITAL LETTER IOTA WITH PSILI AND OXIA',
+  0x1F3D: 'GREEK CAPITAL LETTER IOTA WITH DASIA AND OXIA',
+  0x1F3E: 'GREEK CAPITAL LETTER IOTA WITH PSILI AND PERISPOMENI',
+  0x1F40: 'GREEK SMALL LETTER OMICRON WITH PSILI',
+  0x1F41: 'GREEK SMALL LETTER OMICRON WITH DASIA',
+  0x1F42: 'GREEK SMALL LETTER OMICRON WITH PSILI AND VARIA',
+  0x1F43: 'GREEK SMALL LETTER OMICRON WITH DASIA AND VARIA',
+  0x1F44: 'GREEK SMALL LETTER OMICRON WITH PSILI AND OXIA',
+  0x1F45: 'GREEK SMALL LETTER OMICRON WITH DASIA AND OXIA',
+  0x1F48: 'GREEK CAPITAL LETTER OMICRON WITH PSILI',
+  0x1F49: 'GREEK CAPITAL LETTER OMICRON WITH DASIA',
+  0x1F4B: 'GREEK CAPITAL LETTER OMICRON WITH DASIA AND VARIA',
+  0x1F4C: 'GREEK CAPITAL LETTER OMICRON WITH PSILI AND OXIA',
+  0x1F4D: 'GREEK CAPITAL LETTER OMICRON WITH DASIA AND OXIA',
+  0x1F50: 'GREEK SMALL LETTER UPSILON WITH PSILI',
+  0x1F51: 'GREEK SMALL LETTER UPSILON WITH DASIA',
+  0x1F52: 'GREEK SMALL LETTER UPSILON WITH PSILI AND VARIA',
+  0x1F53: 'GREEK SMALL LETTER UPSILON WITH DASIA AND VARIA',
+  0x1F54: 'GREEK SMALL LETTER UPSILON WITH PSILI AND OXIA',
+  0x1F55: 'GREEK SMALL LETTER UPSILON WITH DASIA AND OXIA',
+  0x1F56: 'GREEK SMALL LETTER UPSILON WITH PSILI AND PERISPOMENI',
+  0x1F57: 'GREEK SMALL LETTER UPSILON WITH DASIA AND PERISPOMENI',
+  0x1F59: 'GREEK CAPITAL LETTER UPSILON WITH DASIA',
+  0x1F5D: 'GREEK CAPITAL LETTER UPSILON WITH DASIA AND OXIA',
+  0x1F60: 'GREEK SMALL LETTER OMEGA WITH PSILI',
+  0x1F61: 'GREEK SMALL LETTER OMEGA WITH DASIA',
+  0x1F62: 'GREEK SMALL LETTER OMEGA WITH PSILI AND VARIA',
+  0x1F63: 'GREEK SMALL LETTER OMEGA WITH DASIA AND VARIA',
+  0x1F64: 'GREEK SMALL LETTER OMEGA WITH PSILI AND OXIA',
+  0x1F65: 'GREEK SMALL LETTER OMEGA WITH DASIA AND OXIA',
+  0x1F66: 'GREEK SMALL LETTER OMEGA WITH PSILI AND PERISPOMENI',
+  0x1F67: 'GREEK SMALL LETTER OMEGA WITH DASIA AND PERISPOMENI',
+  0x1F68: 'GREEK CAPITAL LETTER OMEGA WITH PSILI',
+  0x1F69: 'GREEK CAPITAL LETTER OMEGA WITH DASIA',
+  0x1F6B: 'GREEK CAPITAL LETTER OMEGA WITH DASIA AND VARIA',
+  0x1F6C: 'GREEK CAPITAL LETTER OMEGA WITH PSILI AND OXIA',
+  0x1F6D: 'GREEK CAPITAL LETTER OMEGA WITH DASIA AND OXIA',
+  0x1F6E: 'GREEK CAPITAL LETTER OMEGA WITH PSILI AND PERISPOMENI',
+  0x1F6F: 'GREEK CAPITAL LETTER OMEGA WITH DASIA AND PERISPOMENI',
+  0x1F70: 'GREEK SMALL LETTER ALPHA WITH VARIA',
+  0x1F71: 'GREEK SMALL LETTER ALPHA WITH OXIA',
+  0x1F72: 'GREEK SMALL LETTER EPSILON WITH VARIA',
+  0x1F73: 'GREEK SMALL LETTER EPSILON WITH OXIA',
+  0x1F74: 'GREEK SMALL LETTER ETA WITH VARIA',
+  0x1F75: 'GREEK SMALL LETTER ETA WITH OXIA',
+  0x1F76: 'GREEK SMALL LETTER IOTA WITH VARIA',
+  0x1F77: 'GREEK SMALL LETTER IOTA WITH OXIA',
+  0x1F78: 'GREEK SMALL LETTER OMICRON WITH VARIA',
+  0x1F79: 'GREEK SMALL LETTER OMICRON WITH OXIA',
+  0x1F7A: 'GREEK SMALL LETTER UPSILON WITH VARIA',
+  0x1F7B: 'GREEK SMALL LETTER UPSILON WITH OXIA',
+  0x1F7C: 'GREEK SMALL LETTER OMEGA WITH VARIA',
+  0x1F7D: 'GREEK SMALL LETTER OMEGA WITH OXIA',
+  0x1F80: 'GREEK SMALL LETTER ALPHA WITH PSILI AND YPOGEGRAMMENI',
+  0x1F84: 'GREEK SMALL LETTER ALPHA WITH PSILI AND OXIA AND YPOGEGRAMMENI',
+  0x1F86: 'GREEK SMALL LETTER ALPHA WITH PSILI AND PERISPOMENI AND YPOGEGRAMMENI',
+  0x1F90: 'GREEK SMALL LETTER ETA WITH PSILI AND YPOGEGRAMMENI',
+  0x1F91: 'GREEK SMALL LETTER ETA WITH DASIA AND YPOGEGRAMMENI',
+  0x1F92: 'GREEK SMALL LETTER ETA WITH PSILI AND VARIA AND YPOGEGRAMMENI',
+  0x1F94: 'GREEK SMALL LETTER ETA WITH PSILI AND OXIA AND YPOGEGRAMMENI',
+  0x1F95: 'GREEK SMALL LETTER ETA WITH DASIA AND OXIA AND YPOGEGRAMMENI',
+  0x1F96: 'GREEK SMALL LETTER ETA WITH PSILI AND PERISPOMENI AND YPOGEGRAMMENI',
+  0x1F97: 'GREEK SMALL LETTER ETA WITH DASIA AND PERISPOMENI AND YPOGEGRAMMENI',
+  0x1F9D: 'GREEK CAPITAL LETTER ETA WITH DASIA AND OXIA AND PROSGEGRAMMENI',
+  0x1FA0: 'GREEK SMALL LETTER OMEGA WITH PSILI AND YPOGEGRAMMENI',
+  0x1FA1: 'GREEK SMALL LETTER OMEGA WITH DASIA AND YPOGEGRAMMENI',
+  0x1FA3: 'GREEK SMALL LETTER OMEGA WITH DASIA AND VARIA AND YPOGEGRAMMENI',
+  0x1FA4: 'GREEK SMALL LETTER OMEGA WITH PSILI AND OXIA AND YPOGEGRAMMENI',
+  0x1FA5: 'GREEK SMALL LETTER OMEGA WITH DASIA AND OXIA AND YPOGEGRAMMENI',
+  0x1FA6: 'GREEK SMALL LETTER OMEGA WITH PSILI AND PERISPOMENI AND YPOGEGRAMMENI',
+  0x1FA7: 'GREEK SMALL LETTER OMEGA WITH DASIA AND PERISPOMENI AND YPOGEGRAMMENI',
+  0x1FA8: 'GREEK CAPITAL LETTER OMEGA WITH PSILI AND PROSGEGRAMMENI',
+  0x1FB0: 'GREEK SMALL LETTER ALPHA WITH VRACHY',
+  0x1FB1: 'GREEK SMALL LETTER ALPHA WITH MACRON',
+  0x1FB2: 'GREEK SMALL LETTER ALPHA WITH VARIA AND YPOGEGRAMMENI',
+  0x1FB3: 'GREEK SMALL LETTER ALPHA WITH YPOGEGRAMMENI',
+  0x1FB4: 'GREEK SMALL LETTER ALPHA WITH OXIA AND YPOGEGRAMMENI',
+  0x1FB6: 'GREEK SMALL LETTER ALPHA WITH PERISPOMENI',
+  0x1FB7: 'GREEK SMALL LETTER ALPHA WITH PERISPOMENI AND YPOGEGRAMMENI',
+  0x1FBB: 'GREEK CAPITAL LETTER ALPHA WITH OXIA',
+  0x1FBD: 'GREEK KORONIS',
+  0x1FBF: 'GREEK PSILI',
+  0x1FC0: 'GREEK PERISPOMENI',
+  0x1FC2: 'GREEK SMALL LETTER ETA WITH VARIA AND YPOGEGRAMMENI',
+  0x1FC3: 'GREEK SMALL LETTER ETA WITH YPOGEGRAMMENI',
+  0x1FC4: 'GREEK SMALL LETTER ETA WITH OXIA AND YPOGEGRAMMENI',
+  0x1FC6: 'GREEK SMALL LETTER ETA WITH PERISPOMENI',
+  0x1FC7: 'GREEK SMALL LETTER ETA WITH PERISPOMENI AND YPOGEGRAMMENI',
+  0x1FC9: 'GREEK CAPITAL LETTER EPSILON WITH OXIA',
+  0x1FCB: 'GREEK CAPITAL LETTER ETA WITH OXIA',
+  0x1FCE: 'GREEK PSILI AND OXIA',
+  0x1FCF: 'GREEK PSILI AND PERISPOMENI',
+  0x1FD0: 'GREEK SMALL LETTER IOTA WITH VRACHY',
+  0x1FD1: 'GREEK SMALL LETTER IOTA WITH MACRON',
+  0x1FD2: 'GREEK SMALL LETTER IOTA WITH DIALYTIKA AND VARIA',
+  0x1FD3: 'GREEK SMALL LETTER IOTA WITH DIALYTIKA AND OXIA',
+  0x1FD6: 'GREEK SMALL LETTER IOTA WITH PERISPOMENI',
+  0x1FD7: 'GREEK SMALL LETTER IOTA WITH DIALYTIKA AND PERISPOMENI',
+  0x1FDB: 'GREEK CAPITAL LETTER IOTA WITH OXIA',
+  0x1FDE: 'GREEK DASIA AND OXIA',
+  0x1FE0: 'GREEK SMALL LETTER UPSILON WITH VRACHY',
+  0x1FE1: 'GREEK SMALL LETTER UPSILON WITH MACRON',
+  0x1FE2: 'GREEK SMALL LETTER UPSILON WITH DIALYTIKA AND VARIA',
+  0x1FE3: 'GREEK SMALL LETTER UPSILON WITH DIALYTIKA AND OXIA',
+  0x1FE4: 'GREEK SMALL LETTER RHO WITH PSILI',
+  0x1FE5: 'GREEK SMALL LETTER RHO WITH DASIA',
+  0x1FE6: 'GREEK SMALL LETTER UPSILON WITH PERISPOMENI',
+  0x1FEB: 'GREEK CAPITAL LETTER UPSILON WITH OXIA',
+  0x1FEC: 'GREEK CAPITAL LETTER RHO WITH DASIA',
+  0x1FEF: 'GREEK VARIA',
+  0x1FF2: 'GREEK SMALL LETTER OMEGA WITH VARIA AND YPOGEGRAMMENI',
+  0x1FF3: 'GREEK SMALL LETTER OMEGA WITH YPOGEGRAMMENI',
+  0x1FF4: 'GREEK SMALL LETTER OMEGA WITH OXIA AND YPOGEGRAMMENI',
+  0x1FF6: 'GREEK SMALL LETTER OMEGA WITH PERISPOMENI',
+  0x1FF7: 'GREEK SMALL LETTER OMEGA WITH PERISPOMENI AND YPOGEGRAMMENI',
+  0x1FF8: 'GREEK CAPITAL LETTER OMICRON WITH VARIA',
+  0x1FF9: 'GREEK CAPITAL LETTER OMICRON WITH OXIA',
+  0x1FFD: 'GREEK OXIA',
+  0x1FFE: 'GREEK DASIA',
+  0x2002: 'EN SPACE',
+  0x2018: 'LEFT SINGLE QUOTATION MARK',
+  0x2019: 'RIGHT SINGLE QUOTATION MARK',
+  0x201C: 'LEFT DOUBLE QUOTATION MARK',
+  0x201D: 'RIGHT DOUBLE QUOTATION MARK',
+  0x201E: 'DOUBLE LOW-9 QUOTATION MARK',
+  0x2021: 'DOUBLE DAGGER',
+  0x203B: 'REFERENCE MARK',
+  0x2051: 'TWO ASTERISKS ALIGNED VERTICALLY',
+  0x205A: 'TWO DOT PUNCTUATION',
+  0x22C5: 'DOT OPERATOR',
+  0x2609: 'SUN',
+  0x263E: 'LAST QUARTER MOON',
+  0x2E0C: 'LEFT RAISED OMISSION BRACKET',
+  0xFF07: 'FULLWIDTH APOSTROPHE',
+  0xFF40: 'FULLWIDTH GRAVE ACCENT',
+};
+
+</script>
+<script>
+// @ts-check
+/**
+ * Character usage: how often each Unicode code point occurs in the diplomatic and normalized texts of a release, for
+ * `charusage.html`.  No DOM access.  Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+/** The kinds of text counted. */
+const CU_KINDS = /** @type {const} */ (['diplomatic', 'normalized']);
+
+/**
+ * Code points of the diplomatic and normalized texts of a release.
+ * @typedef {Object} CharCounts
+ * @property {Map<number, number>} diplomatic   Code point -> occurrences in the diplomatic texts.
+ * @property {Map<number, number>} normalized   Code point -> occurrences in the normalized texts.
+ * @property {{diplomatic: number, normalized: number}} passages   Passages counted, by kind.
+ * @property {{diplomatic: number, normalized: number}} texts      Texts (versions) counted, by kind.
+ */
+
+/**
+ * Count the code points of every passage of every diplomatic and normalized text (Iliad, scholia and anything else
+ * the release has an exemplar of).  A text is an exemplar whose name is `diplomatic` or `normalized`.  Text is counted
+ * as it is in the release: nothing is normalized, trimmed or folded, so spaces and any Markdown marks count too.
+ * @param {{urn: string, text: string}[]} passages  `release.ctsData()`.
+ * @returns {CharCounts}
+ */
+function countCodePoints(passages) {
+  /** @type {CharCounts} */
+  const out = {
+    diplomatic: new Map(), normalized: new Map(),
+    passages: { diplomatic: 0, normalized: 0 }, texts: { diplomatic: 0, normalized: 0 },
+  };
+  /** @type {{diplomatic: Set<string>, normalized: Set<string>}} */
+  const seen = { diplomatic: new Set(), normalized: new Set() };
+  for (const p of passages) {
+    const work = p.urn.split(':')[3] ?? '';
+    const m = /\.(diplomatic|normalized)$/.exec(work);
+    if (!m) continue;
+    const kind = /** @type {'diplomatic' | 'normalized'} */ (m[1]);
+    out.passages[kind]++;
+    seen[kind].add(work);
+    const counts = out[kind];
+    for (const ch of p.text) {
+      const cp = /** @type {number} */ (ch.codePointAt(0));
+      counts.set(cp, (counts.get(cp) ?? 0) + 1);
+    }
+  }
+  out.texts.diplomatic = seen.diplomatic.size;
+  out.texts.normalized = seen.normalized.size;
+  return out;
+}
+
+/**
+ * The rows of the table for a choice of texts.
+ * @param {CharCounts} counts
+ * @param {'diplomatic' | 'normalized' | 'both'} kind  `both` adds the two together.
+ * @returns {{cp: number, count: number}[]}
+ */
+function usageRows(counts, kind) {
+  /** @type {Map<number, number>} */
+  const sum = new Map();
+  for (const k of CU_KINDS) {
+    if (kind !== 'both' && kind !== k) continue;
+    for (const [cp, n] of counts[k]) sum.set(cp, (sum.get(cp) ?? 0) + n);
+  }
+  return [...sum].map(([cp, count]) => ({ cp, count }));
+}
+
+/**
+ * Sort rows, in a new array: by code point number or by count; ties in count are broken by code point number, so the
+ * order is always the same.
+ * @param {{cp: number, count: number}[]} rows
+ * @param {'code' | 'count'} by
+ * @param {'asc' | 'desc'} order
+ */
+function sortUsage(rows, by, order) {
+  const sign = order === 'desc' ? -1 : 1;
+  return [...rows].sort((a, b) => by === 'count' ? sign * (a.count - b.count) || a.cp - b.cp : sign * (a.cp - b.cp));
+}
+
+/** `U+03B1`: a code point number in the usual notation (at least four hex digits, capitals). @param {number} cp */
+function formatCodePoint(cp) {
+  return 'U+' + cp.toString(16).toUpperCase().padStart(4, '0');
+}
+
+/**
+ * How to show a code point in a table.  Combining marks are put on a dotted circle, spaces, control and other
+ * invisible characters are shown by a visible stand-in, so that no row looks empty.
+ * @param {number} cp
+ * @returns {{text: string, plain: boolean}}  `plain` is false for a stand-in (not the character itself).
+ */
+function displayOf(cp) {
+  const ch = String.fromCodePoint(cp);
+  if (cp < 0x20) return { text: String.fromCodePoint(0x2400 + cp), plain: false };
+  if (cp === 0x7f) return { text: '␡', plain: false };
+  if (/^\p{Zs}$/u.test(ch)) return { text: '␣', plain: false };
+  if (/^\p{M}$/u.test(ch)) return { text: '◌' + ch, plain: true };
+  if (/^[\p{Z}\p{C}]$/u.test(ch)) return { text: '∅', plain: false };
+  return { text: ch, plain: true };
+}
+
+/** Total occurrences in rows. @param {{count: number}[]} rows */
+function totalCount(rows) {
+  return rows.reduce((n, r) => n + r.count, 0);
+}
+
+/**
+ * A passage in which a character occurs.
+ * @typedef {Object} CharPassage
+ * @property {string} urn         Passage URN of the exemplar (`….diplomatic:1.1`).
+ * @property {string} version     Version-level URN (`urn:cts:greekLit:tlg0012.tlg001.msA:`), for the catalog.
+ * @property {string} ref         Passage reference (`1.1`).
+ * @property {'diplomatic' | 'normalized'} kind
+ * @property {string} text
+ * @property {number} count       Occurrences of the character in the passage.
+ */
+
+/**
+ * The passages (of the diplomatic and normalized texts chosen) in which a code point occurs, in the order of the release.
+ * @param {{urn: string, text: string}[]} passages  `release.ctsData()`.
+ * @param {number} cp
+ * @param {'diplomatic' | 'normalized' | 'both'} kind
+ * @returns {CharPassage[]}
+ */
+function passagesWith(passages, cp, kind) {
+  const ch = String.fromCodePoint(cp);
+  /** @type {CharPassage[]} */
+  const out = [];
+  for (const p of passages) {
+    if (!p.text.includes(ch)) continue;
+    const m = /^(urn:cts:[^:]+:)([^:]+)\.(diplomatic|normalized):(.*)$/.exec(p.urn);
+    if (!m) continue;
+    const k = /** @type {'diplomatic' | 'normalized'} */ (m[3]);
+    if (kind !== 'both' && kind !== k) continue;
+    out.push({ urn: p.urn, version: m[1] + m[2] + ':', ref: m[4], kind: k, text: p.text, count: p.text.split(ch).length - 1 });
+  }
+  return out;
+}
+
+/**
+ * A text with the occurrences of a code point marked, for a tooltip.  A long text is cut to about `max` characters
+ * around the first occurrence, with `…` at the cut ends.
+ * @param {string} text
+ * @param {number} cp
+ * @param {number} [max]
+ * @returns {{text: string, hit: boolean}[]}  Consecutive pieces; `hit` pieces are the character itself.
+ */
+function highlightParts(text, cp, max = 400) {
+  const ch = String.fromCodePoint(cp);
+  let from = 0, to = text.length;
+  if (text.length > max) {
+    const i = Math.max(0, text.indexOf(ch));
+    from = Math.max(0, i - Math.floor(max / 2));
+    to = Math.min(text.length, from + max);
+    from = Math.max(0, to - max);
+  }
+  const body = text.slice(from, to).split(ch);
+  /** @type {{text: string, hit: boolean}[]} */
+  const parts = [];
+  if (from > 0) parts.push({ text: '…', hit: false });
+  body.forEach((s, i) => {
+    if (i) parts.push({ text: ch, hit: true });
+    if (s) parts.push({ text: s, hit: false });
+  });
+  if (to < text.length) parts.push({ text: '…', hit: false });
+  return parts;
+}
+
+/**
+ * Read a character given in an address: `U+03BD`, `03bd` or the character itself.
+ * @param {string | null} s
+ * @returns {number | null}  The code point, or null if it is not one.
+ */
+function parseCodePoint(s) {
+  if (!s) return null;
+  const m = /^(?:U\+)?([0-9a-f]{2,6})$/i.exec(s.trim());
+  if (m) { const cp = parseInt(m[1], 16); return cp <= 0x10ffff ? cp : null; }
+  return [...s].length === 1 ? /** @type {number} */ (s.codePointAt(0)) : null;
+}
+
+/**
+ * The name of a code point in the Unicode specification (`GREEK SMALL LETTER NU`), from the table in `unicode-names.js`,
+ * which has the characters of the release texts; control characters are `<control>`.
+ * @param {number} cp
+ * @returns {string}  Empty if the table does not have the character.
+ */
+function unicodeName(cp) {
+  return Object.hasOwn(UNICODE_NAMES, cp) ? UNICODE_NAMES[cp] : '';
+}
+
+/**
+ * What a `page` parameter names: a codex (a collection of pages) or one page.
+ * @typedef {Object} PageScope
+ * @property {'codex' | 'page'} kind
+ * @property {string} urn
+ * @property {string} label   Label of the codex, or of the page.
+ * @property {Set<string>} pages   The page URNs (one for a page).
+ */
+
+/**
+ * Resolve the value of a `page` parameter against the codices of a release.
+ * @param {{urn: string, label: string, pages: {urn: string, label: string}[]}[]} codexList  `codices(release)`.
+ * @param {string | null} urn  A collection-level URN (`urn:cite2:hmt:msA.v1:`) or a page URN (`urn:cite2:hmt:msA.v1:12r`).
+ * @returns {PageScope | null}  Null if it names neither a codex nor a page of the release.
+ */
+function pageScope(codexList, urn) {
+  const u = (urn ?? '').trim();
+  if (!u) return null;
+  const coll = u.endsWith(':') ? u : null;
+  for (const c of codexList) {
+    if (coll && c.urn === coll) return { kind: 'codex', urn: u, label: c.label, pages: new Set(c.pages.map(p => p.urn)) };
+    const page = c.pages.find(p => p.urn === u);
+    if (page) return { kind: 'page', urn: u, label: page.label, pages: new Set([page.urn]) };
+  }
+  return null;
+}
+
+/**
+ * The passages the DSE records put on any of some pages, as DSE keys (version URN + reference).
+ * @param {Record<string, string>[]} rows  Rows of the DSE relation set (`passage`, `surface`).
+ * @param {Set<string>} pages
+ * @returns {Set<string>}
+ */
+function dseKeysOnPages(rows, pages) {
+  /** @type {Set<string>} */
+  const keys = new Set();
+  for (const r of rows) {
+    if (!pages.has((r.surface ?? '').trim())) continue;
+    const k = dseKey(r.passage ?? '');
+    if (k) keys.add(k);
+  }
+  return keys;
+}
+
+/**
+ * Keep the passages of the texts that the DSE puts on the pages of a scope.
+ * @param {{urn: string, text: string}[]} passages  `release.ctsData()`.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @param {PageScope} scope
+ */
+function passagesOnScope(passages, release, scope) {
+  const rows = release.relationSets().find(r => r.urn === DSE_URN)?.rows ?? [];
+  const keys = dseKeysOnPages(rows, scope.pages);
+  return passages.filter(p => { const k = dseKey(p.urn); return k !== null && keys.has(k); });
+}
+
+</script>
+<script>
+// Browser UI for the character usage table: every code point of the diplomatic and normalized texts, with its count,
+// sortable by code point number or by count.  Uses the shared sources inlined ahead of this file (see index.html).
+// Address: `?kind=<both|diplomatic|normalized>&sort=<code|count>&order=<asc|desc>&char=<U+hex>&page=<codex or page URN>`.
+(function () {
+  const $ = id => document.getElementById(id);
+  const n = x => x.toLocaleString('en');
+  const KINDS = ['both', 'diplomatic', 'normalized'];
+  const PARAMS = ['kind', 'sort', 'order', 'char', 'page'];
+  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
+  const SCHOLIA_APP = 'https://neelsmith.github.io/hmt-apps/iliad-scholia.html';
+  const PAGE = 60;
+
+  /** @type {CharCounts | null} */ let counts = null;
+  let kind = 'both';
+  let sortBy = 'code';
+  let order = 'asc';
+  /** @type {number | null} */ let selected = null;
+  /** @type {Map<string, string>} */ let titles = new Map();
+  /** @type {{urn: string, text: string}[]} */ let passages = [];
+  /** @type {import('./hmt-release.js').HmtRelease | null} */ let rel = null;
+  /** @type {string | null} */ let pageParam = null;
+  /** @type {PageScope | null} */ let scope = null;
+  /** @type {CharPassage[]} */ let found = [];
+  let shown = 0;
+
+  function setStatus(msg) { $('status').textContent = msg; }
+
+  /** Read the state from the address. */
+  function readAddress() {
+    const q = readParams(location.search, PARAMS);
+    kind = KINDS.includes(q.kind) ? q.kind : 'both';
+    sortBy = q.sort === 'count' ? 'count' : 'code';
+    selected = parseCodePoint(q.char);
+    pageParam = q.page;
+    order = q.order === 'desc' ? 'desc' : q.order === 'asc' ? 'asc' : (sortBy === 'count' ? 'desc' : 'asc');
+  }
+
+  function writeAddress() {
+    setQuery({
+      kind: kind === 'both' ? null : kind,
+      sort: sortBy === 'code' ? null : sortBy,
+      order: order === (sortBy === 'count' ? 'desc' : 'asc') ? null : order,
+      char: selected === null ? null : formatCodePoint(selected),
+      page: pageParam,
+    }, true);
+  }
+
+  function draw() {
+    if (!counts) return;
+    for (const r of document.querySelectorAll('input[name=kind]')) r.checked = r.value === kind;
+    const rows = sortUsage(usageRows(counts, kind), sortBy, order);
+    const used = kind === 'both' ? ['diplomatic', 'normalized'] : [kind];
+    const passages = used.reduce((s, k) => s + counts.passages[k], 0);
+    $('summary').textContent = `${n(rows.length)} distinct code points, ${n(totalCount(rows))} in all, in ${n(passages)} passages of ${used.map(k => `${n(counts.texts[k])} ${k}`).join(' and ')} texts.`;
+    for (const [id, by] of [['sort-code', 'code'], ['sort-count', 'count']]) {
+      const b = $(id);
+      b.querySelector('.arrow').textContent = sortBy === by ? (order === 'asc' ? '▲' : '▼') : '';
+      b.parentElement.setAttribute('aria-sort', sortBy === by ? (order === 'asc' ? 'ascending' : 'descending') : 'none');
+    }
+    if (selected !== null && !rows.some(r => r.cp === selected)) selected = null;
+    const body = $('rows');
+    body.textContent = '';
+    const frag = document.createDocumentFragment();
+    for (const { cp, count } of rows) {
+      const tr = document.createElement('tr');
+      tr.tabIndex = 0;
+      tr.dataset.cp = String(cp);
+      tr.setAttribute('aria-selected', cp === selected ? 'true' : 'false');
+      const a = document.createElement('td'); a.className = 'cp'; a.textContent = formatCodePoint(cp);
+      a.title = `${cp} decimal`;
+      const nm = document.createElement('td');
+      const name = unicodeName(cp);
+      nm.className = 'name' + (name ? '' : ' none');
+      nm.textContent = name || '(name not in table)';
+      const d = displayOf(cp);
+      const b = document.createElement('td'); b.className = 'chr' + (d.plain ? '' : ' stand'); b.textContent = d.text;
+      const c = document.createElement('td'); c.className = 'num'; c.textContent = n(count);
+      tr.append(b, c, a, nm);
+      frag.appendChild(tr);
+    }
+    body.appendChild(frag);
+    drawPanel();
+  }
+
+  /** Select a character (or, with null, none) and list its passages. @param {number | null} cp */
+  function select(cp) {
+    selected = cp === selected ? null : cp;
+    hideTip();
+    writeAddress();
+    for (const tr of $('rows').rows) tr.setAttribute('aria-selected', Number(tr.dataset.cp) === selected ? 'true' : 'false');
+    drawPanel();
+  }
+
+  /** "Iliad — Venetus A": the text a passage is in, from the catalog. @param {CharPassage} p */
+  const textName = p => titles.get(p.version) ?? p.version;
+
+  function drawPanel() {
+    const panel = $('panel');
+    if (selected === null) { panel.hidden = true; found = []; return; }
+    found = passagesWith(passages, selected, kind);
+    const d = displayOf(selected);
+    $('p-char').textContent = d.text;
+    $('p-code').textContent = formatCodePoint(selected);
+    $('p-name').textContent = unicodeName(selected);
+    const total = found.reduce((s, p) => s + p.count, 0);
+    $('p-sub').textContent = `${n(total)} ${total === 1 ? 'occurrence' : 'occurrences'} in ${n(found.length)} ${found.length === 1 ? 'passage' : 'passages'}.`;
+    $('plist').textContent = '';
+    shown = 0;
+    panel.hidden = false;
+    more();
+  }
+
+  /** List the next passages. */
+  function more() {
+    const list = $('plist');
+    const frag = document.createDocumentFragment();
+    for (let i = shown; i < Math.min(found.length, shown + PAGE); i++) {
+      const p = found[i];
+      const li = document.createElement('li');
+      const iliad = passageKind(p.urn) === 'iliad';
+      const a = document.createElement('a');
+      // an Iliad passage opens in the reader of the Iliad and scholia (in this exemplar); any other in the codices app
+      a.href = iliad ? SCHOLIA_APP + formatQuery({ text: p.urn }) : CODICES_APP + formatQuery({ text: dseKey(p.urn) || p.urn });
+      a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = `${textName(p)} ${p.ref}`;
+      a.dataset.i = String(i);
+      li.appendChild(a);
+      const k = document.createElement('span'); k.className = 'kind'; k.textContent = p.kind;
+      li.appendChild(k);
+      if (iliad) {
+        const c = document.createElement('a');
+        c.className = 'cx'; c.textContent = 'in codex';
+        c.href = CODICES_APP + formatQuery({ text: dseKey(p.urn) || p.urn });
+        c.target = '_blank'; c.rel = 'noopener';
+        c.title = 'Open this passage on its manuscript page, in the codices app';
+        li.appendChild(c);
+      }
+      if (p.count > 1) { const c = document.createElement('span'); c.className = 'n'; c.textContent = `×${n(p.count)}`; li.appendChild(c); }
+      frag.appendChild(li);
+    }
+    list.appendChild(frag);
+    shown = Math.min(found.length, shown + PAGE);
+    const b = $('more');
+    b.hidden = shown >= found.length;
+    b.textContent = `Show more (${n(found.length - shown)} left)`;
+  }
+
+  /** The text of a passage, the selected character marked, in a tooltip beside its link. @param {HTMLAnchorElement} a */
+  function showTip(a) {
+    const p = found[Number(a.dataset.i)];
+    if (!p || selected === null) return;
+    const tip = $('tip');
+    tip.textContent = '';
+    const what = document.createElement('div'); what.className = 'what';
+    const b = document.createElement('b'); b.textContent = `${textName(p)} ${p.ref}`;
+    what.append(b, ` · ${p.kind}`);
+    const body = document.createElement('div'); body.className = 'greek'; body.lang = 'grc';
+    for (const part of highlightParts(p.text, selected)) {
+      if (part.hit) { const m = document.createElement('mark'); m.textContent = part.text; body.appendChild(m); }
+      else body.append(part.text);
+    }
+    tip.append(what, body);
+    tip.hidden = false;
+    const r = a.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    const top = r.bottom + 6 + h > window.innerHeight && r.top - 6 - h > 0 ? r.top - 6 - h : r.bottom + 6;
+    tip.style.left = `${left}px`; tip.style.top = `${top}px`;
+  }
+
+  function hideTip() { $('tip').hidden = true; }
+
+  /** Sort by a column: a second click on the same column reverses the order. */
+  function sort(by) {
+    if (sortBy === by) order = order === 'asc' ? 'desc' : 'asc';
+    else { sortBy = by; order = by === 'count' ? 'desc' : 'asc'; }
+    writeAddress();
+    draw();
+  }
+
+  /** Count what the address asks for: all texts, or the passages on a page or codex (`page`). */
+  function applyScope() {
+    const all = rel.ctsData();
+    scope = pageParam ? pageScope(codices(rel), pageParam) : null;
+    passages = scope ? passagesOnScope(all, rel, scope) : all;
+    counts = countCodePoints(passages);
+    const note = $('scope');
+    note.className = '';
+    note.textContent = '';
+    note.hidden = !pageParam;
+    if (pageParam) {
+      if (!scope) {
+        note.className = 'warn';
+        note.append(`“${pageParam}” is not a codex or a page of this release; all texts are counted.`);
+      } else {
+        note.append(`Only passages the DSE records put on ${scope.kind === 'codex' ? 'a page of' : 'the page'} `);
+        const b = document.createElement('b'); b.textContent = scope.label;
+        note.append(b, ` (${n(passages.length)} passages).`);
+      }
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = 'Count all texts';
+      x.addEventListener('click', () => { pageParam = null; selected = null; writeAddress(); applyScope(); draw(); });
+      note.appendChild(x);
+    }
+    const total = counts.passages.diplomatic + counts.passages.normalized;
+    setStatus(total ? `${rel.library.name}: ${n(total)} passages counted` : scope ? 'No diplomatic or normalized passage is on that page in the DSE records.' : 'This release has no diplomatic or normalized texts.');
+  }
+
+  function start(release) {
+    $('drop').hidden = true;
+    rel = release;
+    titles = new Map(release.ctsCatalog().map(c => [c.urn, `${c.workTitle} — ${c.versionLabel}`]));
+    readAddress();
+    applyScope();
+    $('report').hidden = false;
+    draw();
+  }
+
+  function showProblem(msg) {
+    setStatus('');
+    $('problem').textContent = msg;
+    $('drop').hidden = false;
+  }
+
+  async function loadFile(file) {
+    setStatus(`Reading ${file.name}…`);
+    try { start(await readReleaseFile(file)); }
+    catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
+  }
+
+  const rowOf = t => t.closest && t.closest('#rows tr');
+  $('rows').addEventListener('click', e => { const tr = rowOf(e.target); if (tr) select(Number(tr.dataset.cp)); });
+  $('rows').addEventListener('keydown', e => {
+    const tr = rowOf(e.target);
+    if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(Number(tr.dataset.cp)); }
+  });
+  $('plist').addEventListener('mouseover', e => { const a = e.target.closest && e.target.closest('a[data-i]'); if (a) showTip(a); });
+  $('plist').addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('a[data-i]')) hideTip(); });
+  $('plist').addEventListener('focusin', e => { const a = e.target.closest && e.target.closest('a[data-i]'); if (a) showTip(a); });
+  $('plist').addEventListener('focusout', hideTip);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+  $('more').addEventListener('click', more);
+  $('sort-code').addEventListener('click', () => sort('code'));
+  $('sort-count').addEventListener('click', () => sort('count'));
+  for (const r of document.querySelectorAll('input[name=kind]')) {
+    r.addEventListener('change', () => { if (r.checked) { kind = r.value; writeAddress(); draw(); } });
+  }
+  $('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+  window.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
+  window.addEventListener('dragleave', () => document.body.classList.remove('dragging'));
+  window.addEventListener('drop', e => {
+    e.preventDefault(); document.body.classList.remove('dragging');
+    if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+  });
+  window.addEventListener('popstate', () => { readAddress(); if (rel) applyScope(); draw(); });
+
+  (async function init() {
+    try { start(await fetchRelease()); }
+    catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
+  })();
+})();
+
+</script>
+</body>
+</html>

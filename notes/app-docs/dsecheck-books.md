@@ -12,6 +12,8 @@ The scholia of the textual editions that no DSE record names, grouped by the boo
 - **Manuscript pages with errors in book N** (not shown for "no book"): below the scholia, a chip for each manuscript page that has an error in that book — scholia without a DSE record, or DSE records for a line not in the text, on the page — hovering gives the counts.
 - If the release has no DSE records every scholion is listed; if it has no commentary index every scholion is under "no book"; the page says so.
 
+- **Code spans in texts:** text a release marks with backticks (Markdown `` `like this` ``) is shown in `<code class="md">` elements, without the backticks (passage text, scholia, snippets, tooltips and popovers; `src/code-spans.js`). A backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+
 ## Optional URL parameters
 
 Query-string parameters (`?name=value`), never `#` tags.

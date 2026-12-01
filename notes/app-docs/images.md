@@ -37,6 +37,8 @@ In the light box, **Shift-click** a thumbnail to select it (a ✓ and an outline
 
 The button beside the count copies a **comma-separated list of image URNs** to the clipboard: **Copy selected URNs (n)** when some thumbnails are selected, otherwise **Copy all URNs (n)**. Only the thumbnails in view count: a Find that hides images leaves them out, so a search followed by Copy all URNs saves the list of the images it found. The list is in the order shown and can be pasted into the `urns` parameter (`?urns=…`). **Clear selection** appears while anything is selected.
 
+- **Code spans in texts:** text a release marks with backticks (Markdown `` `like this` ``) is shown in `<code class="md">` elements, without the backticks (passage text, scholia, snippets, tooltips and popovers; `src/code-spans.js`). A backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+
 ## Optional URL parameters
 
 Query-string parameters (`?name=value`), never `#` tags. The address follows what is shown, so bookmarks, links and the Back and Forward buttons work.

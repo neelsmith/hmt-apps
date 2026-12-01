@@ -383,6 +383,7 @@
       s.appendChild(document.createTextNode(sn.before));
       s.appendChild(el('mark', 'hit', sn.hit));
       s.appendChild(document.createTextNode(sn.after));
+      codeify(s);
       b.appendChild(s);
     }
     return b;

@@ -12,6 +12,8 @@ Everything of iliad-scholia (version and text choice, passage box, lines grouped
 - In the body of a scholion, directly below its text, the picture of the scholion's own region (lemma and comment records are one scholion). Pictures in folded scholia or collapsed panels are not fetched until they are opened.
 - A picture that cannot be loaded is marked as such.
 
+- **Code spans in texts:** text a release marks with backticks (Markdown `` `like this` ``) is shown in `<code class="md">` elements, without the backticks (passage text, scholia, snippets, tooltips and popovers; `src/code-spans.js`). A backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+
 ## Optional URL parameters
 
 Same as iliad-scholia (`text`, `page`, `image`); nothing new.
