@@ -2,7 +2,13 @@
 
 ## Repository version tag
 
-Current version:  **0.16.0**
+Current version:  **0.17.0**
+
+
+**0.17.0**, *?*:
+
+- renames `propernames.html` to `propernamesearch.html`
+
 
 **0.16.0**, *Dec. 1, 2026*:
 

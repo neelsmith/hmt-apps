@@ -18,7 +18,7 @@ Groups are those of `version.txt`. Only three are shown:
 - **Image browsing** (`// images` in `version.txt`): `images`.
 - **Text browsing:** `iliad-scholia`, `editorial`, `all-scholia`, `iliad-scholia-columns`.
 
-The groups "text searching" (`propernames`, `stringsearch`, `stringcounter`, `lemmatizedsearch`) and "editorial status" (`dse-check`, `coverage`, `commentary-check`, `dsecheck-paginated`, `dsecheck-books`, `dsecheck-viz`) are left out, with their links.
+The groups "text searching" (`propernamesearch`, `stringsearch`, `stringcounter`, `lemmatizedsearch`) and "editorial status" (`dse-check`, `coverage`, `commentary-check`, `dsecheck-paginated`, `dsecheck-books`, `dsecheck-viz`) are left out, with their links.
 
 ```mermaid
 flowchart LR

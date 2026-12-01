@@ -12,7 +12,7 @@ all-scholia.html    0.4.1
 iliad-scholia-columns.html  0.1.1
 
 // text searching
-propernames.html    0.3.1
+propernamesearch.html    0.3.1
 stringsearch.html   0.3.1
 stringcounter.html   0.3.1
 lemmatizedsearch.html   0.3.1

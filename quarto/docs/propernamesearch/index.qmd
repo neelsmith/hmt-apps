@@ -1,5 +1,5 @@
 ---
-title: "`propernames`"
+title: "`propernamesearch`"
 ---
 
 *App-specific docs not yet available*

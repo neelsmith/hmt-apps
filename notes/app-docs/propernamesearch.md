@@ -1,4 +1,4 @@
-# propernames.html — Proper names
+# propernamesearch.html — Proper names
 
 ## Summary
 
