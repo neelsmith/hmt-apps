@@ -4,7 +4,7 @@
 
 Current version:  **0.16.0**
 
-**0.16.0**, *?*:
+**0.16.0**, *Dec. 1, 2026*:
 
 - new app `charusage.html`
 - switch allowing relative or absolute links on apps
