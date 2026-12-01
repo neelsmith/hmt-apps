@@ -6,8 +6,6 @@
   const n = x => x.toLocaleString('en');
   const KINDS = ['both', 'diplomatic', 'normalized'];
   const PARAMS = ['kind', 'sort', 'order', 'char', 'page'];
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
-  const SCHOLIA_APP = 'https://neelsmith.github.io/hmt-apps/iliad-scholia.html';
   const PAGE = 60;
 
   /** @type {CharCounts | null} */ let counts = null;
@@ -120,7 +118,7 @@
       const iliad = passageKind(p.urn) === 'iliad';
       const a = document.createElement('a');
       // an Iliad passage opens in the reader of the Iliad and scholia (in this exemplar); any other in the codices app
-      a.href = iliad ? SCHOLIA_APP + formatQuery({ text: p.urn }) : CODICES_APP + formatQuery({ text: dseKey(p.urn) || p.urn });
+      if (iliad) appLink(a, 'iliad-scholia', { text: p.urn }); else appLink(a, 'codices', { text: dseKey(p.urn) || p.urn });
       a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `${textName(p)} ${p.ref}`;
       a.dataset.i = String(i);
@@ -130,7 +128,7 @@
       if (iliad) {
         const c = document.createElement('a');
         c.className = 'cx'; c.textContent = 'in codex';
-        c.href = CODICES_APP + formatQuery({ text: dseKey(p.urn) || p.urn });
+        appLink(c, 'codices', { text: dseKey(p.urn) || p.urn });
         c.target = '_blank'; c.rel = 'noopener';
         c.title = 'Open this passage on its manuscript page, in the codices app';
         li.appendChild(c);

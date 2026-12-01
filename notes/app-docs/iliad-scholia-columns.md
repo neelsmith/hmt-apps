@@ -33,4 +33,5 @@ None (nothing is copied or saved).
 
 ## Links
 
-- **Passage links:** each line number and each scholion heading links to `https://neelsmith.github.io/hmt-apps/codices.html``?text=<passage URN>`, in a new tab, as in the other apps. (There are no page headings, so no page links.)
+- **Passage links:** each line number and each scholion heading links to `codices.html?text=<passage URN>`, in a new tab, as in the other apps. (There are no page headings, so no page links.)
+- **Relative links:** the addresses above are relative (`codices.html?…`), so the other app is found in the same folder or on the same site, from a file or a web server. The switch **Relative links** in the header (on by default) turns this off: the links then go to the apps on GitHub Pages (`https://neelsmith.github.io/hmt-apps/…`). The setting is remembered in the browser where it lets the page keep it (on a web server it is shared by the apps; opened from files, some browsers keep it per file) and links already on the screen change when it is switched. `src/app-links.js`.

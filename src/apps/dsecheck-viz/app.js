@@ -7,7 +7,6 @@
   const $ = id => document.getElementById(id);
   const proto = location.protocol;
   const THUMB_W = 240;
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
   /** @type {CodexProblems[]} */ let list = [];
   /** @type {CodexProblems | null} */ let book = null;
@@ -120,7 +119,7 @@
         badge.className = `badge ${pr.total ? 'bad' : clean ? 'ok' : 'none'}`;
         badge.textContent = clean ? '✓' : String(pr.total);
         b.append(thumb, lbl, badge);
-        b.addEventListener('click', () => window.open(CODICES_APP + formatPageQuery(page.urn), '_blank', 'noopener'));
+        b.addEventListener('click', () => window.open(appUrl('codices', { page: page.urn }), '_blank', 'noopener'));
         frag.appendChild(b);
       });
       grid.appendChild(frag);

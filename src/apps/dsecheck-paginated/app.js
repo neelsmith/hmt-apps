@@ -123,7 +123,6 @@
   // --- pages ------------------------------------------------------------------------
 
   /** Label of a page; with the codex when the pages are in more than one. */
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
   const nameOf = p => !p.page ? 'No page' : manyCodices && p.codex ? `${shortVersionLabel(p.codex)}, ${p.label}` : p.label;
   let manyCodices = false;
   const addressOf = p => p.page ? p.page : 'none';
@@ -158,7 +157,7 @@
     if (data.page) {
       title.appendChild(document.createTextNode('Scholia on '));
       const a = el('a', '', nameOf(data));
-      a.href = CODICES_APP + formatPageQuery(data.page);
+      appLink(a, 'codices', { page: data.page });
       a.title = `Open ${data.page} in the codices app`;
       title.appendChild(a);
     } else title.textContent = 'Scholia with no page';

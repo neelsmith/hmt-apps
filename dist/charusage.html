@@ -1744,6 +1744,109 @@ function passagesOnScope(passages, release, scope) {
 
 </script>
 <script>
+// @ts-check
+/**
+ * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
+ * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
+ * is shared by the apps (and tabs) that can read it.
+ *
+ * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
+ * switch to its header (`.appmeta`).
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The apps on GitHub Pages. */
+const APP_SITE = 'https://neelsmith.github.io/hmt-apps/';
+
+const AL_KEY = 'hmt-apps.relative-links';
+let alRelative = true;
+
+/**
+ * Address of an app.
+ * @param {string} name  App name without `.html`, e.g. `codices`.
+ * @param {Record<string, string | number | null | undefined>} [params]  Query-string parameters.
+ * @param {boolean} [relative]  Relative to the page (default) or the one on GitHub Pages.
+ */
+function appHref(name, params = {}, relative = true) {
+  return (relative ? '' : APP_SITE) + `${name}.html` + formatQuery(params);
+}
+
+/** Do links now use relative addresses? */
+function relativeLinks() { return alRelative; }
+
+/** Address of an app under the current setting. @param {string} name @param {Record<string, string | number | null | undefined>} [params] */
+function appUrl(name, params = {}) { return appHref(name, params, alRelative); }
+
+/**
+ * Point a link at an app, and keep it right when the switch is changed.
+ * @param {HTMLAnchorElement} a
+ * @param {string} name
+ * @param {Record<string, string | number | null | undefined>} [params]
+ * @returns {HTMLAnchorElement}
+ */
+function appLink(a, name, params = {}) {
+  a.dataset.hmtApp = name;
+  a.dataset.hmtParams = JSON.stringify(params);
+  a.href = appUrl(name, params);
+  return a;
+}
+
+/** Set the address of every app link of the page again. */
+function alRefresh() {
+  for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[data-hmt-app]'))) {
+    a.href = appUrl(/** @type {string} */ (a.dataset.hmtApp), JSON.parse(a.dataset.hmtParams || '{}'));
+  }
+}
+
+/**
+ * Change the setting, redo the links of the page, and (unless `remember` is false) keep it in the browser.
+ * @param {boolean} on
+ * @param {boolean} [remember]
+ */
+function setRelativeLinks(on, remember = true) {
+  alRelative = on;
+  if (typeof document !== 'undefined') alRefresh();
+  if (remember) { try { localStorage.setItem(AL_KEY, on ? '1' : '0'); } catch (e) { /* the browser does not keep it */ } }
+}
+
+/** Read the remembered setting, if the browser has one. */
+function alStored() {
+  try { const v = localStorage.getItem(AL_KEY); return v === '0' ? false : v === '1' ? true : null; } catch (e) { return null; }
+}
+
+/** Put the switch "Relative links" in the header of the app and read the remembered setting. */
+function initLinkSwitch() {
+  const stored = alStored();
+  if (stored !== null) alRelative = stored;
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  const st = document.createElement('style');
+  st.textContent = '.linkswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .linkswitch input { margin: 0; }';
+  document.head.appendChild(st);
+  const label = document.createElement('label');
+  label.className = 'linkswitch';
+  label.title = 'On: links to other apps find them in the same folder (or on the same site). Off: links go to the apps on GitHub Pages.';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = alRelative;
+  box.addEventListener('change', () => setRelativeLinks(box.checked));
+  label.append(box, 'Relative links');
+  const version = meta.querySelector('.version');
+  meta.insertBefore(label, version);
+  window.addEventListener('storage', e => {
+    if (e.key === AL_KEY && e.newValue !== null) { box.checked = e.newValue === '1'; setRelativeLinks(box.checked, false); }
+  });
+  alRefresh();
+}
+
+if (typeof document !== 'undefined') initLinkSwitch();
+
+</script>
+<script>
 // Browser UI for the character usage table: every code point of the diplomatic and normalized texts, with its count,
 // sortable by code point number or by count.  Uses the shared sources inlined ahead of this file (see index.html).
 // Address: `?kind=<both|diplomatic|normalized>&sort=<code|count>&order=<asc|desc>&char=<U+hex>&page=<codex or page URN>`.
@@ -1752,8 +1855,6 @@ function passagesOnScope(passages, release, scope) {
   const n = x => x.toLocaleString('en');
   const KINDS = ['both', 'diplomatic', 'normalized'];
   const PARAMS = ['kind', 'sort', 'order', 'char', 'page'];
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
-  const SCHOLIA_APP = 'https://neelsmith.github.io/hmt-apps/iliad-scholia.html';
   const PAGE = 60;
 
   /** @type {CharCounts | null} */ let counts = null;
@@ -1866,7 +1967,7 @@ function passagesOnScope(passages, release, scope) {
       const iliad = passageKind(p.urn) === 'iliad';
       const a = document.createElement('a');
       // an Iliad passage opens in the reader of the Iliad and scholia (in this exemplar); any other in the codices app
-      a.href = iliad ? SCHOLIA_APP + formatQuery({ text: p.urn }) : CODICES_APP + formatQuery({ text: dseKey(p.urn) || p.urn });
+      if (iliad) appLink(a, 'iliad-scholia', { text: p.urn }); else appLink(a, 'codices', { text: dseKey(p.urn) || p.urn });
       a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `${textName(p)} ${p.ref}`;
       a.dataset.i = String(i);
@@ -1876,7 +1977,7 @@ function passagesOnScope(passages, release, scope) {
       if (iliad) {
         const c = document.createElement('a');
         c.className = 'cx'; c.textContent = 'in codex';
-        c.href = CODICES_APP + formatQuery({ text: dseKey(p.urn) || p.urn });
+        appLink(c, 'codices', { text: dseKey(p.urn) || p.urn });
         c.target = '_blank'; c.rel = 'noopener';
         c.title = 'Open this passage on its manuscript page, in the codices app';
         li.appendChild(c);

@@ -14,13 +14,13 @@
  */
 import { ctsVersionOf } from './hmt-release.js';
 import { textsOfVersion, passageText } from './text-index.js';
+import { appLink } from './app-links.js';
 import { passageLabel, catalogTitles } from './dse.js';
 import { iliadVersions, commentaryPairs, commentarySpansAllVersions } from './iliad-scholia.js';
 import { passageKey, sectionOf, attachScholia } from './propernames.js';
 import { codices, pageNeighbours } from './codices.js';
 
 /** The codices app on GitHub Pages, where the URN of a page links to. */
-const PV_CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
 /** Version URN of a passage key (version URN + reference). @param {string} pk */
 export const versionOf = pk => ctsVersionOf(/** @type {RegExpExecArray} */ (/^(urn:cts:[^:]+:[^:]+:)/.exec(pk))[1]);
@@ -76,7 +76,7 @@ function pvPassageLink(urn, text) {
   const a = /** @type {HTMLAnchorElement} */ (document.createElement('a'));
   a.className = 'plink';
   a.textContent = text;
-  a.href = `${PV_CODICES_APP}?text=${urn}`;
+  appLink(a, 'codices', { text: urn });
   a.target = '_blank';
   a.rel = 'noopener';
   a.title = 'Open this passage in the codices app';
@@ -246,7 +246,7 @@ export function createPageView(data) {
     box.appendChild(pvEl('h2', '', pageLabels.get(surface) ?? surface));
     const sub = pvEl('p', 'sub');
     const link = /** @type {HTMLAnchorElement} */ (pvEl('a', 'pageurn', surface));
-    link.href = `${PV_CODICES_APP}?page=${surface}`;
+    appLink(link, 'codices', { page: surface });
     link.target = '_blank';
     link.rel = 'noopener';
     link.title = 'Open this page in the codices app';

@@ -1,6 +1,6 @@
 # Links between the apps
 
-The links the apps build to one another, as of 2026-11-30 (per-app detail is in the `Links` section of each note in `notes/app-docs/`). Each edge is labelled with the URL parameter the link uses; the target is `codices.html` or `images.html` on GitHub Pages, opened in a new tab.
+The links the apps build to one another, as of 2026-11-30 (per-app detail is in the `Links` section of each note in `notes/app-docs/`). Each edge is labelled with the URL parameter the link uses; the target is `codices.html`, `images.html` or `iliad-scholia.html`, opened in a new tab. Addresses are relative (the apps are found next to each other); the switch **Relative links** in each app's header turns that off, and the links then go to `https://neelsmith.github.io/hmt-apps/`.
 
 Groups are those of `version.txt`. Only three are shown:
 

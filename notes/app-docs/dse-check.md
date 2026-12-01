@@ -36,5 +36,6 @@ None.
 
 ## Links
 
-- **Pages in the by-book table:** each page links to `https://neelsmith.github.io/hmt-apps/codices.html``?page=<page's full CITE2 URN>` (for a range, each end links to its own page).
-- **Group 2 images:** the image of each record links to `https://neelsmith.github.io/hmt-apps/images.html``?image=<image reference as written>`, region included, so the images app opens that image with the region highlighted. (The image references of "Reference to image not in catalog" are not linked: those images are not in the catalog.)
+- **Pages in the by-book table:** each page links to `codices.html?page=<page's full CITE2 URN>` (for a range, each end links to its own page).
+- **Group 2 images:** the image of each record links to `images.html?image=<image reference as written>`, region included, so the images app opens that image with the region highlighted. (The image references of "Reference to image not in catalog" are not linked: those images are not in the catalog.)
+- **Relative links:** the addresses above are relative (`codices.html?…`), so the other app is found in the same folder or on the same site, from a file or a web server. The switch **Relative links** in the header (on by default) turns this off: the links then go to the apps on GitHub Pages (`https://neelsmith.github.io/hmt-apps/…`). The setting is remembered in the browser where it lets the page keep it (on a web server it is shared by the apps; opened from files, some browsers keep it per file) and links already on the screen change when it is switched. `src/app-links.js`.

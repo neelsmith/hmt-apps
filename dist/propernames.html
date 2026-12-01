@@ -1998,8 +1998,8 @@ function parseNameHash(hash) {
 
 
 
+
 /** The codices app on GitHub Pages, where the URN of a page links to. */
-const PV_CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
 /** Version URN of a passage key (version URN + reference). @param {string} pk */
 const versionOf = pk => ctsVersionOf(/** @type {RegExpExecArray} */ (/^(urn:cts:[^:]+:[^:]+:)/.exec(pk))[1]);
@@ -2055,7 +2055,7 @@ function pvPassageLink(urn, text) {
   const a = /** @type {HTMLAnchorElement} */ (document.createElement('a'));
   a.className = 'plink';
   a.textContent = text;
-  a.href = `${PV_CODICES_APP}?text=${urn}`;
+  appLink(a, 'codices', { text: urn });
   a.target = '_blank';
   a.rel = 'noopener';
   a.title = 'Open this passage in the codices app';
@@ -2225,7 +2225,7 @@ function createPageView(data) {
     box.appendChild(pvEl('h2', '', pageLabels.get(surface) ?? surface));
     const sub = pvEl('p', 'sub');
     const link = /** @type {HTMLAnchorElement} */ (pvEl('a', 'pageurn', surface));
-    link.href = `${PV_CODICES_APP}?page=${surface}`;
+    appLink(link, 'codices', { page: surface });
     link.target = '_blank';
     link.rel = 'noopener';
     link.title = 'Open this page in the codices app';
@@ -2456,6 +2456,180 @@ function codeify(root) {
   });
   return root;
 }
+
+</script>
+<script>
+// @ts-check
+/**
+ * What the address of a page can say, shared by the apps that open at a text, a page or an image:
+ * optional query parameters (`?name=value`, never a `#` fragment), each a URN.
+ *
+ *   text   a CTS URN: a passage or range of a text (`urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`),
+ *          in the text apps also a version or one of its texts (`…msA.normalized:`).
+ *   page   a CITE2 URN of a page of a codex (`urn:cite2:hmt:msA.v1:12r`).
+ *   image  a CITE2 URN of an image (`urn:cite2:hmt:vaimg.2017a:VA012RN_0013`); the images app also
+ *          takes the URN of an image collection.
+ *
+ * The functions that read and format are pure.  `setQuery` changes the address of the page without
+ * reloading it, so a copy of the address is a bookmark; where the browser does not allow that (for
+ * some pages opened from a file) it does nothing and returns false.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The names of the parameters that hold a URN. */
+const PARAM_NAMES = /** @type {const} */ (['text', 'page', 'image']);
+
+/**
+ * The values of the named parameters in a query string; null for one that is missing or empty.
+ * @template {string} K
+ * @param {string} search  e.g. `location.search`
+ * @param {readonly K[]} [names]
+ * @returns {Record<K, string | null>}
+ */
+function readParams(search, names = /** @type {readonly K[]} */ (/** @type {unknown} */ (PARAM_NAMES))) {
+  const q = new URLSearchParams((search ?? '').replace(/^\?/, ''));
+  /** @type {Record<string, string | null>} */
+  const out = {};
+  for (const name of names) out[name] = q.get(name)?.trim() || null;
+  return /** @type {Record<K, string | null>} */ (out);
+}
+
+/**
+ * Query string for the given parameters, in the order given, without the empty ones: `?page=urn:cite2:hmt:msA.v1:12r`,
+ * or the empty string when none is left.  URN punctuation (`:` `@` `,`) is left readable.
+ * @param {Record<string, string | number | null | undefined>} params
+ */
+function formatQuery(params) {
+  const parts = [];
+  for (const [name, value] of Object.entries(params)) {
+    if (value === null || value === undefined || value === '') continue;
+    const v = encodeURIComponent(String(value)).replace(/%3A/gi, ':').replace(/%40/g, '@').replace(/%2C/g, ',');
+    parts.push(`${name}=${v}`);
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/**
+ * Put these parameters in the address of the page (and nothing else: no `#`), as a new entry of the
+ * history or, with `replace`, in place of the current one.
+ * @param {Record<string, string | number | null | undefined>} params
+ * @param {boolean} [replace]
+ * @returns {boolean}  False if the browser would not change the address.
+ */
+function setQuery(params, replace = false) {
+  const url = location.pathname + formatQuery(params);
+  if (url === location.pathname + location.search && !location.hash) return true;
+  try {
+    if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
+ * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
+ * is shared by the apps (and tabs) that can read it.
+ *
+ * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
+ * switch to its header (`.appmeta`).
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The apps on GitHub Pages. */
+const APP_SITE = 'https://neelsmith.github.io/hmt-apps/';
+
+const AL_KEY = 'hmt-apps.relative-links';
+let alRelative = true;
+
+/**
+ * Address of an app.
+ * @param {string} name  App name without `.html`, e.g. `codices`.
+ * @param {Record<string, string | number | null | undefined>} [params]  Query-string parameters.
+ * @param {boolean} [relative]  Relative to the page (default) or the one on GitHub Pages.
+ */
+function appHref(name, params = {}, relative = true) {
+  return (relative ? '' : APP_SITE) + `${name}.html` + formatQuery(params);
+}
+
+/** Do links now use relative addresses? */
+function relativeLinks() { return alRelative; }
+
+/** Address of an app under the current setting. @param {string} name @param {Record<string, string | number | null | undefined>} [params] */
+function appUrl(name, params = {}) { return appHref(name, params, alRelative); }
+
+/**
+ * Point a link at an app, and keep it right when the switch is changed.
+ * @param {HTMLAnchorElement} a
+ * @param {string} name
+ * @param {Record<string, string | number | null | undefined>} [params]
+ * @returns {HTMLAnchorElement}
+ */
+function appLink(a, name, params = {}) {
+  a.dataset.hmtApp = name;
+  a.dataset.hmtParams = JSON.stringify(params);
+  a.href = appUrl(name, params);
+  return a;
+}
+
+/** Set the address of every app link of the page again. */
+function alRefresh() {
+  for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[data-hmt-app]'))) {
+    a.href = appUrl(/** @type {string} */ (a.dataset.hmtApp), JSON.parse(a.dataset.hmtParams || '{}'));
+  }
+}
+
+/**
+ * Change the setting, redo the links of the page, and (unless `remember` is false) keep it in the browser.
+ * @param {boolean} on
+ * @param {boolean} [remember]
+ */
+function setRelativeLinks(on, remember = true) {
+  alRelative = on;
+  if (typeof document !== 'undefined') alRefresh();
+  if (remember) { try { localStorage.setItem(AL_KEY, on ? '1' : '0'); } catch (e) { /* the browser does not keep it */ } }
+}
+
+/** Read the remembered setting, if the browser has one. */
+function alStored() {
+  try { const v = localStorage.getItem(AL_KEY); return v === '0' ? false : v === '1' ? true : null; } catch (e) { return null; }
+}
+
+/** Put the switch "Relative links" in the header of the app and read the remembered setting. */
+function initLinkSwitch() {
+  const stored = alStored();
+  if (stored !== null) alRelative = stored;
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  const st = document.createElement('style');
+  st.textContent = '.linkswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .linkswitch input { margin: 0; }';
+  document.head.appendChild(st);
+  const label = document.createElement('label');
+  label.className = 'linkswitch';
+  label.title = 'On: links to other apps find them in the same folder (or on the same site). Off: links go to the apps on GitHub Pages.';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = alRelative;
+  box.addEventListener('change', () => setRelativeLinks(box.checked));
+  label.append(box, 'Relative links');
+  const version = meta.querySelector('.version');
+  meta.insertBefore(label, version);
+  window.addEventListener('storage', e => {
+    if (e.key === AL_KEY && e.newValue !== null) { box.checked = e.newValue === '1'; setRelativeLinks(box.checked, false); }
+  });
+  alRefresh();
+}
+
+if (typeof document !== 'undefined') initLinkSwitch();
 
 </script>
 <script>

@@ -100,7 +100,6 @@
   // --- books ------------------------------------------------------------------------
 
   /** @type {Map<number, BookErrorPage[]>} */ let errorPages = new Map();
-  const CODICES_APP = 'https://neelsmith.github.io/hmt-apps/codices.html';
 
   const bookName = b => b === 0 ? 'no book' : `book ${b}`;
   const slot = b => result.books.find(x => x.book === b);
@@ -183,7 +182,7 @@
       const chips = el('div', 'chips');
       for (const x of ep) {
         const a = el('a', 'chip', multi && x.codex ? `${x.codex} ${x.label}` : x.label);
-        a.href = CODICES_APP + formatPageQuery(x.page);
+        appLink(a, 'codices', { page: x.page });
         const why = [];
         if (x.scholia) why.push(`${plural(x.scholia, 'scholion', 'scholia')} without a DSE record`);
         if (x.records) why.push(`${plural(x.records, 'DSE record', 'DSE records')} for a line not in the text`);

@@ -22,7 +22,6 @@
   const TIP_MAX_CHARS = 700;
   const TIP_MAX_ITEMS = 4;
   const NS = 'http://www.w3.org/2000/svg';
-  const IMAGES_APP = 'https://neelsmith.github.io/hmt-apps/images.html';
 
   /** @type {Codex[]} */ let books = [];
   /** @type {Codex | null} */ let book = null;
@@ -281,7 +280,7 @@
     const more = $('more-images');
     const imgs = illustrations.get(page.urn) ?? [];
     more.hidden = imgs.length === 0;
-    if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); more.href = imagesListUrl(imgs, IMAGES_APP); }
+    if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { urns: imgs.join(',') }); }
     document.title = `${page.label || page.id} – Codices`;
     const view = pageView(page, regionsOn(page), catalogImages);
     if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') }); }

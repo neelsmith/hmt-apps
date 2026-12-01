@@ -7,6 +7,7 @@ Current version:  **0.16.0**
 **0.16.0**, *?*:
 
 - new app `charusage.html`
+- switch allowing relative or absolute links on apps
 - link from `dsecheck-paginated` to `codices`
 
 

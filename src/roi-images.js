@@ -10,10 +10,9 @@
 import { indexDse, dseKey } from './dse.js';
 import { imageService, parseInfo } from './images.js';
 import { iiifImageUrl, matchProtocol } from './iiif.js';
-import { formatQuery } from './location.js';
+import { appLink, appUrl } from './app-links.js';
 
 /** The images app on GitHub Pages, which a picture links to. */
-export const RI_IMAGES_APP = 'https://neelsmith.github.io/hmt-apps/images.html';
 
 /** Widest picture asked of the image service, in pixels. */
 export const RI_MAX_WIDTH = 1200;
@@ -39,13 +38,18 @@ export function roisByPassage(release) {
 }
 
 /**
- * Link to the image with its region in the images app: `images.html?image=<image URN>@x,y,w,h`, which opens the image
- * with the region highlighted.
+ * Parameters of a link to the image with its region in the images app: `image=<image URN>@x,y,w,h`, which opens the
+ * image with the region highlighted.
  * @param {string} image
  * @param {import('./dse.js').Roi} roi
  */
+export function imageRoiParams(image, roi) {
+  return { image: `${image}@${roi.x},${roi.y},${roi.w},${roi.h}` };
+}
+
+/** Address of that link under the current setting of relative links (see app-links.js). @param {string} image @param {import('./dse.js').Roi} roi */
 export function imageRoiLink(image, roi) {
-  return RI_IMAGES_APP + formatQuery({ image: `${image}@${roi.x},${roi.y},${roi.w},${roi.h}` });
+  return appUrl('images', imageRoiParams(image, roi));
 }
 
 /**
@@ -99,7 +103,7 @@ export function createRoiImages(release, pageProtocol) {
       const fig = document.createElement('figure');
       fig.className = 'roi-pic';
       const link = document.createElement('a');
-      link.href = imageRoiLink(image, roi);
+      appLink(link, 'images', imageRoiParams(image, roi));
       link.target = '_blank';
       link.rel = 'noopener';
       link.title = `Open ${image} with this region in the images app`;
