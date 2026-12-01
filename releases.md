@@ -292,7 +292,9 @@ Current version:  **0.17.0**
 **0.1.0**, *Nov. 23, 2026*: search text of *Iliad* and *scholia* for text identified by lemma, optionally explore individual passages. Lemmatizations dervied using Patrick Burns' [LatinCy language models](https://latincy.github.io/latincy-book/).
 
 
-### `propernames.html`
+### `propernamesearch.html`
+
+**0.4.0**, *Dec. 1, 2026*:  app renamed `propernamesearch.html`
 
 **0.3.1**, *Dec. 1, 2026*: 
 
