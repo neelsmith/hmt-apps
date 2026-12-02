@@ -7,9 +7,7 @@
 
 ## On the web
 
-- all apps are installed on the repository github pages site: 
-
-[see documentation](https://neelsmith.github.io/hmt-apps/)  or go straight to [links to running apps](https://neelsmith.github.io/hmt-apps/apps/)
+- all apps are installed on the repository github pages site: [see documentation](https://neelsmith.github.io/hmt-apps/)  or go straight to [links to running apps](https://neelsmith.github.io/hmt-apps/apps/)
 
 
 ## Run locally
