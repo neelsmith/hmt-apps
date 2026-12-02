@@ -1,0 +1,216 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
+import {
+  parseCitation, splitCtsUrn, teiText, divLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
+  assembleRelease, namesInListing, webSource, folderSource, memorySource,
+} from '../src/mom.js';
+import { parseRelease } from '../src/hmt-release.js';
+import { codices } from '../src/codices.js';
+
+test('parseXml: elements, attributes, text, entities, comments, CDATA, prolog', () => {
+  const root = parseXml(`<?xml version="1.0"?>
+<?xml-model href="x"?>
+<!DOCTYPE TEI [ <!ENTITY a "b"> ]>
+<TEI xmlns="http://www.tei-c.org/ns/1.0"><!-- note -->
+  <p n='1' m="a&amp;b
+c">x &lt; y &#x3b1;&#945; <![CDATA[<raw>]]><br/></p></TEI>`);
+  assert.equal(root.name, 'TEI');
+  const p = childrenNamed(root, 'p')[0];
+  assert.deepEqual(p.attrs, { n: '1', m: 'a&b\nc' });
+  assert.deepEqual(p.children.filter(c => typeof c === 'string').join(''), 'x < y αα <raw>');
+  assert.equal(localName({ name: 'tei:p', attrs: {}, children: [] }), 'p');
+  assert.equal(decodeEntities('&amp;lt; &unknown; &#x110000;'), '&lt; &unknown; &#x110000;');
+});
+
+test('parseXml reports malformed documents with a line number', () => {
+  assert.throws(() => parseXml('<a>\n<b></a>'), /line 2.*does not match/);
+  assert.throws(() => parseXml('<a>'), /never closed/);
+  assert.throws(() => parseXml('<a/><b/>'), /more than one root/);
+  assert.throws(() => parseXml('text'), /outside the root|no root/);
+  assert.throws(() => parseXml('<a b=c/>'), /bad attribute/);
+});
+
+const el = xml => parseXml(`<x>${xml}</x>`);
+
+test('teiText: waw in backticks, choice by edition in either order, white space collapsed', () => {
+  assert.equal(teiText(el('δια τοῦ <rs type="waw">κ</rs>: ξεινοδόκος'), 'diplomatic'), 'δια τοῦ `κ`: ξεινοδόκος');
+  assert.equal(teiText(el('<rs type="ethnic" n="u">Ἀχαιοὶ</rs>.'), 'normalized'), 'Ἀχαιοὶ.');
+  const c = '<choice><abbr>ἐφέροντ</abbr><expan>ἐφέροντο</expan></choice> a <choice><corr>x</corr><sic>y</sic></choice> <choice><reg>R</reg><orig>O</orig></choice>';
+  assert.equal(teiText(el(c), 'diplomatic'), 'ἐφέροντ a y O');
+  assert.equal(teiText(el(c), 'normalized'), 'ἐφέροντο a x R');
+  assert.equal(teiText(el('<choice>\n <expan>E</expan>\n <abbr>A</abbr>\n</choice>'), 'diplomatic'), 'A');   // order does not matter
+  assert.equal(teiText(el('  a\n   <q> b </q>\n c  '), 'diplomatic'), 'a b c');
+  assert.equal(teiText(el('<p>a</p><p>b</p>'), 'diplomatic'), 'a b');
+  assert.equal(teiText(el('<rs type="waw"> <choice><abbr>A</abbr><expan>E</expan></choice> </rs>'), 'normalized'), '`E`');
+});
+
+const ILIAD = `<TEI><teiHeader><fileDesc>header text</fileDesc></teiHeader><text><body>
+<div n="23">
+ <l n="1">ὡς οἱ μὲν στενάχοντο κατα πτόλιν: αὐτὰρ <rs
+            type="ethnic" n="urn:cite2:hmt:place.v1:place96">Ἀχαιοὶ</rs>.</l>
+ <l n="2">ἐπειδὴ <choice><orig>νῆάς</orig><reg>νῆας</reg></choice> τε</l>
+ <l n="3"></l>
+</div><div n="24"><l n="1">other book</l></div></body></text></TEI>`;
+const SCHOLIA = `<TEI><text><group n="23">
+<text n="msA"><body>
+<div n="102" type="scholion">
+  <div n="lemma"><p>νῆάς τε</p></div>
+  <div n="ref"><p>urn:cts:greekLit:tlg0012.tlg001.msA:23.2</p></div>
+  <div n="comment"><p>τὸν τόπον ἐνταῦθα <rs type="waw">κ</rs> <choice><abbr>τῶν</abbr><expan>τῶν νηῶν</expan></choice> λέγει</p></div>
+</div></body></text>
+<text n="msAint"><body><div n="7" type="scholion"><div n="lemma"><p>int</p></div><div n="comment"><p>int comment</p></div></div></body></text>
+</group><group n="24"><text n="msA"><body><div n="1" type="scholion"><div n="lemma"><p>b24</p></div></div></body></text></group></text></TEI>`;
+
+test('divLinePassages: lines cited book.line, one book if given', () => {
+  const root = parseXml(ILIAD);
+  assert.deepEqual(divLinePassages(root, '23').map(p => p.ref), ['23.1', '23.2', '23.3']);
+  assert.deepEqual(divLinePassages(root, '').map(p => p.ref), ['23.1', '23.2', '23.3', '24.1']);
+  assert.deepEqual(divLinePassages(root, '22'), []);
+});
+
+test('scholiaPassages: lemma and comment of the text with the work id, never the ref', () => {
+  const root = parseXml(SCHOLIA);
+  assert.deepEqual(scholiaPassages(root, 'msA', '23').map(p => p.ref), ['23.102.lemma', '23.102.comment']);
+  assert.deepEqual(scholiaPassages(root, 'msAint', '23').map(p => p.ref), ['23.7.lemma', '23.7.comment']);
+  assert.deepEqual(scholiaPassages(root, 'msA', '').map(p => p.ref), ['23.102.lemma', '23.102.comment', '24.1.lemma']);
+  assert.deepEqual(scholiaPassages(root, 'msAext', '23'), []);
+});
+
+test('splitCtsUrn', () => {
+  assert.deepEqual(splitCtsUrn('urn:cts:greekLit:tlg5026.msAint.hmt:23'), { version: 'urn:cts:greekLit:tlg5026.msAint.hmt:', work: 'msAint', passage: '23' });
+  assert.deepEqual(splitCtsUrn('urn:cts:greekLit:tlg0012.tlg001.msA:'), { version: 'urn:cts:greekLit:tlg0012.tlg001.msA:', work: 'tlg001', passage: '' });
+});
+
+test('parseCitation reads urn|file|citation and warns about bad lines', () => {
+  const { rows, warnings } = parseCitation(`urn|file|citation
+
+
+// c
+urn:cts:greekLit:tlg0012.tlg001.msA:23|editions/i.xml|TEIDivLine
+bad line
+not-a-urn|f|x
+`);
+  assert.deepEqual(rows, [{ urn: 'urn:cts:greekLit:tlg0012.tlg001.msA:23', file: 'editions/i.xml', scheme: 'TEIDivLine' }]);
+  assert.equal(warnings.length, 2);
+});
+
+test('makeEditions: URNs of the exemplars, only the cited book, the ctsdata block', () => {
+  const row = { urn: 'urn:cts:greekLit:tlg0012.tlg001.msA:23', file: 'i.xml', scheme: 'TEIDivLine' };
+  const { editions, warnings } = makeEditions(row, parseXml(ILIAD));
+  assert.deepEqual(editions.map(e => e.urn), ['urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:', 'urn:cts:greekLit:tlg0012.tlg001.msA.normalized:']);
+  assert.equal(ctsDataBlock(editions[0]), `#!ctsdata
+urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:23.1|ὡς οἱ μὲν στενάχοντο κατα πτόλιν: αὐτὰρ Ἀχαιοὶ.
+urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:23.2|ἐπειδὴ νῆάς τε
+`);
+  assert.match(ctsDataBlock(editions[1]), /normalized:23\.2\|ἐπειδὴ νῆας τε/);
+  assert.deepEqual(warnings, ['urn:cts:greekLit:tlg0012.tlg001.msA:23: 1 passage with no text left out']);
+  const s = makeEditions({ urn: 'urn:cts:greekLit:tlg5026.msA.hmt:23', file: 's.xml', scheme: 'TEIThreeDivsGrouped' }, parseXml(SCHOLIA));
+  assert.match(ctsDataBlock(s.editions[0]), /tlg5026\.msA\.hmt\.diplomatic:23\.102\.comment\|τὸν τόπον ἐνταῦθα `κ` τῶν λέγει/);
+  assert.match(ctsDataBlock(s.editions[1]), /tlg5026\.msA\.hmt\.normalized:23\.102\.comment\|τὸν τόπον ἐνταῦθα `κ` τῶν νηῶν λέγει/);
+});
+
+test('makeEditions warns about duplicate references and a bar in the text', () => {
+  const x = parseXml('<TEI><text><body><div n="1"><l n="1">a|b</l><l n="1">dup</l></div></body></text></TEI>');
+  const { editions, warnings } = makeEditions({ urn: 'urn:cts:a:b.c.d:1', file: 'f.xml', scheme: 'TEIDivLine' }, x);
+  assert.equal(editions[0].passages.length, 1);
+  assert.equal(editions[0].passages[0].text, 'a b');
+  assert.equal(warnings.length, 2);
+});
+
+const FILES = {
+  'header/1.second.cex': '#!cexversion\n3.0.1\n',
+  'header/0.first.cex': '#!citelibrary\nname|Test\nurn|urn:cite2:x:y:all\nlicense|CC',
+  'header/.DS_Store': 'x',
+  'dse/a.cex': '#!citerelationset\nurn|urn:cite2:hmt:dse.v1:a\nlabel|DSE\npsg|img|surface\n',
+  'codices-catalog/c.cex': '// catalog\n#!datamodels\nCollection|Model|Label|Description\nurn:cite2:hmt:msA.v1:|urn:cite2:hmt:datamodels.v1:codexmodel|M|d\n#!citecollections\nURN|Description|Labelling property|Ordering property|License\nurn:cite2:hmt:msA.v1:|Venetus A|urn:cite2:hmt:msA.v1.label:|urn:cite2:hmt:msA.v1.sequence:|CC\n',
+  'codices-data/d.cex': '#!citedata\nsequence|urn|rv|label|image\n1|urn:cite2:hmt:msA.v1:1r|recto|folio 1, recto|urn:cite2:hmt:vaimg.2017a:A\n2|urn:cite2:hmt:msA.v1:1v|verso|folio 1, verso|urn:cite2:hmt:vaimg.2017a:B\n',
+  'images/i.cex': '#!citecollections\nURN|Description|Labelling property|Ordering property|License\nurn:cite2:hmt:vaimg.2017a:|Images||\n',
+  'textconfigs/catalog.cex': '#!ctscatalog\nurn|citationScheme|groupName|workTitle|versionLabel|exemplarLabel|online|language\nurn:cts:greekLit:tlg0012.tlg001.msA:|book,line|Homeric poetry|Iliad|Venetus A||true|grc\nurn:cts:greekLit:tlg5026.msA.hmt:|book,scholion,part|Iliadic scholia|Main|HMT||true|grc\n',
+  'textconfigs/citation.cex': 'urn|file|citation\nurn:cts:greekLit:tlg0012.tlg001.msA:23|editions/i.xml|TEIDivLine\nurn:cts:greekLit:tlg5026.msA.hmt:23|editions/s.xml|TEIThreeDivsGrouped\nurn:cts:greekLit:tlg5026.msAim.hmt:23|editions/s.xml|TEIThreeDivsGrouped\nurn:cts:greekLit:tlg9999.x.y:1|editions/missing.xml|TEIDivLine\nurn:cts:greekLit:tlg0012.tlg001.msA:23|editions/i.xml|Other\n',
+  'editions/i.xml': ILIAD,
+  'editions/s.xml': SCHOLIA,
+};
+
+test('assembleRelease: cat in order, then ctsdata blocks; the result parses like a release', async () => {
+  const { cex, report } = await assembleRelease(memorySource(FILES));
+  assert.deepEqual(report.files.map(f => f.path), [
+    'header/0.first.cex', 'header/1.second.cex', 'dse/a.cex', 'codices-catalog/c.cex', 'codices-data/d.cex', 'images/i.cex', 'textconfigs/catalog.cex']);
+  assert.deepEqual(report.editions.map(e => [e.urn.replace('urn:cts:greekLit:', ''), e.passages]), [
+    ['tlg0012.tlg001.msA.diplomatic:', 2], ['tlg0012.tlg001.msA.normalized:', 2],
+    ['tlg5026.msA.hmt.diplomatic:', 2], ['tlg5026.msA.hmt.normalized:', 2],
+    ['tlg5026.msAim.hmt.diplomatic:', 0], ['tlg5026.msAim.hmt.normalized:', 0],
+  ]);
+  assert.ok(report.warnings.some(w => /msAim.*no passages/.test(w)));
+  assert.ok(report.warnings.some(w => /missing\.xml/.test(w)));
+  assert.ok(report.warnings.some(w => /unknown citation scheme "Other"/.test(w)));
+  assert.ok(report.warnings.some(w => /tlg9999.*not in textconfigs\/catalog/.test(w)));
+  const rel = parseRelease(cex);
+  assert.equal(rel.library.name, 'Test');
+  assert.equal(rel.cexVersion, '3.0.1');
+  const texts = rel.ctsData();
+  assert.equal(texts.filter(t => t.urn.includes('.diplomatic:')).length, 4);
+  assert.equal(texts.length, 8);
+  const cs = codices(rel);
+  assert.equal(cs.length, 1);
+  assert.deepEqual(cs[0].pages.map(p => p.id), ['1r', '1v']);
+  assert.equal(cs[0].label, 'Venetus A');
+});
+
+test('assembleRelease fails clearly without the text configuration', async () => {
+  const f = { ...FILES }; delete f['textconfigs/citation.cex'];
+  await assert.rejects(assembleRelease(memorySource(f)), /Could not read textconfigs\/citation\.cex/);
+  const g = { ...FILES }; delete g['textconfigs/catalog.cex'];
+  await assert.rejects(assembleRelease(memorySource(g)), /Could not read textconfigs\/catalog\.cex/);
+});
+
+test('cexNames: only .cex files, in order with numbers as numbers', () => {
+  assert.deepEqual(cexNames(['10.b.cex', '2.a.cex', '.DS_Store', 'x.txt', '1.z.CEX']), ['1.z.CEX', '2.a.cex', '10.b.cex']);
+});
+
+test('namesInListing finds the file links of a directory listing page', () => {
+  const html = '<a href="../">Parent</a><a href="0.library%2Bdata.cex">a</a><a href="b.cex?x=1">b</a><a href="sub/">d</a><a href="/abs.cex">x</a><a href="https://e.org/f.cex">y</a><a href="b.cex">dup</a>';
+  assert.deepEqual(namesInListing(html), ['0.library+data.cex', 'b.cex']);
+});
+
+test('webSource lists from listing pages and reads files', async () => {
+  const seen = [];
+  const fetcher = async url => {
+    seen.push(url);
+    if (url.endsWith('/header/')) return { ok: true, status: 200, text: async () => '<a href="a.cex">a</a>' };
+    if (url.endsWith('/header/a.cex')) return { ok: true, status: 200, text: async () => 'DATA' };
+    return { ok: false, status: 404, text: async () => '' };
+  };
+  const s = webSource('http://h/repo/', fetcher);
+  assert.deepEqual(await s.list('header'), ['a.cex']);
+  assert.deepEqual(await s.list('nodir'), []);
+  assert.equal(await s.read('header/a.cex'), 'DATA');
+  await assert.rejects(s.read('x/y.cex'), /HTTP 404/);
+  assert.equal(seen[0], 'http://h/repo/header/');
+});
+
+test('folderSource drops the folder name and lists a directory', async () => {
+  const f = (p, t) => ({ webkitRelativePath: p, name: p.split('/').pop(), text: async () => t });
+  const s = folderSource([f('va23-rev/header/a.cex', 'A'), f('va23-rev/header/b.cex', 'B'), f('va23-rev/dse/c.cex', 'C'), f('va23-rev/textconfigs/catalog.cex', 'K')]);
+  assert.deepEqual((await s.list('header')).sort(), ['a.cex', 'b.cex']);
+  assert.deepEqual(await s.list('editions'), []);
+  assert.equal(await s.read('textconfigs/catalog.cex'), 'K');
+  await assert.rejects(s.read('nope.cex'), /not in the folder/);
+});
+
+// With the real repository: VA23_REV=/path/to/va23-rev npm test
+const REPO = process.env.VA23_REV;
+test('the real repository assembles into a release with a codex and its pages', { skip: !REPO || !existsSync(REPO) }, async () => {
+  const source = {
+    async list(dir) { try { return readdirSync(join(REPO, dir)); } catch { return []; } },
+    async read(path) { return readFileSync(join(REPO, path), 'utf8'); },
+  };
+  const { cex, report } = await assembleRelease(source);
+  const rel = parseRelease(cex);
+  const cs = codices(rel);
+  assert.equal(cs.length >= 1, true);
+  assert.equal(rel.ctsData().length > 1000, true);
+  assert.equal(report.editions.length, 12);
+});

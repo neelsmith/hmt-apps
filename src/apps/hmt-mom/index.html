@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>HMT mom</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4; --ok: #2f6b3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824; --ok: #8fd19a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 1.25rem 0 .4rem; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+  #source { margin: 0 0 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; }
+  #problem { color: var(--err); margin: 0 0 .5rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; margin: .5rem 0 1rem; }
+  .controls label { display: flex; gap: .5rem; align-items: baseline; }
+  select { font: inherit; max-width: 100%; }
+  dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem 1rem; margin: .5rem 0; padding: .75rem 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code { font: .875rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { padding: .2rem .7rem; border-bottom: 1px solid var(--line); text-align: left; }
+  th { background: var(--head); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  details { margin: .5rem 0; }
+  summary { cursor: pointer; }
+  ul.warn { margin: .4rem 0; padding-left: 1.2rem; color: var(--err); font-size: .9rem; }
+  .ok { color: var(--ok); }
+  #link-list { margin: .25rem 0; padding-left: 1.2rem; }
+  #link-list li { margin: .2rem 0; }
+  #link-list .what { color: var(--muted); font-size: .875rem; margin-left: .4rem; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HMT mom</h1>
+  <span id="status" role="status">Looking for the repository above this page…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
+</header>
+
+<main>
+  <section id="source" hidden>
+    <p id="problem"></p>
+    <p>Choose the repository folder (the one with <code>header</code>, <code>dse</code>, <code>textconfigs</code> and the other directories): <input type="file" id="pick" webkitdirectory multiple></p>
+  </section>
+
+  <section id="built" hidden>
+    <h2>Release built from the repository</h2>
+    <p id="built-sum"></p>
+    <details id="files-box"><summary id="files-sum"></summary><table id="files"><thead><tr><th>File</th><th class="num">Lines</th></tr></thead><tbody></tbody></table></details>
+    <details id="eds-box"><summary id="eds-sum"></summary><table id="eds"><thead><tr><th>Edition</th><th>From</th><th class="num">Passages</th></tr></thead><tbody></tbody></table></details>
+    <details id="warn-box"><summary id="warn-sum"></summary><ul class="warn" id="warn"></ul></details>
+    <p><button type="button" id="save">Download the CEX release</button> <button type="button" id="again">Build again</button></p>
+  </section>
+
+  <section id="choose" hidden>
+    <h2>Manuscript pages</h2>
+    <div class="controls">
+      <label id="codex-box">Codex <select id="codex"></select></label>
+      <label id="page-box">Page <select id="page"></select></label>
+    </div>
+    <dl id="selection" hidden>
+      <dt>Codex</dt><dd id="s-codex"></dd>
+      <dt>Page</dt><dd id="s-page"></dd>
+      <dt>Page URN</dt><dd><code id="s-urn"></code></dd>
+      <dt>Sequence</dt><dd id="s-seq"></dd>
+      <dt>Image</dt><dd><code id="s-img"></code></dd>
+    </dl>
+    <div id="links" hidden>
+      <h2>Open this page, with this release, in</h2>
+      <ul id="link-list"></ul>
+    </div>
+  </section>
+
+  <footer>
+    This app does not load a release of the HMT archive. It builds one from the repository above it: the CEX files of
+    <code>header</code>, <code>dse</code>, <code>codices-catalog</code>, <code>codices-data</code> and <code>images</code>, and
+    <code>textconfigs/catalog.cex</code>, followed by a diplomatic and a normalized edition of each text made from the TEI XML files named in
+    <code>textconfigs/citation.cex</code>. When the page is opened from a file, or the web server does not list directories, choose the repository folder instead.
+  </footer>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/xml-lite.js -->
+<!-- @inline src/mom.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/hmt-mom/app.js -->
+</body>
+</html>
