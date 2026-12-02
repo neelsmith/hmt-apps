@@ -2,8 +2,11 @@
 
 ## Repository version tag
 
-Current version:  **0.18.0**
+Current version:  **0.19.0**
 
+**0.19.0**, *Dec. 2, 2026*:
+
+- adds `hmt-mom-archive.html` app
 
 **0.18.0**, *Dec. 2, 2026*:
 
