@@ -143,3 +143,28 @@ test('on the real release', { skip: !existsSync(REAL) }, () => {
   assert.ok(c.offPage.every(f => f.scholionPages.every(p => !f.iliadPages.includes(p))));
   assert.deepEqual(c.manuscripts, ['Venetus A', 'Escorial, Upsilon 1.1']);
 });
+
+test('coverage: with a set of pages, only the scholia on those pages (their own or their Iliad passage’s) are checked', () => {
+  const rel = parseRelease(CEX);
+  const idx = buildTextIndex(rel);
+  const p = n => `urn:cite2:hmt:msA.v1:${n}`;
+  const all = checkCommentary(rel, idx);
+  assert.equal(all.scoped, false);
+  const one = checkCommentary(rel, idx, new Set([p('1r')]));
+  assert.equal(one.scoped, true);
+  assert.deepEqual(one.unindexed, []);                                    // the unindexed scholia have no DSE page
+  assert.deepEqual(one.missing.map(f => f.ref), ['9.9']);                  // no page of its own; its Iliad passage 1.1 is on 1r
+  const a = one.groups.find(g => g.urn === 'urn:cts:greekLit:tlg5026.msA.hmt:');
+  assert.equal(a.editions, 3);                                            // 1.1, 2.1 on 1r; 1.2 through its Iliad lines 1.2-1.3
+  assert.equal(one.groups.find(g => g.urn === 'urn:cts:greekLit:tlg5026.msAint.hmt:').editions, 0);
+  assert.deepEqual(one.offPage.map(f => f.ref), ['1.2']);                  // on 3r, its lines on 1r and 2r
+  // a page that only the Iliad lines of one scholion are on
+  const two = checkCommentary(rel, idx, new Set([p('2r')]));
+  assert.deepEqual(two.groups.map(g => [g.urn.split(':')[3], g.editions, g.indexed]).filter(x => x[1] || x[2]), [['tlg5026.msA.hmt', 1, 1]]);
+  assert.deepEqual(two.missing, []);
+  assert.equal(two.relations, 1);
+  // a page with nothing on it
+  const none = checkCommentary(rel, idx, new Set([p('99z')]));
+  assert.equal(none.groups.every(g => !g.editions && !g.indexed), true);
+  assert.equal(none.offPage.length + none.unindexed.length + none.missing.length + none.unresolved.length, 0);
+});

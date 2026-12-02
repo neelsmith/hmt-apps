@@ -18,6 +18,7 @@ The release is the following concatenated, each file followed by an empty line:
 
 1. the CEX files of `header/` (library metadata and data models; in file-name order, numbers as numbers: `0.…` before `1.…`), `dse/`, `codices-catalog/`, `codices-data/` and `images/`, then `textconfigs/catalog.cex` (the text catalog);
 2. a `#!ctsdata` block for each diplomatic and each normalized edition made from XML.
+3. the index of scholia to *Iliad* passages, made from the `ref` of each scholion (see below).
 
 Only `.cex` files are used; files whose names begin with a dot are ignored. `#!citerelationset` blocks with the same `urn` and the same header line (the DSE of the *Iliad* and of the scholia, kept in two files, both `urn:cite2:hmt:hmtdse.v1:all`) are merged into the first, whose `label` is kept, because readers of a release take one block for a relation set; the summary says so. Blocks with the same `urn` but a different header are left apart, with a warning.
 
@@ -34,6 +35,15 @@ The exemplar URNs add `.diplomatic` or `.normalized` to the version (`urn:cts:gr
 - in a `choice`, `abbr`, `sic` and `orig` belong to the diplomatic edition only, `expan`, `corr` and `reg` to the normalized, in whichever order they come.
 
 Runs of white space become one space and the ends are trimmed; the content of a `p` is set off by spaces. A passage with no text is left out, a repeated reference is made once (the first), and a `|` in a text becomes a space; each is a warning. A file that is not well-formed XML is a warning naming the line, and its texts are skipped.
+
+### Indexing scholia to *Iliad* passages
+
+For each text of `TEIThreeDivsGrouped` (scholia) a record is made for every scholion, in the relation set `urn:cite2:hmt:commentary.v1:all` (header `scholion|iliad`, the commentary model of the HMT release):
+
+- the **scholion** is named by the version URN and its book and `n`, the whole scholion and not its lemma or comment: `urn:cts:greekLit:tlg5026.msAint.hmt:23.102`;
+- the **Iliad passage** is the CTS URN in the scholion's `ref` div, as it is written (`urn:cts:greekLit:tlg0012.tlg001.msA:23.2`, a range, or one with an `UNKNOWN` passage). If the `ref` holds several URNs, the scholion gets a record for each; a repeated pair is made once. A scholion with no `ref`, or with no CTS URN in it, is not indexed, with a warning (counted per text).
+
+The block is added after the editions, with a `#!datamodels` line that says the relation set follows the commentary model (`urn:cite2:cite:datamodels.v1:commentarymodel`) unless the repository's CEX files already say so. If those files already have the relation set `urn:cite2:hmt:commentary.v1:all`, the one made from the XML is **not** added, with a warning. The summary gives the number of scholia and records.
 
 ## Optional URL parameters
 
@@ -52,7 +62,10 @@ None.
 
 ## Links
 
-- **Validate/verify this page:** when a page is chosen, a list of links appears under that heading, each opening an app in a new tab with the release built here and the URN of the page as its `page` parameter: **Character set usage** (`charusage.html?page=<page URN>`), **DSE completeness** (`codices.html?page=<page URN>`), **DSE accuracy** (`iliad-scholia-image.html?page=<page URN>`) and **Named entity tagging** (`propernames.html?page=<page URN>`).
-- **Page summaries:** a second list, under that heading, with **DSE check by page** (`dsecheck-paginated.html?page=<page URN>`) and **DSE check, light table** (`dsecheck-viz.html?page=<page URN>`), opened the same way.
+- **Links for the chosen page**, in three lists, each opening an app in a new tab with the release in use and the URN of the page as its `page` parameter (plain clicks carry the release along; see `notes/links.md`):
+  - **Validate**, each with the number of problems on the page in parentheses: **Character set usage** (`charusage.html`; invalid characters in the page's texts), **DSE check by page** (`dsecheck-paginated.html`; DSE inconsistencies) and **Commentary check** (`commentary-check.html`; scholia not in the commentary index, or indexed to an *Iliad* passage on another page).
+  - **Verify**: **DSE completeness** (`codices.html`), **DSE accuracy** (`iliad-scholia-image.html`) and **Named entity tagging** (`propernames.html`).
+  - **Page summaries**: **MOM light table** (`hmt-mom-viz.html`), with the total of the three Validate counts in parentheses.
+  The counts are those of `hmt-mom-viz.html` (see `notes/app-docs/hmt-mom-viz.md`), found when the first page is chosen. The address's `page` parameter (a page or codex URN) chooses the page when the app opens.
 - **The release goes along:** the assembled release is treated as a dropped release (see `notes/links.md`): its name, *built from the repository*, shows in the header, and a plain click on a link opens the app with it, so the app does not fetch the default release. A middle-click, modifier-click or "open in a new tab" from the menu opens the plain link, without the release. The opening tab must stay open while the new tab loads.
 - **Relative links:** the addresses are relative (`charusage.html?…`), so the apps are found in the same folder as `hmt-mom.html`; the header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead.

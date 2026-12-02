@@ -158,6 +158,25 @@ export function divLinePassages(root, book) {
 export function scholiaPassages(root, work, book) {
   /** @type {TeiPassage[]} */
   const out = [];
+  for (const { book: b, n, el: sch } of scholionDivs(root, work, book)) {
+    for (const part of childrenNamed(sch, 'div')) {
+      if (part.attrs.n === 'lemma' || part.attrs.n === 'comment') out.push({ ref: `${b}.${n}.${part.attrs.n}`, el: part });
+    }
+  }
+  return out;
+}
+
+/**
+ * The scholia of a text of `TEIThreeDivsGrouped`: the `div type="scholion"` elements with an `n`, in
+ * `/TEI/text/group[@n=book]/text[@n=work]`.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} work  The work id: the `n` of the `text` element (`msAint`).
+ * @param {string} book  Only this book, or every book if empty.
+ * @returns {{book: string, n: string, el: import('./xml-lite.js').XmlElement}[]}
+ */
+export function scholionDivs(root, work, book) {
+  /** @type {{book: string, n: string, el: import('./xml-lite.js').XmlElement}[]} */
+  const out = [];
   for (const top of childrenNamed(root, 'text')) {
     for (const group of childrenNamed(top, 'group')) {
       const b = group.attrs.n;
@@ -165,15 +184,65 @@ export function scholiaPassages(root, work, book) {
       for (const text of childrenNamed(group, 'text')) {
         if (text.attrs.n !== work) continue;
         for (const sch of descendantsNamed(text, 'div')) {
-          if (sch.attrs.type !== 'scholion' || !sch.attrs.n) continue;
-          for (const part of childrenNamed(sch, 'div')) {
-            if (part.attrs.n === 'lemma' || part.attrs.n === 'comment') out.push({ ref: `${b}.${sch.attrs.n}.${part.attrs.n}`, el: part });
-          }
+          if (sch.attrs.type === 'scholion' && sch.attrs.n) out.push({ book: b, n: sch.attrs.n, el: sch });
         }
       }
     }
   }
   return out;
+}
+
+/** The relation set that indexes scholia to *Iliad* passages, and the data model it follows. */
+export const MOM_COMMENTARY_URN = 'urn:cite2:hmt:commentary.v1:all';
+export const MOM_COMMENTARY_MODEL = 'urn:cite2:cite:datamodels.v1:commentarymodel';
+
+/**
+ * Index the scholia of a text to the *Iliad* passages they comment on.  A scholion is named by its version URN and its
+ * reference without a part (`urn:cts:greekLit:tlg5026.msAint.hmt:23.102`, not `….23.102.comment`), and indexed to
+ * each CTS URN in its `ref` div (usually one; a passage URN, or something like `…msA:13.UNKNOWN`, kept as it is).
+ * A scholion with no `ref`, or one with no CTS URN in it, is left out, with a warning.
+ * @param {CitationRow} row  A row of `TEIThreeDivsGrouped`.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @returns {{pairs: {scholion: string, iliad: string}[], warnings: string[]}}
+ */
+export function scholiaCommentary(row, root) {
+  /** @type {{scholion: string, iliad: string}[]} */
+  const pairs = [];
+  /** @type {string[]} */
+  const warnings = [];
+  const { version, work, passage } = splitCtsUrn(row.urn);
+  const seen = new Set();
+  let noRef = 0, noUrn = 0;
+  for (const { book, n, el } of scholionDivs(root, work, passage)) {
+    const scholion = `${version}${book}.${n}`;
+    const ref = childrenNamed(el, 'div').find(d => d.attrs.n === 'ref');
+    const text = ref ? teiText(ref, 'normalized') : '';
+    if (!text) { noRef++; continue; }
+    const urns = [...text.matchAll(/urn:cts:[^\s|,;]+/g)].map(m => m[0].replace(/[.)\]]+$/, ''));
+    if (!urns.length) { noUrn++; continue; }
+    for (const iliad of urns) {
+      const key = `${scholion}|${iliad}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pairs.push({ scholion, iliad });
+    }
+  }
+  if (noRef) warnings.push(`${row.urn}: ${noRef} scholi${noRef === 1 ? 'on' : 'a'} with no ref (not indexed to an Iliad passage)`);
+  if (noUrn) warnings.push(`${row.urn}: ${noUrn} scholi${noUrn === 1 ? 'on' : 'a'} whose ref has no CTS URN (not indexed to an Iliad passage)`);
+  return { pairs, warnings };
+}
+
+/**
+ * The relation set of scholia to *Iliad* passages as CEX: a `#!citerelationset` block, preceded by the `#!datamodels` block that says
+ * it follows the commentary model unless `withModel` is false.
+ * @param {{scholion: string, iliad: string}[]} pairs
+ * @param {boolean} [withModel]
+ */
+export function commentaryBlocks(pairs, withModel = true) {
+  const model = withModel
+    ? `#!datamodels\nCollection|Model|Label|Description\n${MOM_COMMENTARY_URN}|${MOM_COMMENTARY_MODEL}|Commentary|Scholia indexed to Iliad passages\n\n`
+    : '';
+  return `${model}#!citerelationset\nurn|${MOM_COMMENTARY_URN}\nlabel|Commentary: scholia indexed to Iliad passages (built from the TEI XML)\nscholion|iliad\n${pairs.map(p => `${p.scholion}|${p.iliad}`).join('\n')}\n\n`;
 }
 
 /**
@@ -284,6 +353,7 @@ export function mergeRelationSets(cex) {
  * @property {{path: string, lines: number}[]} files   The CEX files concatenated, in order.
  * @property {{urn: string, blocks: number}[]} merged  Relation sets that were kept in several files and are one block in the release.
  * @property {{urn: string, kind: string, file: string, passages: number}[]} editions
+ * @property {{scholia: number, records: number, files: number} | null} commentary  The index of scholia to *Iliad* passages made from the XML (null if none was made).
  * @property {string[]} warnings
  */
 
@@ -303,7 +373,7 @@ export function cexNames(names) {
  */
 export async function assembleRelease(source) {
   /** @type {MomReport} */
-  const report = { files: [], merged: [], editions: [], warnings: [] };
+  const report = { files: [], merged: [], editions: [], commentary: null, warnings: [] };
   const parts = [];
   const add = (/** @type {string} */ path, /** @type {string} */ text) => {
     parts.push(chunk(text));
@@ -325,6 +395,9 @@ export async function assembleRelease(source) {
   const { rows, warnings } = parseCitation(citationText);
   report.warnings.push(...warnings);
 
+  /** @type {{scholion: string, iliad: string}[]} */
+  const index = [];
+  const indexed = new Set();
   const inCatalog = new Set([...catalog.matchAll(/^(urn:cts:[^|\s]+)\|/gm)].map(m => m[1]));
   /** @type {Map<string, import('./xml-lite.js').XmlElement | Error>} */
   const xml = new Map();
@@ -339,9 +412,24 @@ export async function assembleRelease(source) {
     if (root instanceof Error) { report.warnings.push(`${row.urn}: ${row.file}: ${root.message}`); continue; }
     const made = makeEditions(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
     report.warnings.push(...made.warnings);
+    if (row.scheme === 'TEIThreeDivsGrouped') {
+      const c = scholiaCommentary(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
+      report.warnings.push(...c.warnings);
+      for (const p of c.pairs) { const k = `${p.scholion}|${p.iliad}`; if (!indexed.has(k)) { indexed.add(k); index.push(p); } }
+    }
     for (const e of made.editions) {
       parts.push(chunk(ctsDataBlock(e)));
       report.editions.push({ urn: e.urn, kind: e.kind, file: e.file, passages: e.passages.length });
+    }
+  }
+  if (index.length) {
+    const all = parts.join('');
+    if (new RegExp(`^urn\\|${MOM_COMMENTARY_URN.replace(/[.]/g, '\\.')}\\s*$`, 'm').test(all)) {
+      report.warnings.push(`${MOM_COMMENTARY_URN}: the repository's CEX files already have this relation set, so the one made from the XML is not added`);
+    } else {
+      const hasModel = new RegExp(`^${MOM_COMMENTARY_URN.replace(/[.]/g, '\\.')}\\|${MOM_COMMENTARY_MODEL.replace(/[.]/g, '\\.')}\\|`, 'm').test(all);
+      parts.push(commentaryBlocks(index, !hasModel));
+      report.commentary = { scholia: new Set(index.map(p => p.scholion)).size, records: index.length, files: new Set(rows.filter(r => r.scheme === 'TEIThreeDivsGrouped').map(r => r.file)).size };
     }
   }
   return { cex: parts.join(''), report };

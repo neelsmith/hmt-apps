@@ -32,6 +32,9 @@
   body.dragging #drop { border-color: var(--accent); }
   #problem { color: var(--err); }
   section.chart { margin: 0 0 2rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: .75rem .9rem; }
+  #scope { background: var(--okbg); border-radius: 8px; padding: .5rem .9rem; margin: 0 0 1rem; font-size: .875rem; }
+  #scope .warn { color: var(--err); }
+  #scope button { font: inherit; margin-left: .5rem; }
   .desc { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; }
   .plot { overflow-x: auto; }
   .plot svg { display: block; }
@@ -83,6 +86,7 @@
 </div>
 
 <main id="report" hidden>
+  <p id="scope" hidden></p>
   <p><button class="btn" id="csv">Download findings as CSV</button></p>
 
   <section class="chart">
@@ -125,6 +129,8 @@
     their own (<code>msAint</code> belongs to <code>msA</code>). Pages are the surfaces of DSE records. A scholion is on the
     same page as its <i>Iliad</i> passage if the two share at least one page; a range of lines is on every page of its lines.
     Entries are compared only where both have DSE records and the <i>Iliad</i> passage is in the same manuscript.
+    With a <code>page</code> or <code>text</code> in the address, only the scholia on the pages named are checked: a scholion is on the pages of its own
+    DSE records and, if it is indexed, of the <i>Iliad</i> passages it is indexed to.
     Findings are warnings only.
   </footer>
 </main>
@@ -132,8 +138,10 @@
 <!-- @inline src/hmt-release.js -->
 <!-- @inline src/text-index.js -->
 <!-- @inline src/dse.js -->
+<!-- @inline src/location.js -->
 <!-- @inline src/images.js -->
 <!-- @inline src/codices.js -->
+<!-- @inline src/scope.js -->
 <!-- @inline src/iliad-scholia.js -->
 <!-- @inline src/bar-chart.js -->
 <!-- @inline src/coverage.js -->

@@ -2,8 +2,13 @@
 
 ## Repository version tag
 
-Current version:  **0.18.0**
+Current version:  **0.19.0**
 
+**0.19.0**, *Dec. 2, 2026*:
+
+- adds `hmt-mom-archive.html` and `hmt-mom-viz.html` apps
+- adds commentary-model indexing in `hmt-mom.html`
+- addss `page` and `text` optional parameters to `commentary-check.html`
 
 **0.18.0**, *Dec. 2, 2026*:
 
@@ -348,6 +353,8 @@ Current version:  **0.18.0**
 
 ### `commentary-check.html`
 
+**0.2.0**, *Dec. 2, 2027*: Adds optional `text` and `page` parameters to limit the scope of the check.
+
 **0.1.0**, *Nov. 24, 2026*: Review consistency of scholia-Iliad indexing.
 
 
@@ -420,9 +427,33 @@ Current version:  **0.18.0**
 
 **0.1.0**, *Dec. 1, 2026*:  Count frequency of Unicode code points.
 
+
+
+
+### `hmt-mom-archive.html`
+
+**0.1.0**, *Dec. 2, 2026*:  Initial release. Apply `hmt-mom` validation to an entire release dataset.
+
+
+### `hmt-mom-viz.html`
+
+**0.1.0**, *Dec. 2, 2026*:  Initial release. Light table view of HMT MOM errors in a release dataset.
+
+
+
+
+
 ## Editing new content
 
 
 ### `hmt-mom.html`
 
+**0.2.0**, *Dec. 2, 2026*: 
+
+- adds `citerelationset` indexing scholia to *Iliad* passages to the CEX library it constructs from an editorial repository
+- adds `commentary-check` to linked apps validating content
+
 **0.1.0**, *Dec. 1, 2026*: initial release.
+
+
+
