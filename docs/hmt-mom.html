@@ -1,0 +1,2128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="0.1.0">
+<title>HMT MOM</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4; --ok: #2f6b3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824; --ok: #8fd19a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 1.25rem 0 .4rem; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+  #source { margin: 0 0 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; }
+  #problem { color: var(--err); margin: 0 0 .5rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; margin: .5rem 0 1rem; }
+  .controls label { display: flex; gap: .5rem; align-items: baseline; }
+  select { font: inherit; max-width: 100%; }
+  dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem 1rem; margin: .5rem 0; padding: .75rem 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code { font: .875rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { padding: .2rem .7rem; border-bottom: 1px solid var(--line); text-align: left; }
+  th { background: var(--head); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  details { margin: .5rem 0; }
+  summary { cursor: pointer; }
+  ul.warn { margin: .4rem 0; padding-left: 1.2rem; color: var(--err); font-size: .9rem; }
+  .ok { color: var(--ok); }
+  #link-list, #summary-list { margin: .25rem 0; padding-left: 1.2rem; }
+  #link-list li, #summary-list li { margin: .2rem 0; }
+  #link-list .what, #summary-list .what { color: var(--muted); font-size: .875rem; margin-left: .4rem; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HMT MOM</h1>
+  <span id="status" role="status">Looking for the repository above this page…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
+</header>
+
+<main>
+  <section id="source" hidden>
+    <p id="problem"></p>
+    <p>Choose the repository folder (the one with <code>header</code>, <code>dse</code>, <code>textconfigs</code> and the other directories): <input type="file" id="pick" webkitdirectory multiple></p>
+  </section>
+
+  <section id="built" hidden>
+    <h2>Release built from the repository</h2>
+    <p id="built-sum"></p>
+    <details id="files-box"><summary id="files-sum"></summary><table id="files"><thead><tr><th>File</th><th class="num">Lines</th></tr></thead><tbody></tbody></table></details>
+    <details id="eds-box"><summary id="eds-sum"></summary><table id="eds"><thead><tr><th>Edition</th><th>From</th><th class="num">Passages</th></tr></thead><tbody></tbody></table></details>
+    <details id="warn-box"><summary id="warn-sum"></summary><ul class="warn" id="warn"></ul></details>
+    <p><button type="button" id="save">Download the CEX release</button> <button type="button" id="again">Build again</button></p>
+  </section>
+
+  <section id="choose" hidden>
+    <h2>Manuscript pages</h2>
+    <div class="controls">
+      <label id="codex-box">Codex <select id="codex"></select></label>
+      <label id="page-box">Page <select id="page"></select></label>
+    </div>
+    <dl id="selection" hidden>
+      <dt>Codex</dt><dd id="s-codex"></dd>
+      <dt>Page</dt><dd id="s-page"></dd>
+      <dt>Page URN</dt><dd><code id="s-urn"></code></dd>
+      <dt>Sequence</dt><dd id="s-seq"></dd>
+      <dt>Text passages</dt><dd id="s-psg"></dd>
+      <dt>Image</dt><dd><code id="s-img"></code></dd>
+    </dl>
+    <div id="links" hidden>
+      <h2>Validate/verify this page</h2>
+      <ul id="link-list"></ul>
+      <h2>Page summaries</h2>
+      <ul id="summary-list"></ul>
+    </div>
+  </section>
+
+  <footer>
+    This app does not load a release of the HMT archive. It builds one from the repository above it: the CEX files of
+    <code>header</code>, <code>dse</code>, <code>codices-catalog</code>, <code>codices-data</code> and <code>images</code>, and
+    <code>textconfigs/catalog.cex</code>, followed by a diplomatic and a normalized edition of each text made from the TEI XML files named in
+    <code>textconfigs/citation.cex</code>. When the page is opened from a file, or the web server does not list directories, choose the repository folder instead.
+  </footer>
+</main>
+
+<script>
+// @ts-check
+/**
+ * Parsing of an HMT data release (a single CEX text file).
+ *
+ * Design notes
+ * - No imports and no dependencies, so this file runs unchanged in Node
+ *   (tests) and in a browser, and can later be inlined into a single-file app
+ *   by stripping the leading `export` keywords.
+ * - Parsing never throws on irregular data.  Irregularities are collected as
+ *   warnings: see `HmtRelease.validate()`.
+ */
+
+/** Block labels recognised in a release, in the order given in CLAUDE.md. */
+const BLOCK_TYPES = [
+  'cexversion', 'citelibrary', 'citecollections', 'citeproperties',
+  'citedata', 'datamodels', 'ctscatalog', 'ctsdata', 'citerelationset',
+];
+
+/** Default location of the current release. */
+const DEFAULT_RELEASE_URL =
+  'https://raw.githubusercontent.com/homermultitext/hmt-archive/refs/heads/master/releases-cex/hmt-current.cex';
+
+/** Block types whose repeated blocks each start with the same header line. */
+const FIXED_HEADER_TYPES = new Set(['citecollections', 'citeproperties', 'datamodels', 'ctscatalog']);
+
+// ---------------------------------------------------------------------------
+// Step 1: split text into labelled blocks
+// ---------------------------------------------------------------------------
+
+/**
+ * @typedef {Object} Block
+ * @property {string} type       Label without the `#!` prefix.
+ * @property {number} startLine  1-based line number of the header line.
+ * @property {string[]} lines    Data lines: comments and blank lines removed.
+ */
+
+/**
+ * Split CEX text into blocks.  Lines starting with `//` and empty lines are
+ * dropped.  Everything between a `#!` header line and the next belongs to the
+ * first.
+ * @param {string} text
+ * @returns {{blocks: Block[], warnings: string[]}}
+ */
+function splitBlocks(text) {
+  /** @type {Block[]} */
+  const blocks = [];
+  /** @type {string[]} */
+  const warnings = [];
+  /** @type {Block | null} */
+  let current = null;
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith('#!')) {
+      const type = line.slice(2).trim();
+      if (!BLOCK_TYPES.includes(type)) {
+        warnings.push(`line ${i + 1}: unrecognized block type "${type}"`);
+      }
+      current = { type, startLine: i + 1, lines: [] };
+      blocks.push(current);
+      continue;
+    }
+    if (line.startsWith('//') || line.trim() === '') continue;
+    if (current === null) {
+      warnings.push(`line ${i + 1}: content before the first block header ignored`);
+      continue;
+    }
+    current.lines.push(line);
+  }
+  return { blocks, warnings };
+}
+
+// ---------------------------------------------------------------------------
+// URN helpers (CITE2 and CTS)
+// ---------------------------------------------------------------------------
+
+/** True for a collection-level CITE2 URN, e.g. `urn:cite2:hmt:e3pages.v1:`. */
+function isCollectionUrn(urn) {
+  return /^urn:cite2:[^:]+:[^:]+:$/.test(urn);
+}
+
+/** Collection-level URN for an object URN, or null if `urn` is not CITE2. */
+function collectionOfObject(urn) {
+  const m = /^(urn:cite2:[^:]+:[^:]+:)/.exec(urn);
+  return m ? m[1] : null;
+}
+
+/**
+ * Collection-level URN for a property-level URN, e.g.
+ * `urn:cite2:citebl:burney86pages.v1.sequence:` gives
+ * `urn:cite2:citebl:burney86pages.v1:`.  Null if not property-level.
+ */
+function collectionOfProperty(urn) {
+  const m = /^(urn:cite2:[^:]+:[^:]+)\.[^.:]+:$/.exec(urn);
+  return m ? m[1] + ':' : null;
+}
+
+/** Property-level URN for a property name in a collection. */
+function propertyUrn(collectionUrn, name) {
+  return collectionUrn.slice(0, -1) + '.' + name + ':';
+}
+
+/**
+ * Work-component prefix of a CTS URN (`urn:cts:ns:group.work.version[.exemplar]:`),
+ * which is version-level or exemplar-level depending on the URN.
+ */
+function ctsWorkOf(urn) {
+  const m = /^(urn:cts:[^:]+:[^:]+:)/.exec(urn);
+  return m ? m[1] : null;
+}
+
+/** Version-level CTS URN (`urn:cts:ns:group.work.version:`): drops any exemplar part. */
+function ctsVersionOf(urn) {
+  const m = /^(urn:cts:[^:]+:)([^:]+):/.exec(urn);
+  return m ? m[1] + m[2].split('.').slice(0, 3).join('.') + ':' : null;
+}
+
+// ---------------------------------------------------------------------------
+// Step 2: typed access
+// ---------------------------------------------------------------------------
+
+/**
+ * Parse lines of delimited text into objects keyed by `fields`.  Rows with the
+ * wrong number of values are still returned (padded or truncated); they are
+ * reported through `warn` as one summary message per table.
+ * @param {string[]} lines
+ * @param {string[]} fields
+ * @param {(msg: string) => void} warn
+ * @param {string} label  used in warnings
+ * @returns {Record<string, string>[]}
+ */
+function rowsToObjects(lines, fields, warn, label) {
+  let ragged = 0;
+  let firstBad = 0;
+  const out = lines.map((line, i) => {
+    const vals = line.split('|');
+    if (vals.length !== fields.length) {
+      if (!ragged) firstBad = i + 1;
+      ragged++;
+    }
+    /** @type {Record<string, string>} */
+    const obj = {};
+    fields.forEach((f, j) => { obj[f] = vals[j] ?? ''; });
+    return obj;
+  });
+  if (ragged) {
+    warn(`${label}: ${ragged} of ${lines.length} rows do not have ${fields.length} values (first: row ${firstBad})`);
+  }
+  return out;
+}
+
+class HmtRelease {
+  /** @param {string} text  Full text of a CEX release. */
+  constructor(text) {
+    const { blocks, warnings } = splitBlocks(text);
+    /** @type {Block[]} */
+    this.blocks = blocks;
+    /** @type {string[]} */
+    this._warnings = [...warnings];
+    /** @type {Map<string, any>} */
+    this._cache = new Map();
+  }
+
+  /** @param {string} msg */
+  _warn(msg) { if (!this._warnings.includes(msg)) this._warnings.push(msg); }
+
+  /**
+   * @template T
+   * @param {string} key
+   * @param {() => T} compute
+   * @returns {T}
+   */
+  _memo(key, compute) {
+    if (!this._cache.has(key)) this._cache.set(key, compute());
+    return this._cache.get(key);
+  }
+
+  /** Block types actually present, in order of first appearance. */
+  blockTypes() {
+    return [...new Set(this.blocks.map(b => b.type))];
+  }
+
+  /**
+   * Data lines of all blocks of one type, composited into a single array.
+   * For types with one fixed header line (citecollections, citeproperties,
+   * datamodels, ctscatalog) the first line of each repeated block is treated
+   * as its header and dropped, so the result has a single header line at the
+   * start.  For `citedata` and
+   * `citerelationset` the composite is a plain concatenation; use `citeData()`
+   * or `relationSets()` to get the per-block structure.
+   * @param {string} type
+   * @returns {string[]}
+   */
+  getBlock(type) {
+    return this._memo('block:' + type, () => {
+      const same = this.blocks.filter(b => b.type === type);
+      if (!FIXED_HEADER_TYPES.has(type)) return same.flatMap(b => b.lines);
+      /** @type {string[]} */
+      const out = [];
+      for (const b of same) {
+        if (out.length === 0) { out.push(...b.lines); continue; }
+        // Later blocks repeat the header line; drop it.
+        if (b.lines[0] !== out[0]) {
+          this._warn(`${type} (line ${b.startLine}): header "${b.lines[0]}" differs from first header "${out[0]}"`);
+        }
+        out.push(...b.lines.slice(1));
+      }
+      return out;
+    });
+  }
+
+  /** The CEX version string, or null if absent. */
+  get cexVersion() {
+    const lines = this.getBlock('cexversion');
+    if (this.blocks.filter(b => b.type === 'cexversion').length > 1) {
+      this._warn('more than one #!cexversion block');
+    }
+    return lines.length ? lines[0].trim() : null;
+  }
+
+  /**
+   * Library metadata from the `#!citelibrary` block.
+   * @returns {{name: string, urn: string, license: string,
+   *            namespaces: {abbreviation: string, uri: string}[]}}
+   */
+  get library() {
+    return this._memo('library', () => {
+      if (this.blocks.filter(b => b.type === 'citelibrary').length > 1) {
+        this._warn('more than one #!citelibrary block');
+      }
+      const lib = { name: '', urn: '', license: '', namespaces: /** @type {{abbreviation: string, uri: string}[]} */ ([]) };
+      for (const line of this.getBlock('citelibrary')) {
+        const [key, ...rest] = line.split('|');
+        if (key === 'namespace') {
+          if (rest.length !== 2) this._warn(`citelibrary: malformed namespace line "${line}"`);
+          lib.namespaces.push({ abbreviation: rest[0] ?? '', uri: rest[1] ?? '' });
+        } else if (key === 'name' || key === 'urn' || key === 'license') {
+          lib[key] = rest.join('|');
+        } else {
+          this._warn(`citelibrary: unrecognized key "${key}"`);
+        }
+      }
+      return lib;
+    });
+  }
+
+  /** @returns {{urn: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]} */
+  collections() {
+    return this._memo('collections', () => {
+      const [, ...rows] = this.getBlock('citecollections');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['urn', 'description', 'labellingProperty', 'orderingProperty', 'license'],
+        m => this._warn(m), 'citecollections'));
+    });
+  }
+
+  /** @returns {{urn: string, label: string, type: string, authorityList: string}[]} */
+  properties() {
+    return this._memo('properties', () => {
+      const [, ...rows] = this.getBlock('citeproperties');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['urn', 'label', 'type', 'authorityList'], m => this._warn(m), 'citeproperties'));
+    });
+  }
+
+  /** @returns {{collection: string, model: string, label: string, description: string}[]} */
+  dataModels() {
+    return this._memo('datamodels', () => {
+      const [, ...rows] = this.getBlock('datamodels');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['collection', 'model', 'label', 'description'], m => this._warn(m), 'datamodels'));
+    });
+  }
+
+  /** @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language. */
+  ctsCatalog() {
+    return this._memo('ctscatalog', () => {
+      const [, ...rows] = this.getBlock('ctscatalog');
+      return rowsToObjects(rows,
+        ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
+        m => this._warn(m), 'ctscatalog');
+    });
+  }
+
+  /**
+   * Passages of all `#!ctsdata` blocks.  Each line is split at its first `|`.
+   * @returns {{urn: string, text: string}[]}
+   */
+  ctsData() {
+    return this._memo('ctsdata', () => {
+      /** @type {{urn: string, text: string}[]} */
+      const out = [];
+      for (const line of this.getBlock('ctsdata')) {
+        const i = line.indexOf('|');
+        if (i < 0) { this._warn(`ctsdata: line without "|": "${line.slice(0, 60)}"`); continue; }
+        if (line.indexOf('|', i + 1) >= 0) this._warn(`ctsdata: extra "|" in passage ${line.slice(0, i)}`);
+        out.push({ urn: line.slice(0, i), text: line.slice(i + 1) });
+      }
+      return out;
+    });
+  }
+
+  /**
+   * Tables of all `#!citedata` blocks.  Each block has its own header.
+   * `collections` lists the distinct collection URNs of the rows' `urn` values.
+   * @returns {{header: string[], rows: Record<string, string>[], collections: string[], startLine: number}[]}
+   */
+  citeData() {
+    return this._memo('citedata', () => this.blocks.filter(b => b.type === 'citedata').map(b => {
+      const header = (b.lines[0] ?? '').split('|');
+      const rows = rowsToObjects(b.lines.slice(1), header, m => this._warn(m), `citedata (line ${b.startLine})`);
+      const cols = new Set();
+      const urnField = header.find(h => h.toLowerCase() === 'urn');
+      if (urnField !== undefined) {
+        for (const r of rows) {
+          const c = collectionOfObject(r[urnField]);
+          if (c) cols.add(c);
+        }
+      } else if (b.lines.length) {
+        this._warn(`citedata (line ${b.startLine}): no "urn" column, collection unknown`);
+      }
+      return { header, rows, collections: [...cols], startLine: b.startLine };
+    }));
+  }
+
+  /**
+   * Relation sets, one per `#!citerelationset` block: `urn` and `label`
+   * key-value lines, then a header line, then rows.
+   * @returns {{urn: string, label: string, header: string[], rows: Record<string, string>[], startLine: number}[]}
+   */
+  relationSets() {
+    return this._memo('relationsets', () => this.blocks.filter(b => b.type === 'citerelationset').map(b => {
+      let urn = '', label = '';
+      let i = 0;
+      for (; i < b.lines.length; i++) {
+        const [key, ...rest] = b.lines[i].split('|');
+        if (key === 'urn' && rest.length === 1 && !urn) urn = rest[0];
+        else if (key === 'label' && !label) label = rest.join('|');
+        else break;
+      }
+      if (!urn) this._warn(`citerelationset (line ${b.startLine}): no urn`);
+      const header = (b.lines[i] ?? '').split('|');
+      const rows = rowsToObjects(b.lines.slice(i + 1), header, m => this._warn(m), `citerelationset ${urn || b.startLine}`);
+      return { urn, label, header, rows, startLine: b.startLine };
+    }));
+  }
+
+  /**
+   * Check the release for consistency.  Never throws; returns warnings
+   * (including any irregularities noticed while parsing), empty if none.
+   * @returns {string[]}
+   */
+  validate() {
+    // Run every typed parser so their warnings are collected.
+    this.cexVersion; this.library; this.ctsData();
+    const collections = this.collections();
+    const properties = this.properties();
+    const models = this.dataModels();
+    const catalog = this.ctsCatalog();
+    const citeData = this.citeData();
+    const relSets = this.relationSets();
+    const warn = (/** @type {string} */ m) => this._warn(m);
+
+    const collUrns = new Set(collections.map(c => c.urn));
+    const propUrns = new Set(properties.map(p => p.urn));
+    const propLower = new Set(properties.map(p => p.urn.toLowerCase()));
+
+    for (const c of collections) {
+      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.urn}" is not a collection-level CITE2 URN`);
+      if (!propUrns.has(c.labellingProperty)) {
+        warn(`citecollections: labelling property "${c.labellingProperty}" of ${c.urn} is not documented in citeproperties`);
+      }
+      if (c.orderingProperty && !propUrns.has(c.orderingProperty)) {
+        warn(`citecollections: ordering property "${c.orderingProperty}" of ${c.urn} is not documented in citeproperties`);
+      }
+    }
+    for (const p of properties) {
+      const c = collectionOfProperty(p.urn);
+      if (!c) warn(`citeproperties: "${p.urn}" is not a property-level CITE2 URN`);
+      else if (!collUrns.has(c)) warn(`citeproperties: collection ${c} of property ${p.urn} is not documented in citecollections`);
+    }
+    for (const t of citeData) {
+      for (const c of t.collections) {
+        if (!collUrns.has(c)) warn(`citedata (line ${t.startLine}): collection ${c} is not documented in citecollections`);
+        const undocumented = t.header.filter(name => !propUrns.has(propertyUrn(c, name)))
+          .map(name => propLower.has(propertyUrn(c, name).toLowerCase()) ? `${name} (documented with different capitalization)` : name);
+        if (undocumented.length) {
+          warn(`citedata (line ${t.startLine}): ${undocumented.length} of ${t.header.length} properties of ${c} not documented in citeproperties: ${undocumented.join(', ')}`);
+        }
+      }
+    }
+    for (const m of models) {
+      if (!collUrns.has(m.collection) && !relSets.some(r => r.urn === m.collection)) {
+        warn(`datamodels: ${m.collection} is neither a documented collection nor a relation set`);
+      }
+    }
+    const modelled = new Set(models.map(m => m.collection));
+    for (const r of relSets) {
+      if (r.urn && !modelled.has(r.urn)) warn(`citerelationset: ${r.urn} has no entry in datamodels`);
+    }
+    const versions = new Set(catalog.map(c => c.urn));
+    const missing = new Set();
+    for (const p of this.ctsData()) {
+      const w = ctsWorkOf(p.urn);
+      const v = ctsVersionOf(p.urn);
+      if (!(w && versions.has(w)) && !(v && versions.has(v))) missing.add(w ?? p.urn);
+    }
+    for (const v of missing) warn(`ctsdata: no ctscatalog entry for version ${v}`);
+
+    return [...this._warnings];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Loading
+// ---------------------------------------------------------------------------
+
+/** Parse release text. */
+function parseRelease(text) {
+  return new HmtRelease(text);
+}
+
+/**
+ * Fetch and parse a release.  Works when the page is served over http(s);
+ * browsers block fetch from file:// pages, where apps should instead use
+ * `readReleaseFile` with a file picker or drop target.
+ * @param {string} [url]
+ */
+async function fetchRelease(url = DEFAULT_RELEASE_URL) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Could not load ${url}: HTTP ${resp.status}`);
+  return parseRelease(await resp.text());
+}
+
+/** Parse a release from a `File`/`Blob` (file picker or drag-and-drop). */
+async function readReleaseFile(file) {
+  return parseRelease(await file.text());
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Digital scholarly edition (DSE) index: the relation set that links text
+ * passages to regions of interest (ROI) on manuscript images.
+ * No DOM access.
+ */
+
+/** Relation set linking passages, image regions, and manuscript surfaces. */
+const DSE_URN = 'urn:cite2:hmt:hmtdse.v1:all';
+
+/**
+ * @typedef {Object} Roi
+ * @property {number} x  Left edge, as a fraction (0–1) of the image width.
+ * @property {number} y  Top edge, as a fraction of the image height.
+ * @property {number} w  Width, as a fraction of the image width.
+ * @property {number} h  Height, as a fraction of the image height.
+ */
+
+/**
+ * Parse `x,y,w,h` (fractions of the image size).  Whitespace around values
+ * is tolerated.  Returns null if there are not four numbers, or the region is
+ * empty or lies outside the image.  A region that sticks out past the right or
+ * bottom edge by up to 0.02 of the image size (rounding in the source data,
+ * e.g. x+w = 1.004) is clipped to the image.
+ * @param {string} text
+ * @returns {Roi | null}
+ */
+function parseRoi(text) {
+  const parts = text.split(',').map(s => s.trim());
+  if (parts.length !== 4 || parts.some(p => !/^[+-]?(\d+\.?\d*|\.\d+)$/.test(p))) return null;
+  const [x, y, w, h] = parts.map(Number);
+  const eps = 0.02;
+  if (x < 0 || y < 0 || !(w > 0) || !(h > 0) || x + w > 1 + eps || y + h > 1 + eps) return null;
+  return { x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) };
+}
+
+/**
+ * Split an `imageroi` value such as
+ * `urn:cite2:hmt:vaimg.2017a:VA012RN_0013@0.0611,0.2252,0.4675,0.0901`.
+ * @param {string} value
+ * @returns {{image: string, roi: Roi} | null}  Null if there is no usable region.
+ */
+function parseImageRoi(value) {
+  const at = value.indexOf('@');
+  if (at < 0) return null;
+  const roi = parseRoi(value.slice(at + 1));
+  const image = value.slice(0, at).trim();
+  return roi && image ? { image, roi } : null;
+}
+
+/**
+ * Regions of the DSE relation set, grouped by image.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {{byImage: Map<string, {passage: string, roi: Roi}[]>, byPassage: Map<string, string[]>, rows: number, skipped: number, found: boolean}}
+ *   `byPassage` maps a passage key (see `dseKey`) to the images it is indexed
+ *   to, in index order, without repeats.  `skipped` counts rows without a
+ *   usable region; `found` is false if the release has no such relation set.
+ */
+function indexDse(release) {
+  /** @type {Map<string, {passage: string, roi: Roi}[]>} */
+  const byImage = new Map();
+  /** @type {Map<string, string[]>} */
+  const byPassage = new Map();
+  const set = release.relationSets().find(r => r.urn === DSE_URN);
+  if (!set) return { byImage, byPassage, rows: 0, skipped: 0, found: false };
+  let skipped = 0;
+  for (const row of set.rows) {
+    const parsed = parseImageRoi(row.imageroi ?? '');
+    if (!parsed || !row.passage) { skipped++; continue; }
+    const list = byImage.get(parsed.image) ?? [];
+    list.push({ passage: row.passage, roi: parsed.roi });
+    byImage.set(parsed.image, list);
+    const key = dseKey(row.passage);
+    if (key) {
+      const images = byPassage.get(key) ?? [];
+      if (!images.includes(parsed.image)) images.push(parsed.image);
+      byPassage.set(key, images);
+    }
+  }
+  return { byImage, byPassage, rows: set.rows.length, skipped, found: true };
+}
+
+/** @typedef {'iliad' | 'scholia' | 'other'} PassageKind */
+
+/**
+ * Kind of text a passage belongs to: the Iliad (tlg0012.tlg001), scholia
+ * (tlg5026), or anything else.
+ * @param {string} urn
+ * @returns {PassageKind}
+ */
+function passageKind(urn) {
+  const m = /^urn:cts:[^:]+:([^:.]+)\.([^:.]+)/.exec(urn);
+  if (!m) return 'other';
+  if (m[1] === 'tlg0012' && m[2] === 'tlg001') return 'iliad';
+  if (m[1] === 'tlg5026') return 'scholia';
+  return 'other';
+}
+
+const SCHOLIA_ZONES = {
+  msA: 'main', msAint: 'interior', msAext: 'exterior', msAextra: 'extra',
+  msAil: 'interlinear', msAim: 'intermarginal', msAimLater: 'later intermarginal', msAmeta: 'meta',
+};
+
+/**
+ * Short label for a passage: `Iliad 5.506`, `Scholion 1.28 (interior)`,
+ * otherwise the work title from the CTS catalog when known.
+ * @param {string} urn
+ * @param {Map<string, string>} [titles]  Version URN -> work title, from the CTS catalog.
+ */
+function passageLabel(urn, titles) {
+  const m = /^urn:cts:[^:]+:([^:]+):(.*)$/.exec(urn);
+  if (!m) return urn;
+  const kind = passageKind(urn);
+  if (kind === 'iliad') return `Iliad ${m[2]}`;
+  if (kind === 'scholia') {
+    const zone = /** @type {Record<string, string>} */ (SCHOLIA_ZONES)[m[1].split('.')[1]];
+    return `Scholion ${m[2]}${zone ? ` (${zone})` : ''}`;
+  }
+  const version = `urn:cts:${urn.split(':')[2]}:${m[1].split('.').slice(0, 3).join('.')}:`;
+  return `${titles?.get(version) ?? m[1]} ${m[2]}`;
+}
+
+/**
+ * Work titles by version URN, from the CTS catalog.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {Map<string, string>}
+ */
+function catalogTitles(release) {
+  return new Map(release.ctsCatalog().map(c => [c.urn, c.workTitle]));
+}
+
+/**
+ * Key for comparing a passage URN with the passages of the DSE: the
+ * version-level URN with the reference appended, so an exemplar part
+ * (`.diplomatic`, `.normalized`) and a subreference (`@word`) are ignored, as
+ * are the `.lemma` / `.comment` parts of a scholion.
+ * `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.1` gives
+ * `urn:cts:greekLit:tlg0012.tlg001.msA:1.1`.
+ * @param {string} urn
+ * @returns {string | null}  Null if this is not a CTS passage URN.
+ */
+function dseKey(urn) {
+  const m = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec(urn.trim());
+  if (!m) return null;
+  const version = ctsVersionOf(m[1]);
+  if (!version) return null;
+  let ref = m[2].replace(/@.*$/, '');
+  if (/^urn:cts:[^:]+:tlg5026\./.test(version)) ref = ref.replace(/\.(lemma|comment)$/, '');
+  return ref ? version + ref : null;
+}
+
+/**
+ * The DSE key (version URN + reference) of the passage a CTS URN names, or of the first of a range.
+ * `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.1-1.10` gives `urn:cts:greekLit:tlg0012.tlg001.msA:1.1`.
+ * @param {string} textUrn
+ * @returns {string | null}  Null if the URN has no passage.
+ */
+function firstPassageKey(textUrn) {
+  const m = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec((textUrn || '').trim());
+  if (!m) return null;
+  const first = m[2].split(/[-‐-―]/)[0].trim();
+  return first ? dseKey(m[1] + first) : null;
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * What the address of a page can say, shared by the apps that open at a text, a page or an image:
+ * optional query parameters (`?name=value`, never a `#` fragment), each a URN.
+ *
+ *   text   a CTS URN: a passage or range of a text (`urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`),
+ *          in the text apps also a version or one of its texts (`…msA.normalized:`).
+ *   page   a CITE2 URN of a page of a codex (`urn:cite2:hmt:msA.v1:12r`).
+ *   image  a CITE2 URN of an image (`urn:cite2:hmt:vaimg.2017a:VA012RN_0013`); the images app also
+ *          takes the URN of an image collection.
+ *
+ * The functions that read and format are pure.  `setQuery` changes the address of the page without
+ * reloading it, so a copy of the address is a bookmark; where the browser does not allow that (for
+ * some pages opened from a file) it does nothing and returns false.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The names of the parameters that hold a URN. */
+const PARAM_NAMES = /** @type {const} */ (['text', 'page', 'image']);
+
+/**
+ * The values of the named parameters in a query string; null for one that is missing or empty.
+ * @template {string} K
+ * @param {string} search  e.g. `location.search`
+ * @param {readonly K[]} [names]
+ * @returns {Record<K, string | null>}
+ */
+function readParams(search, names = /** @type {readonly K[]} */ (/** @type {unknown} */ (PARAM_NAMES))) {
+  const q = new URLSearchParams((search ?? '').replace(/^\?/, ''));
+  /** @type {Record<string, string | null>} */
+  const out = {};
+  for (const name of names) out[name] = q.get(name)?.trim() || null;
+  return /** @type {Record<K, string | null>} */ (out);
+}
+
+/**
+ * Query string for the given parameters, in the order given, without the empty ones: `?page=urn:cite2:hmt:msA.v1:12r`,
+ * or the empty string when none is left.  URN punctuation (`:` `@` `,`) is left readable.
+ * @param {Record<string, string | number | null | undefined>} params
+ */
+function formatQuery(params) {
+  const parts = [];
+  for (const [name, value] of Object.entries(params)) {
+    if (value === null || value === undefined || value === '') continue;
+    const v = encodeURIComponent(String(value)).replace(/%3A/gi, ':').replace(/%40/g, '@').replace(/%2C/g, ',');
+    parts.push(`${name}=${v}`);
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/**
+ * Put these parameters in the address of the page (and nothing else: no `#`), as a new entry of the
+ * history or, with `replace`, in place of the current one.
+ * @param {Record<string, string | number | null | undefined>} params
+ * @param {boolean} [replace]
+ * @returns {boolean}  False if the browser would not change the address.
+ */
+function setQuery(params, replace = false) {
+  const url = location.pathname + formatQuery(params);
+  if (url === location.pathname + location.search && !location.hash) return true;
+  try {
+    if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Logic for the images app: the image collections of a release, their items,
+ * where the pictures are served, paging, and the address of a page or image.
+ * Pure functions; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+/** Data model of image collections. */
+const IMAGE_MODEL = 'urn:cite2:cite:datamodels.v1:imagemodel';
+
+/**
+ * Base of the HMT IIIF image server.  The release lists images by CITE2 URN
+ * only, so their location follows the server's convention:
+ * `urn:cite2:hmt:vaimg.2017a:VA012RN_0013` is the image
+ * `<base>hmt/vaimg/2017a/VA012RN_0013.tif`.  (Verified for the `hmt` namespace
+ * from the Venetus A manifest; the other namespaces assume the same layout.)
+ */
+const IMAGE_SERVICE_BASE =
+  'http://www.homermultitext.org/iipsrv?IIIF=/project/homer/pyramidal/deepzoom/';
+
+/**
+ * @typedef {Object} ImageItem
+ * @property {string} urn      Image URN.
+ * @property {string} id       Object part of the URN, e.g. `VA012RN_0013`.
+ * @property {string} caption
+ * @property {string} rights
+ * @property {string} label    Short label for a grid cell, e.g. `folio 12, recto`.
+ */
+
+/**
+ * @typedef {Object} ImageCollection
+ * @property {string} urn      Collection URN, e.g. `urn:cite2:hmt:vaimg.2017a:`.
+ * @property {string} label
+ * @property {string} license
+ * @property {ImageItem[]} items  In the order of the release.
+ */
+
+/**
+ * Short label for an image: the part of its caption that says which page it
+ * is (`folio 12, recto`, `front cover`, `page 7`), else the whole caption's
+ * tail, else the id.
+ * @param {string} caption
+ * @param {string} id
+ */
+function cellLabel(caption, id) {
+  const m = /\b(?:bifolio|folio|page|front|inside|back|rear|spine|cover|fly)\b.*$/i.exec(caption);
+  const s = (m ? m[0] : '').replace(/[\s.]+$/, '').trim();
+  return s && s.length <= 48 ? s : id;
+}
+
+/**
+ * Every collection documented in `datamodels` as following the image model,
+ * with its items, ordered by label.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {ImageCollection[]}
+ */
+function imageCollections(release) {
+  const wanted = new Set(release.dataModels().filter(m => m.model === IMAGE_MODEL).map(m => m.collection));
+  const info = new Map(release.collections().map(c => [c.urn, c]));
+  /** @type {Map<string, ImageCollection>} */
+  const out = new Map();
+  for (const urn of wanted) {
+    const c = info.get(urn);
+    out.set(urn, { urn, label: c?.description || urn, license: c?.license || '', items: [] });
+  }
+  for (const block of release.citeData()) {
+    const urnField = block.header.find(h => h.toLowerCase() === 'urn');
+    if (!urnField || !block.collections.some(c => wanted.has(c))) continue;
+    for (const row of block.rows) {
+      const urn = row[urnField];
+      const coll = out.get(collectionOfObject(urn) ?? '');
+      if (!coll) continue;
+      const id = urn.slice(urn.lastIndexOf(':') + 1);
+      const caption = row.caption ?? '';
+      coll.items.push({ urn, id, caption, rights: row.rights ?? '', label: cellLabel(caption, id) });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, 'en'));
+}
+
+/**
+ * IIIF Image API base URL of an image.
+ * @param {string} imageUrn  e.g. `urn:cite2:hmt:vaimg.2017a:VA012RN_0013`
+ * @param {string} [base]
+ * @returns {string | null}
+ */
+function imageService(imageUrn, base = IMAGE_SERVICE_BASE) {
+  const m = /^urn:cite2:([^:]+):([^:.]+)\.([^:]+):([^:]+)$/.exec(imageUrn);
+  return m ? `${base}${m[1]}/${m[2]}/${m[3]}/${m[4]}.tif` : null;
+}
+
+/**
+ * Width and height from an IIIF Image API `info.json` (any version).
+ * @param {any} info
+ * @returns {{width: number, height: number} | null}
+ */
+function parseInfo(info) {
+  const width = Number(info?.width), height = Number(info?.height);
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+/**
+ * Query string for a collection (its light box) or for one image: `?image=<collection URN>` or `?image=<image URN>`.
+ * @param {{urn: string}} where
+ */
+function formatImageQuery(where) {
+  return formatQuery(imageParams(where));
+}
+
+/**
+ * The parameters of that query string, for `setQuery`.
+ * @param {{urn: string}} where
+ */
+function imageParams(where) {
+  return { image: where.urn };
+}
+
+/**
+ * The image URNs of a list: comma-separated, each optionally with a region of interest (`urn:…:VA012RN_0013@0.2,0.3,0.1,0.1`,
+ * whose own commas do not split it: a new entry starts only where `urn:` does).  Order kept, repeats dropped.
+ * @param {string} text
+ * @returns {{urn: string, roiText: string}[]}
+ */
+function parseImageList(text) {
+  /** @type {Map<string, {urn: string, roiText: string}>} */
+  const out = new Map();
+  for (const part of (text ?? '').split(/,(?=\s*urn:)/)) {
+    const t = part.replace(/^[\s,]+|[\s,]+$/g, '');
+    if (!t) continue;
+    const at = t.indexOf('@');
+    const urn = (at < 0 ? t : t.slice(0, at)).trim();
+    if (urn && !out.has(urn)) out.set(urn, { urn, roiText: at < 0 ? '' : t.slice(at + 1).trim() });
+  }
+  return [...out.values()];
+}
+
+/**
+ * Treat a list of image URNs as a collection: the images of the release that are in the list, in the order of the list.
+ * @param {ImageCollection[]} collections
+ * @param {string} text  the `images` parameter
+ * @returns {{collection: ImageCollection, rois: Map<string, string>, missing: string[]}}
+ *   `rois` holds the region written with an image, `missing` the URNs that are no image of the release.
+ */
+function imageList(collections, text) {
+  const byUrn = new Map(collections.flatMap(c => c.items.map(i => /** @type {[string, ImageItem]} */ ([i.urn, i]))));
+  const entries = parseImageList(text);
+  const items = [], missing = [], rois = new Map();
+  for (const e of entries) {
+    const item = byUrn.get(e.urn);
+    if (item) { items.push(item); if (e.roiText) rois.set(e.urn, e.roiText); } else missing.push(e.urn);
+  }
+  return { collection: { urn: '', label: 'Selected images', license: '', items }, rois, missing };
+}
+
+/**
+ * Read a query string written by `formatImageQuery`.
+ * @param {string} search
+ * @returns {{urn: string} | null}  Null if there is no `image` parameter with a CITE2 URN.
+ */
+function parseImageQuery(search) {
+  const { image } = readParams(search, ['image']);
+  return image && /^urn:cite2:/.test(image) ? { urn: image } : null;
+}
+
+/**
+ * Whether an image matches what was typed in the Find box: the text, as typed, is somewhere in its caption (or its
+ * label, which comes from the caption; for an image without a caption, its id).  Capitals and runs of spaces do not
+ * matter.
+ * @param {{caption: string, label: string, id: string}} item
+ * @param {string} query
+ */
+function imageMatches(item, query) {
+  const norm = (/** @type {string} */ x) => x.toLowerCase().replace(/\s+/g, ' ').trim();
+  const q = norm(query);
+  if (!q) return true;
+  return [item.caption || item.id, item.label].some(h => norm(h).includes(q));
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Logic for the codices app: the codices (manuscripts) of a release, their
+ * pages, and for each page the image and indexed text regions given by the
+ * DSE records.  Pure functions; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+
+
+/** Data model of codices (collections of pages). */
+const CODEX_MODEL = 'urn:cite2:hmt:datamodels.v1:codexmodel';
+
+/**
+ * @typedef {Object} CodexPage
+ * @property {string} urn       Page (surface) URN, e.g. `urn:cite2:hmt:msA.v1:12r`.
+ * @property {string} id        Object part of the URN, e.g. `12r`.
+ * @property {string} label     Label from the release.
+ * @property {string} short     Short label for a menu, e.g. `folio 12, recto`.
+ * @property {number} sequence  Position in the codex (the release's `sequence`), else order of appearance.
+ * @property {string} image     Image URN the catalog gives for the page, or "".
+ */
+
+/**
+ * @typedef {Object} Codex
+ * @property {string} urn      Collection URN, e.g. `urn:cite2:hmt:msA.v1:`.
+ * @property {string} label
+ * @property {CodexPage[]} pages  In codex order.
+ */
+
+/**
+ * Every collection documented as following the codex model, with its pages,
+ * ordered by label.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {Codex[]}
+ */
+function codices(release) {
+  const wanted = new Set(release.dataModels().filter(m => m.model === CODEX_MODEL).map(m => m.collection));
+  const info = new Map(release.collections().map(c => [c.urn, c]));
+  /** @type {Map<string, Codex>} */
+  const out = new Map();
+  for (const urn of wanted) out.set(urn, { urn, label: info.get(urn)?.description || urn, pages: [] });
+  for (const block of release.citeData()) {
+    const urnField = block.header.find(h => h.toLowerCase() === 'urn');
+    if (!urnField || !block.collections.some(c => wanted.has(c))) continue;
+    for (const row of block.rows) {
+      const urn = row[urnField];
+      const codex = out.get(collectionOfObject(urn) ?? '');
+      if (!codex) continue;
+      const id = urn.slice(urn.lastIndexOf(':') + 1);
+      const label = row.label ?? '';
+      const seq = parseFloat(row.sequence ?? '');
+      codex.pages.push({
+        urn, id, label, short: cellLabel(label, id),
+        sequence: Number.isFinite(seq) ? seq : codex.pages.length,
+        image: (row.image ?? '').trim(),
+      });
+    }
+  }
+  for (const c of out.values()) c.pages.sort((a, b) => a.sequence - b.sequence);   // stable: ties keep release order
+  return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, 'en'));
+}
+
+/**
+ * @typedef {Object} PageRegion
+ * @property {string} passage  Passage URN as in the DSE record.
+ * @property {string} image    Image URN of the record.
+ * @property {import('./dse.js').Roi} roi
+ */
+
+/**
+ * Indexed regions of the DSE records, by surface (page) URN.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {{bySurface: Map<string, PageRegion[]>, rows: number, skipped: number, found: boolean}}
+ *   `skipped` counts records without a usable surface, passage or region.
+ */
+function indexRegionsBySurface(release) {
+  /** @type {Map<string, PageRegion[]>} */
+  const bySurface = new Map();
+  const set = release.relationSets().find(r => r.urn === DSE_URN);
+  if (!set) return { bySurface, rows: 0, skipped: 0, found: false };
+  let skipped = 0;
+  for (const row of set.rows) {
+    const parsed = parseImageRoi(row.imageroi ?? '');
+    const surface = (row.surface ?? '').trim();
+    const passage = (row.passage ?? '').trim();
+    if (!parsed || !surface || !passage) { skipped++; continue; }
+    const list = bySurface.get(surface) ?? [];
+    list.push({ passage, image: parsed.image, roi: parsed.roi });
+    bySurface.set(surface, list);
+  }
+  return { bySurface, rows: set.rows.length, skipped, found: true };
+}
+
+/**
+ * What to show for a page: the image of its DSE records and the regions on it.
+ * The DSE records decide the image: the one they name most often among the
+ * images of the catalog (a record may carry a different image from the
+ * catalog's page image, e.g. another scan).  Without usable records the
+ * catalog's image for the page is shown, without regions.
+ * @param {CodexPage} page
+ * @param {PageRegion[]} regions        DSE regions of the page
+ * @param {Set<string>} catalogImages   Image URNs of the image catalog
+ * @returns {{image: string, regions: PageRegion[], elsewhere: number, source: 'dse' | 'catalog' | 'none'}}
+ *   `elsewhere` counts regions on other images, which are not shown.
+ */
+function pageView(page, regions, catalogImages) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const r of regions) if (catalogImages.has(r.image)) counts.set(r.image, (counts.get(r.image) ?? 0) + 1);
+  let best = '';
+  for (const [image, n] of counts) if (n > (counts.get(best) ?? 0)) best = image;
+  if (best) {
+    const shown = regions.filter(r => r.image === best);
+    return { image: best, regions: shown, elsewhere: regions.length - shown.length, source: 'dse' };
+  }
+  return { image: page.image, regions: [], elsewhere: regions.length, source: page.image ? 'catalog' : 'none' };
+}
+
+/**
+ * Query string that opens a page (`?page=urn:cite2:hmt:msA.v1:12r`), and its reading.
+ * @param {string} pageUrn
+ */
+const formatPageQuery = pageUrn => formatQuery({ page: pageUrn });
+
+/** @param {string} search  e.g. `location.search` @returns {string | null} */
+function parsePageQuery(search) {
+  const { page } = readParams(search, ['page']);
+  return page && /^urn:cite2:/.test(page) ? page : null;
+}
+
+/**
+ * The page before and after each page, within its codex (in codex order).
+ * @param {Codex[]} list
+ * @returns {Map<string, {prev: string | null, next: string | null}>}
+ */
+function pageNeighbours(list) {
+  /** @type {Map<string, {prev: string | null, next: string | null}>} */
+  const out = new Map();
+  for (const c of list) {
+    c.pages.forEach((p, i) => out.set(p.urn, { prev: i > 0 ? c.pages[i - 1].urn : null, next: i + 1 < c.pages.length ? c.pages[i + 1].urn : null }));
+  }
+  return out;
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * A small XML reader for well-formed documents such as TEI editions, with no DOM: elements with attributes and
+ * children (elements and text), entities decoded.  Comments, processing instructions, the XML declaration and a
+ * DOCTYPE are skipped.  Pure functions, so it works in the browser and in Node alike.  Convention for inlining (see
+ * scripts/build.js): imports are single-line.
+ */
+
+/**
+ * @typedef {Object} XmlElement
+ * @property {string} name                    As written, with any prefix (`tei:p`).
+ * @property {Record<string, string>} attrs
+ * @property {(XmlElement | string)[]} children  Elements and text (CDATA included, entities decoded).
+ */
+
+const ENTITIES = /** @type {Record<string, string>} */ ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" });
+
+/** Decode the character and the five predefined entity references of a text.  @param {string} s */
+function decodeEntities(s) {
+  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (all, ref) => {
+    if (ref[0] === '#') {
+      const cp = ref[1] === 'x' || ref[1] === 'X' ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : all;
+    }
+    return ENTITIES[ref] ?? all;
+  });
+}
+
+/** Name of an element without its prefix.  @param {XmlElement} el */
+function localName(el) {
+  const i = el.name.indexOf(':');
+  return i < 0 ? el.name : el.name.slice(i + 1);
+}
+
+/**
+ * Read a document.
+ * @param {string} xml
+ * @returns {XmlElement}  The root element.
+ * @throws {Error}  With the line number, if the document is not well formed.
+ */
+function parseXml(xml) {
+  const s = xml.replace(/^﻿/, '');
+  let i = 0;
+  const lineAt = (/** @type {number} */ pos) => s.slice(0, pos).split('\n').length;
+  const fail = (/** @type {string} */ msg, pos = i) => { throw new Error(`XML error at line ${lineAt(pos)}: ${msg}`); };
+  /** @type {XmlElement[]} */
+  const stack = [];
+  /** @type {XmlElement | null} */
+  let root = null;
+  const text = (/** @type {string} */ t) => {
+    if (!t) return;
+    const top = stack[stack.length - 1];
+    if (top) top.children.push(t);
+    else if (t.trim()) fail('text outside the root element');
+  };
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    if (lt < 0) { text(decodeEntities(s.slice(i))); break; }
+    if (lt > i) text(decodeEntities(s.slice(i, lt)));
+    i = lt;
+    if (s.startsWith('<!--', i)) {
+      const end = s.indexOf('-->', i + 4);
+      if (end < 0) fail('comment never closed');
+      i = end + 3;
+    } else if (s.startsWith('<![CDATA[', i)) {
+      const end = s.indexOf(']]>', i + 9);
+      if (end < 0) fail('CDATA section never closed');
+      const top = stack[stack.length - 1];
+      if (top) top.children.push(s.slice(i + 9, end));
+      i = end + 3;
+    } else if (s.startsWith('<?', i)) {
+      const end = s.indexOf('?>', i + 2);
+      if (end < 0) fail('processing instruction never closed');
+      i = end + 2;
+    } else if (s.startsWith('<!', i)) {      // DOCTYPE, possibly with an internal subset in [ ]
+      let depth = 0, j = i + 2;
+      for (; j < s.length; j++) {
+        if (s[j] === '[') depth++;
+        else if (s[j] === ']') depth--;
+        else if (s[j] === '>' && depth <= 0) break;
+      }
+      if (j >= s.length) fail('declaration never closed');
+      i = j + 1;
+    } else if (s.startsWith('</', i)) {
+      const end = s.indexOf('>', i);
+      if (end < 0) fail('end tag never closed');
+      const name = s.slice(i + 2, end).trim();
+      const open = stack.pop();
+      if (!open) fail(`end tag </${name}> with nothing open`);
+      else if (open.name !== name) fail(`end tag </${name}> does not match <${open.name}>`);
+      i = end + 1;
+    } else {
+      const m = /^<([^\s/>=]+)/.exec(s.slice(i, i + 200));
+      if (!m) fail('a "<" that does not start a tag');
+      const start = i;
+      i += m[0].length;
+      /** @type {Record<string, string>} */
+      const attrs = {};
+      for (;;) {
+        while (i < s.length && /\s/.test(s[i])) i++;
+        if (i >= s.length) fail(`tag <${m[1]}> never closed`, start);
+        if (s[i] === '>' || s.startsWith('/>', i)) break;
+        const a = /^([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)')/.exec(s.slice(i, i + 4000));
+        if (!a) fail(`bad attribute in <${m[1]}>`);
+        attrs[a[1]] = decodeEntities(a[3] ?? a[4] ?? '');
+        i += a[0].length;
+      }
+      const el = { name: m[1], attrs, children: /** @type {(XmlElement | string)[]} */ ([]) };
+      const top = stack[stack.length - 1];
+      if (top) top.children.push(el);
+      else if (root) fail('more than one root element', start);
+      else root = el;
+      if (s.startsWith('/>', i)) i += 2;
+      else { i++; stack.push(el); }
+    }
+  }
+  if (stack.length) fail(`<${stack[stack.length - 1].name}> never closed`, s.length);
+  if (!root) fail('no root element', 0);
+  return /** @type {XmlElement} */ (root);
+}
+
+/** The element children of an element.  @param {XmlElement} el @returns {XmlElement[]} */
+function childElements(el) {
+  return /** @type {XmlElement[]} */ (el.children.filter(c => typeof c !== 'string'));
+}
+
+/** Element children with a local name (any, if none given).  @param {XmlElement} el @param {string} [name] */
+function childrenNamed(el, name) {
+  return childElements(el).filter(c => name === undefined || localName(c) === name);
+}
+
+/** All descendant elements with a local name, in document order.  @param {XmlElement} el @param {string} name @returns {XmlElement[]} */
+function descendantsNamed(el, name) {
+  /** @type {XmlElement[]} */
+  const out = [];
+  for (const c of childElements(el)) {
+    if (localName(c) === name) out.push(c);
+    out.push(...descendantsNamed(c, name));
+  }
+  return out;
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * `hmt-mom`: build a CEX release from a repository where editors are working.  The repository has
+ *
+ *   header/            files of CEX (library metadata and data models), concatenated in file-name order
+ *   dse/               DSE indexing in CEX
+ *   codices-catalog/   catalog of the collections of manuscript pages, in CEX
+ *   codices-data/      the pages of the manuscripts, in CEX
+ *   images/            image collections, in CEX
+ *   textconfigs/catalog.cex     the CITE text catalog
+ *   textconfigs/citation.cex    for each text: `urn|file|citation`, the TEI XML file and how it is cited
+ *
+ * and the TEI XML files named in `citation.cex`, from which a diplomatic and a normalized edition of each text are made
+ * (`#!ctsdata` blocks).  No DOM access; the repository is reached through a `RepoSource`.  Convention for inlining (see
+ * scripts/build.js): imports are single-line.
+ */
+
+/**
+ * Where the repository is: list the file names in a directory, read a file.  Paths are relative to the repository root,
+ * with `/` separators (`header`, `textconfigs/catalog.cex`).
+ * @typedef {Object} RepoSource
+ * @property {(dir: string) => Promise<string[]>} list  File names directly in a directory (empty if there is none).
+ * @property {(path: string) => Promise<string>} read   Text of a file; rejects if there is none.
+ */
+
+/** Directories of CEX files, in the order they are concatenated. */
+const MOM_DIRS = ['header', 'dse', 'codices-catalog', 'codices-data', 'images'];
+const MOM_CATALOG = 'textconfigs/catalog.cex';
+const MOM_CITATION = 'textconfigs/citation.cex';
+/** The two ways of citing a TEI file that are understood. */
+const MOM_SCHEMES = ['TEIDivLine', 'TEIThreeDivsGrouped'];
+
+/**
+ * One line of `citation.cex`.
+ * @typedef {Object} CitationRow
+ * @property {string} urn      Version-level CTS URN, with the passage part naming what the file holds (`urn:cts:greekLit:tlg0012.tlg001.msA:23`).
+ * @property {string} file     Path of the XML file, relative to the repository root.
+ * @property {string} scheme   How it is cited: one of `MOM_SCHEMES`.
+ */
+
+/**
+ * Read `citation.cex`: a header line `urn|file|citation`, then one text per line.  Empty lines and `//` comments are ignored.
+ * @param {string} text
+ * @returns {{rows: CitationRow[], warnings: string[]}}
+ */
+function parseCitation(text) {
+  /** @type {CitationRow[]} */
+  const rows = [];
+  /** @type {string[]} */
+  const warnings = [];
+  let header = true;
+  for (const [i, raw] of text.split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line || line.startsWith('//')) continue;
+    if (header) { header = false; continue; }
+    const [urn, file, scheme] = line.split('|').map(x => x.trim());
+    if (!urn || !file || !scheme) { warnings.push(`citation.cex line ${i + 1}: expected urn|file|citation`); continue; }
+    if (!/^urn:cts:[^:]+:[^:]+:/.test(urn)) { warnings.push(`citation.cex line ${i + 1}: "${urn}" is not a CTS URN`); continue; }
+    rows.push({ urn, file, scheme });
+  }
+  return { rows, warnings };
+}
+
+/**
+ * Split a CTS URN into the version it names and its passage part.
+ * @param {string} urn  `urn:cts:greekLit:tlg5026.msAint.hmt:23`
+ * @returns {{version: string, work: string, passage: string}}  `version` is `urn:cts:greekLit:tlg5026.msAint.hmt:`, `work` the second part of the work component (`msAint`; for the *Iliad*, `tlg001`).
+ */
+function splitCtsUrn(urn) {
+  const m = /^(urn:cts:[^:]+:)([^:]+):(.*)$/.exec(urn);
+  if (!m) return { version: urn, work: '', passage: '' };
+  return { version: `${m[1]}${m[2]}:`, work: m[2].split('.')[1] ?? '', passage: m[3] };
+}
+
+// --- text of the editions ---------------------------------------------------------
+
+/** Children of a `choice` that belong to the diplomatic edition only, and to the normalized edition only. */
+const DIPLOMATIC_ONLY = new Set(['abbr', 'sic', 'orig']);
+const NORMALIZED_ONLY = new Set(['expan', 'corr', 'reg']);
+
+/**
+ * The text of an element in one of the editions: the text of every node, except that the text of `rs type="waw"` (word as
+ * word) is put in backticks, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
+ * `orig` are diplomatic; `expan`, `corr` and `reg` normalized; in any order).  Runs of white space become one space, and
+ * the ends are trimmed.
+ * @param {import('./xml-lite.js').XmlElement} el
+ * @param {'diplomatic' | 'normalized'} kind
+ * @returns {string}
+ */
+function teiText(el, kind) {
+  /** @type {string[]} */
+  const out = [];
+  /** @param {import('./xml-lite.js').XmlElement} e @param {string[]} into */
+  const walk = (e, into) => {
+    const name = localName(e);
+    if (name === 'rs' && e.attrs.type === 'waw') {
+      /** @type {string[]} */
+      const inner = [];
+      for (const c of e.children) typeof c === 'string' ? inner.push(c) : walk(c, inner);
+      into.push('`', inner.join('').replace(/\s+/g, ' ').trim(), '`');
+      return;
+    }
+    const choice = name === 'choice';
+    const block = name === 'p';
+    if (block) into.push(' ');
+    for (const c of e.children) {
+      if (typeof c === 'string') { if (!choice) into.push(c); continue; }
+      if (choice) {
+        const n = localName(c);
+        if (kind === 'diplomatic' ? NORMALIZED_ONLY.has(n) : DIPLOMATIC_ONLY.has(n)) continue;
+      }
+      walk(c, into);
+    }
+    if (block) into.push(' ');
+  };
+  walk(el, out);
+  return out.join('').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * A citable node of a TEI file with its reference.
+ * @typedef {Object} TeiPassage
+ * @property {string} ref
+ * @property {import('./xml-lite.js').XmlElement} el
+ */
+
+/**
+ * The lines of the *Iliad* (`TEIDivLine`): the `l` elements of `/TEI/text/body/div`, cited `book.line` by their `n` attributes.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} book  Only this book, or every book if empty.
+ * @returns {TeiPassage[]}
+ */
+function divLinePassages(root, book) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const text of childrenNamed(root, 'text')) {
+    for (const body of childrenNamed(text, 'body')) {
+      for (const div of childrenNamed(body, 'div')) {
+        const b = div.attrs.n;
+        if (!b || (book && b !== book)) continue;
+        for (const l of childrenNamed(div, 'l')) if (l.attrs.n) out.push({ ref: `${b}.${l.attrs.n}`, el: l });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The parts of scholia (`TEIThreeDivsGrouped`): in `/TEI/text/group[@n=book]/text[@n=work]`, each `div type="scholion"`
+ * has child `div`s `lemma`, `ref` and `comment`; the lemma and the comment are citable, as `book.scholion.lemma` and
+ * `book.scholion.comment`.  The `ref` is not part of the edition.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} work  The work id: the `n` of the `text` element (`msAint`).
+ * @param {string} book  Only this book, or every book if empty.
+ * @returns {TeiPassage[]}
+ */
+function scholiaPassages(root, work, book) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const top of childrenNamed(root, 'text')) {
+    for (const group of childrenNamed(top, 'group')) {
+      const b = group.attrs.n;
+      if (!b || (book && b !== book)) continue;
+      for (const text of childrenNamed(group, 'text')) {
+        if (text.attrs.n !== work) continue;
+        for (const sch of descendantsNamed(text, 'div')) {
+          if (sch.attrs.type !== 'scholion' || !sch.attrs.n) continue;
+          for (const part of childrenNamed(sch, 'div')) {
+            if (part.attrs.n === 'lemma' || part.attrs.n === 'comment') out.push({ ref: `${b}.${sch.attrs.n}.${part.attrs.n}`, el: part });
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * One generated edition.
+ * @typedef {Object} Edition
+ * @property {string} urn          Exemplar-level URN, e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:`.
+ * @property {'diplomatic' | 'normalized'} kind
+ * @property {{ref: string, text: string}[]} passages
+ * @property {string} file         The XML file it comes from.
+ */
+
+/**
+ * Make the diplomatic and normalized editions of a text from its XML.
+ * @param {CitationRow} row
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @returns {{editions: Edition[], warnings: string[]}}
+ */
+function makeEditions(row, root) {
+  /** @type {string[]} */
+  const warnings = [];
+  const { version, work, passage } = splitCtsUrn(row.urn);
+  const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage) : scholiaPassages(root, work, passage);
+  if (!found.length) warnings.push(`${row.urn}: no passages found in ${row.file}`);
+  /** @type {Edition[]} */
+  const editions = [];
+  for (const kind of /** @type {const} */ (['diplomatic', 'normalized'])) {
+    const seen = new Set();
+    /** @type {{ref: string, text: string}[]} */
+    const passages = [];
+    let empty = 0, bar = 0;
+    for (const p of found) {
+      if (seen.has(p.ref)) { if (kind === 'diplomatic') warnings.push(`${row.urn}: ${p.ref} occurs more than once in ${row.file} (the first is kept)`); continue; }
+      seen.add(p.ref);
+      const text = teiText(p.el, kind);
+      if (!text) { empty++; continue; }
+      if (text.includes('|')) bar++;
+      passages.push({ ref: p.ref, text: text.replace(/\|/g, ' ') });
+    }
+    if (kind === 'diplomatic' && empty) warnings.push(`${row.urn}: ${empty} passage${empty === 1 ? '' : 's'} with no text left out`);
+    if (kind === 'diplomatic' && bar) warnings.push(`${row.urn}: ${bar} passage${bar === 1 ? '' : 's'} with a "|" in the text (replaced by a space)`);
+    editions.push({ urn: `${version.slice(0, -1)}.${kind}:`, kind, passages, file: row.file });
+  }
+  return { editions, warnings };
+}
+
+/**
+ * An edition as a `#!ctsdata` block.
+ * @param {Edition} e
+ */
+function ctsDataBlock(e) {
+  return ['#!ctsdata', ...e.passages.map(p => `${e.urn}${p.ref}|${p.text}`)].join('\n') + '\n';
+}
+
+// --- assembling the release -------------------------------------------------------
+
+/**
+ * Merge `#!citerelationset` blocks that are the same relation set (same `urn`, same header line) into the first of them:
+ * the rows of the others are appended to it.  Readers of a release take one block for a relation set, so records kept in
+ * several files (say the DSE of the *Iliad* and of the scholia) have to be one block.  Blocks with the same `urn` but a
+ * different header are left alone, with a warning.
+ * @param {string} cex
+ * @returns {{text: string, merged: {urn: string, blocks: number}[], warnings: string[]}}
+ */
+function mergeRelationSets(cex) {
+  const lines = cex.split('\n');
+  /** @type {{type: string, start: number, end: number}[]} */
+  const blocks = [];
+  lines.forEach((l, i) => {
+    if (l.startsWith('#!')) blocks.push({ type: l.slice(2).trim(), start: i, end: lines.length });
+  });
+  blocks.forEach((b, i) => { if (i + 1 < blocks.length) b.end = blocks[i + 1].start; });
+  const content = (/** @type {{start: number, end: number}} */ b) => lines.slice(b.start + 1, b.end).filter(l => l.trim() && !l.startsWith('//'));
+  /** @type {Map<string, {at: number, header: string, rows: string[], blocks: number}>} */
+  const first = new Map();
+  /** @type {Set<number>} */
+  const drop = new Set();
+  /** @type {string[]} */
+  const warnings = [];
+  blocks.forEach((b, i) => {
+    if (b.type !== 'citerelationset') return;
+    const c = content(b);
+    const urn = c[0]?.startsWith('urn|') ? c[0].slice(4).trim() : '';
+    if (!urn || c.length < 3) return;
+    const seen = first.get(urn);
+    if (!seen) { first.set(urn, { at: i, header: c[2].trim(), rows: [], blocks: 1 }); return; }
+    if (seen.header !== c[2].trim()) { warnings.push(`relation set ${urn}: blocks with different headers are not merged ("${seen.header}" and "${c[2].trim()}")`); return; }
+    seen.rows.push(...c.slice(3));
+    seen.blocks++;
+    drop.add(i);
+  });
+  if (!drop.size) return { text: cex, merged: [], warnings };
+  const out = lines.slice(0, blocks[0]?.start ?? lines.length);
+  blocks.forEach((b, i) => {
+    if (drop.has(i)) return;
+    let body = lines.slice(b.start, b.end);
+    const m = [...first.values()].find(f => f.at === i && f.rows.length);
+    if (m) {
+      while (body.length && !body[body.length - 1].trim()) body.pop();
+      body = [...body, ...m.rows, ''];
+    }
+    out.push(...body);
+  });
+  return { text: out.join('\n'), merged: [...first].filter(([, f]) => f.blocks > 1).map(([urn, f]) => ({ urn, blocks: f.blocks })), warnings };
+}
+
+/**
+ * @typedef {Object} MomReport
+ * @property {{path: string, lines: number}[]} files   The CEX files concatenated, in order.
+ * @property {{urn: string, blocks: number}[]} merged  Relation sets that were kept in several files and are one block in the release.
+ * @property {{urn: string, kind: string, file: string, passages: number}[]} editions
+ * @property {string[]} warnings
+ */
+
+/** A file's text ending in a newline, followed by an empty line.  @param {string} t */
+const chunk = t => t.replace(/\s+$/, '') + '\n\n';
+
+/** The `.cex` file names of a list, in file-name order (numbers in order).  @param {string[]} names */
+function cexNames(names) {
+  return names.filter(n => /\.cex$/i.test(n) && !n.startsWith('.')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+/**
+ * Put the release together: the CEX files of the repository, then the `#!ctsdata` blocks made from the TEI files.
+ * @param {RepoSource} source
+ * @returns {Promise<{cex: string, report: MomReport}>}
+ * @throws {Error}  If `textconfigs/catalog.cex` or `textconfigs/citation.cex` cannot be read.
+ */
+async function assembleRelease(source) {
+  /** @type {MomReport} */
+  const report = { files: [], merged: [], editions: [], warnings: [] };
+  const parts = [];
+  const add = (/** @type {string} */ path, /** @type {string} */ text) => {
+    parts.push(chunk(text));
+    report.files.push({ path, lines: text.replace(/\s+$/, '').split('\n').length });
+  };
+  for (const dir of MOM_DIRS) {
+    const names = cexNames(await source.list(dir));
+    if (!names.length) report.warnings.push(`${dir}/: no CEX files found`);
+    for (const name of names) add(`${dir}/${name}`, await source.read(`${dir}/${name}`));
+  }
+  const catalog = await source.read(MOM_CATALOG).catch(() => { throw new Error(`Could not read ${MOM_CATALOG}`); });
+  add(MOM_CATALOG, catalog);
+  const merged = mergeRelationSets(parts.join(''));
+  parts.length = 0;
+  parts.push(merged.text);
+  report.merged = merged.merged;
+  report.warnings.push(...merged.warnings);
+  const citationText = await source.read(MOM_CITATION).catch(() => { throw new Error(`Could not read ${MOM_CITATION}`); });
+  const { rows, warnings } = parseCitation(citationText);
+  report.warnings.push(...warnings);
+
+  const inCatalog = new Set([...catalog.matchAll(/^(urn:cts:[^|\s]+)\|/gm)].map(m => m[1]));
+  /** @type {Map<string, import('./xml-lite.js').XmlElement | Error>} */
+  const xml = new Map();
+  for (const row of rows) {
+    if (!MOM_SCHEMES.includes(row.scheme)) { report.warnings.push(`${row.urn}: unknown citation scheme "${row.scheme}" (text skipped)`); continue; }
+    if (!inCatalog.has(splitCtsUrn(row.urn).version)) report.warnings.push(`${row.urn}: its version is not in ${MOM_CATALOG}`);
+    if (!xml.has(row.file)) {
+      try { xml.set(row.file, parseXml(await source.read(row.file))); }
+      catch (e) { xml.set(row.file, e instanceof Error ? e : new Error(String(e))); }
+    }
+    const root = xml.get(row.file);
+    if (root instanceof Error) { report.warnings.push(`${row.urn}: ${row.file}: ${root.message}`); continue; }
+    const made = makeEditions(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
+    report.warnings.push(...made.warnings);
+    for (const e of made.editions) {
+      parts.push(chunk(ctsDataBlock(e)));
+      report.editions.push({ urn: e.urn, kind: e.kind, file: e.file, passages: e.passages.length });
+    }
+  }
+  return { cex: parts.join(''), report };
+}
+
+// --- ways to reach the repository -------------------------------------------------
+
+/** Names of the files in a directory listing page (the links that are plain file names).  @param {string} html */
+function namesInListing(html) {
+  /** @type {string[]} */
+  const names = [];
+  for (const m of html.matchAll(/href\s*=\s*"([^"]*)"/gi)) {
+    const href = m[1].split('#')[0].split('?')[0];
+    if (!href || href.startsWith('/') || href.startsWith('.') || href.includes('/') || /^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
+    try { names.push(decodeURIComponent(href)); } catch { names.push(href); }
+  }
+  return [...new Set(names)];
+}
+
+/**
+ * The repository on a web server: the directory above the page.  Directories are read from the server's listing pages.
+ * @param {string} base  Address of the repository root, ending in `/`.
+ * @param {(url: string) => Promise<{ok: boolean, status: number, text(): Promise<string>}>} [fetcher]
+ * @returns {RepoSource}
+ */
+function webSource(base, fetcher = url => fetch(url)) {
+  const url = (/** @type {string} */ p) => base + p.split('/').map(encodeURIComponent).join('/');
+  return {
+    async list(dir) {
+      const r = await fetcher(url(dir) + '/');
+      return r.ok ? namesInListing(await r.text()) : [];
+    },
+    async read(path) {
+      const r = await fetcher(url(path));
+      if (!r.ok) throw new Error(`Could not read ${path}: HTTP ${r.status}`);
+      return r.text();
+    },
+  };
+}
+
+/**
+ * The repository as chosen with a folder picker (`<input type="file" webkitdirectory>`): the files with their
+ * `webkitRelativePath` (`va23-rev/header/0.library.cex`); the folder's own name is dropped.
+ * @param {{webkitRelativePath?: string, name: string, text(): Promise<string>}[]} files
+ * @returns {RepoSource}
+ */
+function folderSource(files) {
+  /** @type {Map<string, {text(): Promise<string>}>} */
+  const byPath = new Map();
+  for (const f of files) {
+    const parts = (f.webkitRelativePath || f.name).split('/');
+    byPath.set(parts.slice(1).join('/'), f);
+  }
+  return {
+    async list(dir) {
+      const prefix = dir ? dir + '/' : '';
+      return [...byPath.keys()].filter(p => p.startsWith(prefix) && !p.slice(prefix.length).includes('/')).map(p => p.slice(prefix.length));
+    },
+    async read(path) {
+      const f = byPath.get(path);
+      if (!f) throw new Error(`Could not read ${path}: not in the folder`);
+      return f.text();
+    },
+  };
+}
+
+/**
+ * A repository held in memory (for tests).
+ * @param {Record<string, string>} files  Path to text.
+ * @returns {RepoSource}
+ */
+function memorySource(files) {
+  return {
+    async list(dir) {
+      const prefix = dir ? dir + '/' : '';
+      return Object.keys(files).filter(p => p.startsWith(prefix) && !p.slice(prefix.length).includes('/')).map(p => p.slice(prefix.length));
+    },
+    async read(path) {
+      if (!Object.hasOwn(files, path)) throw new Error(`Could not read ${path}`);
+      return files[path];
+    },
+  };
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Carrying a release that was dropped on an app (or chosen with its file picker) to the apps its links open.  A file
+ * has no address that another page could fetch, so the data itself goes from tab to tab with `postMessage`:
+ *
+ * - An app that holds a dropped release opens its links with `openApp` (the link click is taken over by app-links.js),
+ *   keeping the new window's link back to the opener, and remembers the window.
+ * - An app that starts with an opener (`window.opener`) asks it for a release (`loadRelease`).  The opener answers a
+ *   window it opened itself, with the text and the file name, or with nothing if it has none; the new app then reads
+ *   that release instead of fetching the default one.  It becomes a holder too, so its own links carry the release on.
+ * - An app that holds no dropped release changes nothing: its links open without an opener (as plain `noopener`
+ *   links), the new app has no opener, asks nothing and loads the default release as before.
+ *
+ * Messages are only taken from the window that opened this one (when asking) or from windows this one opened (when
+ * answering); the text goes through the usual release parser.  Works between `file://` pages, web servers and GitHub
+ * Pages alike (`postMessage` does not need the pages to share an origin).  Nothing is stored.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+const RS_REQUEST = 'hmt-release-request';
+const RS_DATA = 'hmt-release';
+/** How long a window that has an opener waits for its answer (ms). */
+const RS_WAIT = 2500;
+
+/** @type {{name: string, text: string} | null} */
+let rsShared = null;
+/** @type {Set<Window>} */
+const rsChildren = new Set();
+let rsListening = false;
+
+/** The release that was dropped here, or passed on by the app that opened this one (null if none). */
+function sharedRelease() { return rsShared; }
+
+/**
+ * Remember a dropped release, so that links carry it, and show its name in the header.
+ * @param {string} name  File name.
+ * @param {string} text  The release.
+ */
+function setSharedRelease(name, text) {
+  rsShared = { name, text };
+  if (typeof document !== 'undefined') rsBadge(name);
+}
+
+/** Show (or update) the name of the shared release in the header (`.appmeta`). @param {string} name */
+function rsBadge(name) {
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  let b = /** @type {HTMLElement | null} */ (document.getElementById('shared-release'));
+  if (!b) {
+    b = document.createElement('span');
+    b.id = 'shared-release';
+    b.style.fontWeight = '600';
+    b.title = 'This app uses a release that was dropped on it (or on the app that opened it), not the default one. Links to other apps carry it along.';
+    meta.insertBefore(b, meta.querySelector('.linkswitch') || meta.querySelector('.version'));
+  }
+  b.textContent = `Release: ${name}`;
+}
+
+/**
+ * Parse a release from a dropped or chosen file and keep it for the links.  Use instead of `readReleaseFile`.
+ * @param {File | Blob} file
+ */
+async function readDroppedRelease(file) {
+  const text = await file.text();
+  const release = parseRelease(text);
+  setSharedRelease(/** @type {File} */ (file).name || 'release', text);
+  return release;
+}
+
+/** Answer the windows this one opened when they ask for the release. */
+function rsListen() {
+  if (rsListening) return;
+  rsListening = true;
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.type !== RS_REQUEST) return;
+    const from = /** @type {Window} */ (e.source);
+    if (!from || !rsChildren.has(from)) return;
+    try {
+      from.postMessage(rsShared ? { type: RS_DATA, name: rsShared.name, text: rsShared.text } : { type: RS_DATA }, '*');
+    } catch (err) { /* the window is gone */ }
+  });
+}
+
+/**
+ * Open an app in a new tab.  With a shared release the new tab keeps its opener and will be given the release; without
+ * one it opens as a plain `noopener` tab.
+ * @param {string} href
+ * @returns {Window | null}
+ */
+function openApp(href) {
+  if (rsShared) {
+    const w = window.open(href, '_blank');
+    if (w) { rsChildren.add(w); rsListen(); return w; }
+  }
+  return window.open(href, '_blank', 'noopener');
+}
+
+/**
+ * Ask the window that opened this one for its release.
+ * @param {number} [wait]  Milliseconds to wait for the answer.
+ * @returns {Promise<{name: string, text: string} | null>}  Null if there is no opener, it has none, or it does not answer.
+ */
+function requestSharedRelease(wait = RS_WAIT) {
+  if (typeof window === 'undefined' || !window.opener || window.opener === window || window.opener.closed) return Promise.resolve(null);
+  const opener = window.opener;
+  return new Promise(resolve => {
+    /** @type {any} */ let timer = 0;
+    /** @param {MessageEvent} e */
+    const onMessage = e => {
+      if (e.source !== opener) return;
+      const d = e.data;
+      if (!d || d.type !== RS_DATA) return;
+      finish(typeof d.name === 'string' && typeof d.text === 'string' && d.text ? { name: d.name, text: d.text } : null);
+    };
+    /** @param {{name: string, text: string} | null} v */
+    const finish = v => { clearTimeout(timer); window.removeEventListener('message', onMessage); resolve(v); };
+    window.addEventListener('message', onMessage);
+    timer = setTimeout(() => finish(null), wait);
+    try { opener.postMessage({ type: RS_REQUEST }, '*'); } catch (e) { finish(null); }
+  });
+}
+
+/**
+ * Load the release at startup: the one the opening app holds, if there is one, else the default release.  Use instead
+ * of `fetchRelease()`.
+ */
+async function loadRelease() {
+  const given = await requestSharedRelease();
+  if (given) {
+    try {
+      const release = parseRelease(given.text);
+      setSharedRelease(given.name, given.text);
+      return release;
+    } catch (e) { /* not a release after all: use the default one */ }
+  }
+  return fetchRelease();
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
+ * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
+ * is shared by the apps (and tabs) that can read it.
+ *
+ * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
+ * switch to its header (`.appmeta`).
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+/** The apps on GitHub Pages. */
+const APP_SITE = 'https://neelsmith.github.io/hmt-apps/';
+
+const AL_KEY = 'hmt-apps.relative-links';
+let alRelative = true;
+
+/**
+ * Address of an app.
+ * @param {string} name  App name without `.html`, e.g. `codices`.
+ * @param {Record<string, string | number | null | undefined>} [params]  Query-string parameters.
+ * @param {boolean} [relative]  Relative to the page (default) or the one on GitHub Pages.
+ */
+function appHref(name, params = {}, relative = true) {
+  return (relative ? '' : APP_SITE) + `${name}.html` + formatQuery(params);
+}
+
+/** Do links now use relative addresses? */
+function relativeLinks() { return alRelative; }
+
+/** Address of an app under the current setting. @param {string} name @param {Record<string, string | number | null | undefined>} [params] */
+function appUrl(name, params = {}) { return appHref(name, params, alRelative); }
+
+/**
+ * Point a link at an app, and keep it right when the switch is changed.
+ * @param {HTMLAnchorElement} a
+ * @param {string} name
+ * @param {Record<string, string | number | null | undefined>} [params]
+ * @returns {HTMLAnchorElement}
+ */
+function appLink(a, name, params = {}) {
+  a.dataset.hmtApp = name;
+  a.dataset.hmtParams = JSON.stringify(params);
+  a.href = appUrl(name, params);
+  return a;
+}
+
+/** Set the address of every app link of the page again. */
+function alRefresh() {
+  for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[data-hmt-app]'))) {
+    a.href = appUrl(/** @type {string} */ (a.dataset.hmtApp), JSON.parse(a.dataset.hmtParams || '{}'));
+  }
+}
+
+/**
+ * Change the setting, redo the links of the page, and (unless `remember` is false) keep it in the browser.
+ * @param {boolean} on
+ * @param {boolean} [remember]
+ */
+function setRelativeLinks(on, remember = true) {
+  alRelative = on;
+  if (typeof document !== 'undefined') alRefresh();
+  if (remember) { try { localStorage.setItem(AL_KEY, on ? '1' : '0'); } catch (e) { /* the browser does not keep it */ } }
+}
+
+/** Read the remembered setting, if the browser has one. */
+function alStored() {
+  try { const v = localStorage.getItem(AL_KEY); return v === '0' ? false : v === '1' ? true : null; } catch (e) { return null; }
+}
+
+/** Put the switch "Relative links" in the header of the app and read the remembered setting. */
+function initLinkSwitch() {
+  const stored = alStored();
+  if (stored !== null) alRelative = stored;
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  const st = document.createElement('style');
+  st.textContent = '.linkswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .linkswitch input { margin: 0; }';
+  document.head.appendChild(st);
+  const label = document.createElement('label');
+  label.className = 'linkswitch';
+  label.title = 'On: links to other apps find them in the same folder (or on the same site). Off: links go to the apps on GitHub Pages.';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = alRelative;
+  box.addEventListener('change', () => setRelativeLinks(box.checked));
+  label.append(box, 'Relative links');
+  const version = meta.querySelector('.version');
+  meta.insertBefore(label, version);
+  window.addEventListener('storage', e => {
+    if (e.key === AL_KEY && e.newValue !== null) { box.checked = e.newValue === '1'; setRelativeLinks(box.checked, false); }
+  });
+  alRefresh();
+}
+
+/**
+ * With a dropped release, a plain click on an app link opens the app so that it can be given the release (see
+ * release-share.js).  Other clicks (new tab by middle or modifier click, "open in a new tab" from the menu) open the
+ * plain link, without the release; with no dropped release nothing is taken over.
+ */
+function alClick(/** @type {MouseEvent} */ e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target instanceof Element ? /** @type {HTMLAnchorElement | null} */ (e.target.closest('a[data-hmt-app]')) : null;
+  if (!a || !sharedRelease()) return;
+  e.preventDefault();
+  openApp(a.href);
+}
+
+if (typeof document !== 'undefined') {
+  initLinkSwitch();
+  document.addEventListener('click', alClick);
+}
+
+</script>
+<script>
+// Browser UI for hmt-mom: assemble a release from the repository above this page (or a folder the user chooses), parse it,
+// and offer its codices and their pages.  Uses the shared sources inlined ahead of this file (see index.html).
+(function () {
+  const $ = id => document.getElementById(id);
+  const n = x => x.toLocaleString('en');
+  const plural = (k, one, many) => `${n(k)} ${k === 1 ? one : many}`;
+
+  /** @type {string} */ let cex = '';
+  /** @type {Codex[]} */ let cx = [];
+  /** @type {Map<string, Set<string>>} */ let passagesOn = new Map();     // page URN -> the passages the DSE indexes to it
+
+  /** The apps a chosen page is opened in, each with the release built here and the page as its `page` parameter. */
+  const TARGETS = [
+    { name: 'charusage', label: 'Character set usage', what: 'the code points of the texts on the page' },
+    { name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
+    { name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
+    { name: 'dsecheck-paginated', summary: true, label: 'DSE check by page', what: 'scholia the DSE does not index, and DSE records for scholia the editions lack, on the page' },
+    { name: 'dsecheck-viz', summary: true, label: 'DSE check, light table', what: 'the codex as thumbnails badged with the DSE problems on each page, this page marked' },
+    { name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
+  ];
+
+  function setStatus(msg) { $('status').textContent = msg; }
+
+  function showPicker(msg) {
+    $('built').hidden = true; $('choose').hidden = true;
+    $('problem').textContent = msg;
+    $('source').hidden = false;
+  }
+
+  function fillTable(id, rows) {
+    const body = $(id).querySelector('tbody');
+    body.textContent = '';
+    for (const cells of rows) {
+      const tr = document.createElement('tr');
+      cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (typeof c === 'number') { td.className = 'num'; td.textContent = n(c); } tr.appendChild(td); });
+      body.appendChild(tr);
+    }
+  }
+
+  /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings */
+  function showReport(report, parseWarnings) {
+    const passages = report.editions.reduce((s, e) => s + e.passages, 0);
+    $('built-sum').textContent = `${plural(report.files.length, 'CEX file', 'CEX files')} concatenated, then ${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML: ${n(cex.split('\n').length)} lines in all.${report.merged.length ? ' ' + report.merged.map(m => `${plural(m.blocks, 'block', 'blocks')} of the relation set ${m.urn} were merged into one.`).join(' ') : ''}`;
+    $('files-sum').textContent = `CEX files (${report.files.length})`;
+    fillTable('files', report.files.map(f => [f.path, f.lines]));
+    $('eds-sum').textContent = `Editions made from XML (${report.editions.length})`;
+    fillTable('eds', report.editions.map(e => [e.urn, e.file, e.passages]));
+    const warns = [...report.warnings, ...parseWarnings.map(w => `release: ${w}`)];
+    $('warn-box').hidden = warns.length === 0;
+    $('warn-sum').textContent = `${plural(warns.length, 'warning', 'warnings')}`;
+    const ul = $('warn');
+    ul.textContent = '';
+    for (const w of warns) { const li = document.createElement('li'); li.textContent = w; ul.appendChild(li); }
+    $('built').hidden = false;
+  }
+
+  /** Menu of the codices; if there is only one, it is chosen. */
+  function showCodices(release) {
+    cx = codices(release);
+    const sel = $('codex');
+    sel.textContent = '';
+    if (cx.length !== 1) sel.appendChild(new Option(cx.length ? 'Choose a codex…' : 'No codex in this release', ''));
+    cx.forEach((c, i) => sel.appendChild(new Option(`${c.label} (${plural(c.pages.length, 'page', 'pages')})`, String(i))));
+    sel.disabled = cx.length === 0;
+    $('choose').hidden = false;
+    $('selection').hidden = true;
+    $('links').hidden = true;
+    if (cx.length === 1) sel.value = '0';
+    showPages();
+  }
+
+  /** Menu of the pages of the chosen codex. */
+  function showPages() {
+    const sel = $('page');
+    sel.textContent = '';
+    $('selection').hidden = true;
+    $('links').hidden = true;
+    const c = cx[Number($('codex').value)];
+    $('page-box').hidden = !c;
+    if (!c) return;
+    sel.appendChild(new Option('Choose a page…', ''));
+    c.pages.forEach((p, i) => { const o = new Option(p.short, String(i)); o.title = p.label; sel.appendChild(o); });
+  }
+
+  /** List the chosen page. */
+  function showSelection() {
+    const c = cx[Number($('codex').value)];
+    const p = c && $('page').value !== '' ? c.pages[Number($('page').value)] : null;
+    $('selection').hidden = !p;
+    $('links').hidden = !p;
+    if (!p) return;
+    $('s-codex').textContent = `${c.label} (${c.urn})`;
+    $('s-page').textContent = p.label;
+    $('s-urn').textContent = p.urn;
+    $('s-seq').textContent = String(p.sequence);
+    $('s-psg').textContent = n((passagesOn.get(p.urn) ?? new Set()).size);
+    $('s-img').textContent = p.image || '(none)';
+    $('link-list').textContent = '';
+    $('summary-list').textContent = '';
+    for (const t of TARGETS) {
+      const ul = $(t.summary ? 'summary-list' : 'link-list');
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      appLink(a, t.name, { page: p.urn });
+      a.target = '_blank'; a.rel = 'noopener';     // a plain click is taken over by app-links.js, which passes the release on
+      a.textContent = t.label;
+      const what = document.createElement('span'); what.className = 'what'; what.textContent = t.what;
+      li.append(a, what);
+      ul.appendChild(li);
+    }
+  }
+
+  /** The passages the DSE records index to each page, by page URN. @param {import('./hmt-release.js').HmtRelease} release */
+  function indexedPassages(release) {
+    /** @type {Map<string, Set<string>>} */
+    const out = new Map();
+    for (const row of release.relationSets().find(r => r.urn === DSE_URN)?.rows ?? []) {
+      const page = (row.surface ?? '').trim(), key = dseKey(row.passage ?? '');
+      if (!page || !key) continue;
+      if (!out.has(page)) out.set(page, new Set());
+      out.get(page).add(key);
+    }
+    return out;
+  }
+
+  /** Build the release from a source and show the menus. @param {RepoSource} source @param {string} where */
+  async function run(source, where) {
+    setStatus(`Reading the repository ${where}…`);
+    const { cex: text, report } = await assembleRelease(source);
+    if (!report.files.some(f => f.path.startsWith('header/'))) throw new Error('no CEX files found in header/ (a web server must list directories for this page to read them)');
+    cex = text;
+    setSharedRelease('built from the repository', text);      // the links carry it to the apps they open
+    const release = parseRelease(text);
+    $('source').hidden = true;
+    passagesOn = indexedPassages(release);
+    showReport(report, release.validate());
+    showCodices(release);
+    setStatus(`${release.library.name}: ${plural(release.ctsData().length, 'passage', 'passages')} of text, ${plural(cx.reduce((s, c) => s + c.pages.length, 0), 'page', 'pages')}`);
+  }
+
+  function save() {
+    const blob = new Blob([cex], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'hmt-mom.cex';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  async function fromFolder(files) {
+    try { await run(folderSource(files), 'you chose'); }
+    catch (e) { showPicker(`${e.message || e}. Is this the repository folder?`); setStatus(''); }
+  }
+
+  $('pick').addEventListener('change', e => { const f = [...e.target.files]; if (f.length) fromFolder(f); });
+  $('codex').addEventListener('change', showPages);
+  $('page').addEventListener('change', showSelection);
+  $('save').addEventListener('click', save);
+  $('again').addEventListener('click', () => { $('pick').value = ''; init(); });
+
+  async function init() {
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      try {
+        await run(webSource(new URL('../', location.href).href), 'above this page');
+        return;
+      } catch (e) {
+        showPicker(`Could not read the repository above this page (${e.message || e}).`);
+        setStatus('');
+        return;
+      }
+    }
+    showPicker('This page was opened from a file, so the browser does not let it read the folder above it.');
+    setStatus('');
+  }
+  init();
+})();
+
+</script>
+</body>
+</html>

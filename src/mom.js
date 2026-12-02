@@ -1,0 +1,427 @@
+// @ts-check
+/**
+ * `hmt-mom`: build a CEX release from a repository where editors are working.  The repository has
+ *
+ *   header/            files of CEX (library metadata and data models), concatenated in file-name order
+ *   dse/               DSE indexing in CEX
+ *   codices-catalog/   catalog of the collections of manuscript pages, in CEX
+ *   codices-data/      the pages of the manuscripts, in CEX
+ *   images/            image collections, in CEX
+ *   textconfigs/catalog.cex     the CITE text catalog
+ *   textconfigs/citation.cex    for each text: `urn|file|citation`, the TEI XML file and how it is cited
+ *
+ * and the TEI XML files named in `citation.cex`, from which a diplomatic and a normalized edition of each text are made
+ * (`#!ctsdata` blocks).  No DOM access; the repository is reached through a `RepoSource`.  Convention for inlining (see
+ * scripts/build.js): imports are single-line.
+ */
+import { parseXml, localName, childrenNamed, descendantsNamed } from './xml-lite.js';
+
+/**
+ * Where the repository is: list the file names in a directory, read a file.  Paths are relative to the repository root,
+ * with `/` separators (`header`, `textconfigs/catalog.cex`).
+ * @typedef {Object} RepoSource
+ * @property {(dir: string) => Promise<string[]>} list  File names directly in a directory (empty if there is none).
+ * @property {(path: string) => Promise<string>} read   Text of a file; rejects if there is none.
+ */
+
+/** Directories of CEX files, in the order they are concatenated. */
+export const MOM_DIRS = ['header', 'dse', 'codices-catalog', 'codices-data', 'images'];
+export const MOM_CATALOG = 'textconfigs/catalog.cex';
+export const MOM_CITATION = 'textconfigs/citation.cex';
+/** The two ways of citing a TEI file that are understood. */
+export const MOM_SCHEMES = ['TEIDivLine', 'TEIThreeDivsGrouped'];
+
+/**
+ * One line of `citation.cex`.
+ * @typedef {Object} CitationRow
+ * @property {string} urn      Version-level CTS URN, with the passage part naming what the file holds (`urn:cts:greekLit:tlg0012.tlg001.msA:23`).
+ * @property {string} file     Path of the XML file, relative to the repository root.
+ * @property {string} scheme   How it is cited: one of `MOM_SCHEMES`.
+ */
+
+/**
+ * Read `citation.cex`: a header line `urn|file|citation`, then one text per line.  Empty lines and `//` comments are ignored.
+ * @param {string} text
+ * @returns {{rows: CitationRow[], warnings: string[]}}
+ */
+export function parseCitation(text) {
+  /** @type {CitationRow[]} */
+  const rows = [];
+  /** @type {string[]} */
+  const warnings = [];
+  let header = true;
+  for (const [i, raw] of text.split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line || line.startsWith('//')) continue;
+    if (header) { header = false; continue; }
+    const [urn, file, scheme] = line.split('|').map(x => x.trim());
+    if (!urn || !file || !scheme) { warnings.push(`citation.cex line ${i + 1}: expected urn|file|citation`); continue; }
+    if (!/^urn:cts:[^:]+:[^:]+:/.test(urn)) { warnings.push(`citation.cex line ${i + 1}: "${urn}" is not a CTS URN`); continue; }
+    rows.push({ urn, file, scheme });
+  }
+  return { rows, warnings };
+}
+
+/**
+ * Split a CTS URN into the version it names and its passage part.
+ * @param {string} urn  `urn:cts:greekLit:tlg5026.msAint.hmt:23`
+ * @returns {{version: string, work: string, passage: string}}  `version` is `urn:cts:greekLit:tlg5026.msAint.hmt:`, `work` the second part of the work component (`msAint`; for the *Iliad*, `tlg001`).
+ */
+export function splitCtsUrn(urn) {
+  const m = /^(urn:cts:[^:]+:)([^:]+):(.*)$/.exec(urn);
+  if (!m) return { version: urn, work: '', passage: '' };
+  return { version: `${m[1]}${m[2]}:`, work: m[2].split('.')[1] ?? '', passage: m[3] };
+}
+
+// --- text of the editions ---------------------------------------------------------
+
+/** Children of a `choice` that belong to the diplomatic edition only, and to the normalized edition only. */
+const DIPLOMATIC_ONLY = new Set(['abbr', 'sic', 'orig']);
+const NORMALIZED_ONLY = new Set(['expan', 'corr', 'reg']);
+
+/**
+ * The text of an element in one of the editions: the text of every node, except that the text of `rs type="waw"` (word as
+ * word) is put in backticks, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
+ * `orig` are diplomatic; `expan`, `corr` and `reg` normalized; in any order).  Runs of white space become one space, and
+ * the ends are trimmed.
+ * @param {import('./xml-lite.js').XmlElement} el
+ * @param {'diplomatic' | 'normalized'} kind
+ * @returns {string}
+ */
+export function teiText(el, kind) {
+  /** @type {string[]} */
+  const out = [];
+  /** @param {import('./xml-lite.js').XmlElement} e @param {string[]} into */
+  const walk = (e, into) => {
+    const name = localName(e);
+    if (name === 'rs' && e.attrs.type === 'waw') {
+      /** @type {string[]} */
+      const inner = [];
+      for (const c of e.children) typeof c === 'string' ? inner.push(c) : walk(c, inner);
+      into.push('`', inner.join('').replace(/\s+/g, ' ').trim(), '`');
+      return;
+    }
+    const choice = name === 'choice';
+    const block = name === 'p';
+    if (block) into.push(' ');
+    for (const c of e.children) {
+      if (typeof c === 'string') { if (!choice) into.push(c); continue; }
+      if (choice) {
+        const n = localName(c);
+        if (kind === 'diplomatic' ? NORMALIZED_ONLY.has(n) : DIPLOMATIC_ONLY.has(n)) continue;
+      }
+      walk(c, into);
+    }
+    if (block) into.push(' ');
+  };
+  walk(el, out);
+  return out.join('').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * A citable node of a TEI file with its reference.
+ * @typedef {Object} TeiPassage
+ * @property {string} ref
+ * @property {import('./xml-lite.js').XmlElement} el
+ */
+
+/**
+ * The lines of the *Iliad* (`TEIDivLine`): the `l` elements of `/TEI/text/body/div`, cited `book.line` by their `n` attributes.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} book  Only this book, or every book if empty.
+ * @returns {TeiPassage[]}
+ */
+export function divLinePassages(root, book) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const text of childrenNamed(root, 'text')) {
+    for (const body of childrenNamed(text, 'body')) {
+      for (const div of childrenNamed(body, 'div')) {
+        const b = div.attrs.n;
+        if (!b || (book && b !== book)) continue;
+        for (const l of childrenNamed(div, 'l')) if (l.attrs.n) out.push({ ref: `${b}.${l.attrs.n}`, el: l });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The parts of scholia (`TEIThreeDivsGrouped`): in `/TEI/text/group[@n=book]/text[@n=work]`, each `div type="scholion"`
+ * has child `div`s `lemma`, `ref` and `comment`; the lemma and the comment are citable, as `book.scholion.lemma` and
+ * `book.scholion.comment`.  The `ref` is not part of the edition.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} work  The work id: the `n` of the `text` element (`msAint`).
+ * @param {string} book  Only this book, or every book if empty.
+ * @returns {TeiPassage[]}
+ */
+export function scholiaPassages(root, work, book) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const top of childrenNamed(root, 'text')) {
+    for (const group of childrenNamed(top, 'group')) {
+      const b = group.attrs.n;
+      if (!b || (book && b !== book)) continue;
+      for (const text of childrenNamed(group, 'text')) {
+        if (text.attrs.n !== work) continue;
+        for (const sch of descendantsNamed(text, 'div')) {
+          if (sch.attrs.type !== 'scholion' || !sch.attrs.n) continue;
+          for (const part of childrenNamed(sch, 'div')) {
+            if (part.attrs.n === 'lemma' || part.attrs.n === 'comment') out.push({ ref: `${b}.${sch.attrs.n}.${part.attrs.n}`, el: part });
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * One generated edition.
+ * @typedef {Object} Edition
+ * @property {string} urn          Exemplar-level URN, e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:`.
+ * @property {'diplomatic' | 'normalized'} kind
+ * @property {{ref: string, text: string}[]} passages
+ * @property {string} file         The XML file it comes from.
+ */
+
+/**
+ * Make the diplomatic and normalized editions of a text from its XML.
+ * @param {CitationRow} row
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @returns {{editions: Edition[], warnings: string[]}}
+ */
+export function makeEditions(row, root) {
+  /** @type {string[]} */
+  const warnings = [];
+  const { version, work, passage } = splitCtsUrn(row.urn);
+  const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage) : scholiaPassages(root, work, passage);
+  if (!found.length) warnings.push(`${row.urn}: no passages found in ${row.file}`);
+  /** @type {Edition[]} */
+  const editions = [];
+  for (const kind of /** @type {const} */ (['diplomatic', 'normalized'])) {
+    const seen = new Set();
+    /** @type {{ref: string, text: string}[]} */
+    const passages = [];
+    let empty = 0, bar = 0;
+    for (const p of found) {
+      if (seen.has(p.ref)) { if (kind === 'diplomatic') warnings.push(`${row.urn}: ${p.ref} occurs more than once in ${row.file} (the first is kept)`); continue; }
+      seen.add(p.ref);
+      const text = teiText(p.el, kind);
+      if (!text) { empty++; continue; }
+      if (text.includes('|')) bar++;
+      passages.push({ ref: p.ref, text: text.replace(/\|/g, ' ') });
+    }
+    if (kind === 'diplomatic' && empty) warnings.push(`${row.urn}: ${empty} passage${empty === 1 ? '' : 's'} with no text left out`);
+    if (kind === 'diplomatic' && bar) warnings.push(`${row.urn}: ${bar} passage${bar === 1 ? '' : 's'} with a "|" in the text (replaced by a space)`);
+    editions.push({ urn: `${version.slice(0, -1)}.${kind}:`, kind, passages, file: row.file });
+  }
+  return { editions, warnings };
+}
+
+/**
+ * An edition as a `#!ctsdata` block.
+ * @param {Edition} e
+ */
+export function ctsDataBlock(e) {
+  return ['#!ctsdata', ...e.passages.map(p => `${e.urn}${p.ref}|${p.text}`)].join('\n') + '\n';
+}
+
+// --- assembling the release -------------------------------------------------------
+
+/**
+ * Merge `#!citerelationset` blocks that are the same relation set (same `urn`, same header line) into the first of them:
+ * the rows of the others are appended to it.  Readers of a release take one block for a relation set, so records kept in
+ * several files (say the DSE of the *Iliad* and of the scholia) have to be one block.  Blocks with the same `urn` but a
+ * different header are left alone, with a warning.
+ * @param {string} cex
+ * @returns {{text: string, merged: {urn: string, blocks: number}[], warnings: string[]}}
+ */
+export function mergeRelationSets(cex) {
+  const lines = cex.split('\n');
+  /** @type {{type: string, start: number, end: number}[]} */
+  const blocks = [];
+  lines.forEach((l, i) => {
+    if (l.startsWith('#!')) blocks.push({ type: l.slice(2).trim(), start: i, end: lines.length });
+  });
+  blocks.forEach((b, i) => { if (i + 1 < blocks.length) b.end = blocks[i + 1].start; });
+  const content = (/** @type {{start: number, end: number}} */ b) => lines.slice(b.start + 1, b.end).filter(l => l.trim() && !l.startsWith('//'));
+  /** @type {Map<string, {at: number, header: string, rows: string[], blocks: number}>} */
+  const first = new Map();
+  /** @type {Set<number>} */
+  const drop = new Set();
+  /** @type {string[]} */
+  const warnings = [];
+  blocks.forEach((b, i) => {
+    if (b.type !== 'citerelationset') return;
+    const c = content(b);
+    const urn = c[0]?.startsWith('urn|') ? c[0].slice(4).trim() : '';
+    if (!urn || c.length < 3) return;
+    const seen = first.get(urn);
+    if (!seen) { first.set(urn, { at: i, header: c[2].trim(), rows: [], blocks: 1 }); return; }
+    if (seen.header !== c[2].trim()) { warnings.push(`relation set ${urn}: blocks with different headers are not merged ("${seen.header}" and "${c[2].trim()}")`); return; }
+    seen.rows.push(...c.slice(3));
+    seen.blocks++;
+    drop.add(i);
+  });
+  if (!drop.size) return { text: cex, merged: [], warnings };
+  const out = lines.slice(0, blocks[0]?.start ?? lines.length);
+  blocks.forEach((b, i) => {
+    if (drop.has(i)) return;
+    let body = lines.slice(b.start, b.end);
+    const m = [...first.values()].find(f => f.at === i && f.rows.length);
+    if (m) {
+      while (body.length && !body[body.length - 1].trim()) body.pop();
+      body = [...body, ...m.rows, ''];
+    }
+    out.push(...body);
+  });
+  return { text: out.join('\n'), merged: [...first].filter(([, f]) => f.blocks > 1).map(([urn, f]) => ({ urn, blocks: f.blocks })), warnings };
+}
+
+/**
+ * @typedef {Object} MomReport
+ * @property {{path: string, lines: number}[]} files   The CEX files concatenated, in order.
+ * @property {{urn: string, blocks: number}[]} merged  Relation sets that were kept in several files and are one block in the release.
+ * @property {{urn: string, kind: string, file: string, passages: number}[]} editions
+ * @property {string[]} warnings
+ */
+
+/** A file's text ending in a newline, followed by an empty line.  @param {string} t */
+const chunk = t => t.replace(/\s+$/, '') + '\n\n';
+
+/** The `.cex` file names of a list, in file-name order (numbers in order).  @param {string[]} names */
+export function cexNames(names) {
+  return names.filter(n => /\.cex$/i.test(n) && !n.startsWith('.')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+/**
+ * Put the release together: the CEX files of the repository, then the `#!ctsdata` blocks made from the TEI files.
+ * @param {RepoSource} source
+ * @returns {Promise<{cex: string, report: MomReport}>}
+ * @throws {Error}  If `textconfigs/catalog.cex` or `textconfigs/citation.cex` cannot be read.
+ */
+export async function assembleRelease(source) {
+  /** @type {MomReport} */
+  const report = { files: [], merged: [], editions: [], warnings: [] };
+  const parts = [];
+  const add = (/** @type {string} */ path, /** @type {string} */ text) => {
+    parts.push(chunk(text));
+    report.files.push({ path, lines: text.replace(/\s+$/, '').split('\n').length });
+  };
+  for (const dir of MOM_DIRS) {
+    const names = cexNames(await source.list(dir));
+    if (!names.length) report.warnings.push(`${dir}/: no CEX files found`);
+    for (const name of names) add(`${dir}/${name}`, await source.read(`${dir}/${name}`));
+  }
+  const catalog = await source.read(MOM_CATALOG).catch(() => { throw new Error(`Could not read ${MOM_CATALOG}`); });
+  add(MOM_CATALOG, catalog);
+  const merged = mergeRelationSets(parts.join(''));
+  parts.length = 0;
+  parts.push(merged.text);
+  report.merged = merged.merged;
+  report.warnings.push(...merged.warnings);
+  const citationText = await source.read(MOM_CITATION).catch(() => { throw new Error(`Could not read ${MOM_CITATION}`); });
+  const { rows, warnings } = parseCitation(citationText);
+  report.warnings.push(...warnings);
+
+  const inCatalog = new Set([...catalog.matchAll(/^(urn:cts:[^|\s]+)\|/gm)].map(m => m[1]));
+  /** @type {Map<string, import('./xml-lite.js').XmlElement | Error>} */
+  const xml = new Map();
+  for (const row of rows) {
+    if (!MOM_SCHEMES.includes(row.scheme)) { report.warnings.push(`${row.urn}: unknown citation scheme "${row.scheme}" (text skipped)`); continue; }
+    if (!inCatalog.has(splitCtsUrn(row.urn).version)) report.warnings.push(`${row.urn}: its version is not in ${MOM_CATALOG}`);
+    if (!xml.has(row.file)) {
+      try { xml.set(row.file, parseXml(await source.read(row.file))); }
+      catch (e) { xml.set(row.file, e instanceof Error ? e : new Error(String(e))); }
+    }
+    const root = xml.get(row.file);
+    if (root instanceof Error) { report.warnings.push(`${row.urn}: ${row.file}: ${root.message}`); continue; }
+    const made = makeEditions(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
+    report.warnings.push(...made.warnings);
+    for (const e of made.editions) {
+      parts.push(chunk(ctsDataBlock(e)));
+      report.editions.push({ urn: e.urn, kind: e.kind, file: e.file, passages: e.passages.length });
+    }
+  }
+  return { cex: parts.join(''), report };
+}
+
+// --- ways to reach the repository -------------------------------------------------
+
+/** Names of the files in a directory listing page (the links that are plain file names).  @param {string} html */
+export function namesInListing(html) {
+  /** @type {string[]} */
+  const names = [];
+  for (const m of html.matchAll(/href\s*=\s*"([^"]*)"/gi)) {
+    const href = m[1].split('#')[0].split('?')[0];
+    if (!href || href.startsWith('/') || href.startsWith('.') || href.includes('/') || /^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
+    try { names.push(decodeURIComponent(href)); } catch { names.push(href); }
+  }
+  return [...new Set(names)];
+}
+
+/**
+ * The repository on a web server: the directory above the page.  Directories are read from the server's listing pages.
+ * @param {string} base  Address of the repository root, ending in `/`.
+ * @param {(url: string) => Promise<{ok: boolean, status: number, text(): Promise<string>}>} [fetcher]
+ * @returns {RepoSource}
+ */
+export function webSource(base, fetcher = url => fetch(url)) {
+  const url = (/** @type {string} */ p) => base + p.split('/').map(encodeURIComponent).join('/');
+  return {
+    async list(dir) {
+      const r = await fetcher(url(dir) + '/');
+      return r.ok ? namesInListing(await r.text()) : [];
+    },
+    async read(path) {
+      const r = await fetcher(url(path));
+      if (!r.ok) throw new Error(`Could not read ${path}: HTTP ${r.status}`);
+      return r.text();
+    },
+  };
+}
+
+/**
+ * The repository as chosen with a folder picker (`<input type="file" webkitdirectory>`): the files with their
+ * `webkitRelativePath` (`va23-rev/header/0.library.cex`); the folder's own name is dropped.
+ * @param {{webkitRelativePath?: string, name: string, text(): Promise<string>}[]} files
+ * @returns {RepoSource}
+ */
+export function folderSource(files) {
+  /** @type {Map<string, {text(): Promise<string>}>} */
+  const byPath = new Map();
+  for (const f of files) {
+    const parts = (f.webkitRelativePath || f.name).split('/');
+    byPath.set(parts.slice(1).join('/'), f);
+  }
+  return {
+    async list(dir) {
+      const prefix = dir ? dir + '/' : '';
+      return [...byPath.keys()].filter(p => p.startsWith(prefix) && !p.slice(prefix.length).includes('/')).map(p => p.slice(prefix.length));
+    },
+    async read(path) {
+      const f = byPath.get(path);
+      if (!f) throw new Error(`Could not read ${path}: not in the folder`);
+      return f.text();
+    },
+  };
+}
+
+/**
+ * A repository held in memory (for tests).
+ * @param {Record<string, string>} files  Path to text.
+ * @returns {RepoSource}
+ */
+export function memorySource(files) {
+  return {
+    async list(dir) {
+      const prefix = dir ? dir + '/' : '';
+      return Object.keys(files).filter(p => p.startsWith(prefix) && !p.slice(prefix.length).includes('/')).map(p => p.slice(prefix.length));
+    },
+    async read(path) {
+      if (!Object.hasOwn(files, path)) throw new Error(`Could not read ${path}`);
+      return files[path];
+    },
+  };
+}

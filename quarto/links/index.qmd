@@ -2,10 +2,41 @@
 title: "Links across apps"
 ---
 
-Beginning with release `0.13.0`, URN references are automatically linked to other apps.
+
+## Relations of citable content
+
+The HMT archive centers on three kinds of data that are uniquely identifiable by URN: text passages, physical artifacts like manuscript pages, and documentary images. In the HMT project's model of a digital scholarly edition, objects in each category are linked to objects in both of the other categories.
 
 
 ```{mermaid}
+%%| fig-cap: "Model of a digital scholarly edition in the HMT archive."
+flowchart LR
+  text["text"]
+  artifact["artifact"]
+  image["image"]
+
+  text <--> artifact
+  text <--> image
+  artifact <--> image
+
+  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05
+  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f
+  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f
+  class text txt
+  class artifact fac
+  class image img
+```
+
+
+## Inter-app linking
+
+Beginning with release `0.13.0`, URN references are automatically linked to other apps.
+
+
+
+```{mermaid}
+%%| fig-cap: "Automated linking in <code>hmt-apps</code>." 
+
 flowchart LR
   subgraph FAC["Facsimiles"]
     codices["codices"]
@@ -41,6 +72,10 @@ flowchart LR
 ```
 
 
+## Links from facsimile views
+
+- more images
+
 ## Links from text displays
 
 In all text browsing and text searching apps, text displays are organized by manuscript page. Each page label is linked to a full display of the page in `codices.html`. Each passage reference (*Iliad* line, *scholion* identifier)  is linked to `codices.html` with the region of interest for that specific passage highlighted.
@@ -48,7 +83,5 @@ In all text browsing and text searching apps, text displays are organized by man
 
 ## Linked information in image displays
 
-Light table views of image collections show badges  
-image displays load all RoIs.
-
-Single-image views load all RoI information.
+- Light table views of image collections show badges  
+-  Single-image views load all RoI information, with further info

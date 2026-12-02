@@ -2,10 +2,16 @@
 
 ## Repository version tag
 
-Current version:  **0.17.0**
+Current version:  **0.18.0**
 
 
-**0.17.0**, *?*:
+**0.18.0**, *Dec. 2, 2026*:
+
+- adds `hmt-mom.html` app
+- `charusage.html` now highlights invalid characters and displays text content on hover
+
+
+**0.17.0**, *Dec. 2, 2026*:
 
 - renames `propernames.html` to `propernamesearch.html`
 - adds new `propernames.html` app to set of `editorial` apps
@@ -407,4 +413,16 @@ Current version:  **0.17.0**
 
 ### `charusage.html`
 
-**0.1.0**, *Dec. 21, 2026*:  Count frequency of Unicode code points.
+**0.2.0**, *Dec. 2, 2026*: 
+
+- add highlighting of invalid code points.
+- display passage text on hover
+
+**0.1.0**, *Dec. 1, 2026*:  Count frequency of Unicode code points.
+
+## Editing new content
+
+
+### `hmt-mom.html`
+
+**0.1.0**, *Dec. 1, 2026*: initial release.

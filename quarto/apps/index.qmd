@@ -51,3 +51,7 @@ Utilities to help the HMT team identify and clean up issues in the HMT project's
 1. Check [Unicode character set usage](../charusage.html)
 1. Summarize [named-entity tagging](../propernames.html) (proper names)
 
+
+## Ongoing editing
+
+1. [Validate and verify your editorial work](../hmt-mom.html) page by page

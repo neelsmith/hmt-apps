@@ -2,13 +2,13 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.33">
+<meta name="generator" content="quarto-1.9.38">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-12-02">
 
-<title>Documentation for individual apps – hmt-apps</title>
+<title>Standard functionality for all apps – hmt-apps</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -40,7 +40,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6d4e4c6c342646cac9792aff734a6985.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="../site_libs/bootstrap/bootstrap-8c38fd85d21bfe44b50360969156fb14.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
@@ -112,6 +112,10 @@ ul.task-list li input[type="checkbox"] {
     <a class="nav-link" href="../links/index.html"> 
 <span class="menu-text">Links</span></a>
   </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../editing/index.html"> 
+<span class="menu-text">New editing</span></a>
+  </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item dropdown ">
@@ -142,7 +146,7 @@ ul.task-list li input[type="checkbox"] {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../docs/index.html">Documentation for individual apps</a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../docs/index.html">Standard functionality for all apps</a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -157,7 +161,7 @@ ul.task-list li input[type="checkbox"] {
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../docs/index.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text">Documentation for individual apps</span></a>
+ <span class="menu-text">Standard functionality for all apps</span></a>
   </div>
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
@@ -273,6 +277,13 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text"><code>charusage</code></span></a>
   </div>
 </li>
+        <li class="px-0"><hr class="sidebar-divider hi "></li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/hmt-mom/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>hmt-mom</code></span></a>
+  </div>
+</li>
     </ul>
     </div>
 </nav>
@@ -283,9 +294,12 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#links-and-info" id="toc-links-and-info" class="nav-link active" data-scroll-target="#links-and-info">Links and info</a></li>
-  <li><a href="#citable-connections-across-hmt-data" id="toc-citable-connections-across-hmt-data" class="nav-link" data-scroll-target="#citable-connections-across-hmt-data">Citable connections across HMT data</a></li>
-  <li><a href="#text-formatting-and-navigation" id="toc-text-formatting-and-navigation" class="nav-link" data-scroll-target="#text-formatting-and-navigation">Text formatting and navigation</a></li>
+  <li><a href="#standard-data-loading" id="toc-standard-data-loading" class="nav-link active" data-scroll-target="#standard-data-loading">Standard data loading</a></li>
+  <li><a href="#standard-page-header-with-links-and-info" id="toc-standard-page-header-with-links-and-info" class="nav-link" data-scroll-target="#standard-page-header-with-links-and-info">Standard page header with links and info</a></li>
+  <li><a href="#standard-functionality-in-image-displays" id="toc-standard-functionality-in-image-displays" class="nav-link" data-scroll-target="#standard-functionality-in-image-displays">Standard functionality in image displays</a></li>
+  <li><a href="#standard-functionality-in-text-displays" id="toc-standard-functionality-in-text-displays" class="nav-link" data-scroll-target="#standard-functionality-in-text-displays">Standard functionality in text displays</a></li>
+  <li><a href="#standard-bookmarking-with-url-parameters" id="toc-standard-bookmarking-with-url-parameters" class="nav-link" data-scroll-target="#standard-bookmarking-with-url-parameters">Standard bookmarking with URL parameters</a></li>
+  <li><a href="#automated-linking" id="toc-automated-linking" class="nav-link" data-scroll-target="#automated-linking">Automated linking</a></li>
   </ul>
 </nav>
     </div>
@@ -294,7 +308,7 @@ ul.task-list li input[type="checkbox"] {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Documentation for individual apps</h1>
+<h1 class="title">Standard functionality for all apps</h1>
 </div>
 
 
@@ -317,21 +331,29 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-tip callout-titled" title="More info">
+<div class="callout callout-style-default callout-tip callout-titled" title="More info for individual apps">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>More info
+<span class="screen-reader-only">Tip</span>More info for individual apps
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Further documentation is available for apps with full titles in the adjacent side bar (e.g., “Browse images”); documentation for apps listed by file name (e.g., <code>dse-check</code>) has AI slop that has not yet been replaced by human-written text.</p>
+<p>Further documentation for individual apps is available in the adjacent side bar. Apps with full titles (e.g., “Browse images”) have real documentation written by humans; apps listed by file name (e.g., <code>dse-check</code>) have AI slop that has not yet been replaced by human-written text.</p>
 </div>
 </div>
-<section id="links-and-info" class="level2">
-<h2 class="anchored" data-anchor-id="links-and-info">Links and info</h2>
+<section id="standard-data-loading" class="level2">
+<h2 class="anchored" data-anchor-id="standard-data-loading">Standard data loading</h2>
+<ul>
+<li>online? dl current HMT release</li>
+<li>override: drop saved release. Allows running off line.</li>
+<li>links preserve choice of data</li>
+</ul>
+</section>
+<section id="standard-page-header-with-links-and-info" class="level2">
+<h2 class="anchored" data-anchor-id="standard-page-header-with-links-and-info">Standard page header with links and info</h2>
 <p>All apps have a uniform header or menu line with a link to the <code>hmt-apps</code> home page on the left, and on the right, a version identifier for the specific app plus a link to documentation for the specific app. Immediately below this header line is the title of the app.</p>
 <p>In addition, there is an option to use relative or absolute links when apps refer to each other. When using relative links (the default value), apps assume that other apps are available in the same location (local directory, or same directory on a remote server). When this is turned off, links point to the apps installed on the project’s github pages site.</p>
 <p>Here is an example showing the header line for the <em>Codices</em> app, in version <code>0.4.2</code>, with relative links turned on.</p>
@@ -339,13 +361,28 @@ ul.task-list li input[type="checkbox"] {
 <p><img src="./menu.png" class="img-fluid" alt="Example of a uniform header line (from the Codices app, version 0.4.2)">.</p>
 </blockquote>
 </section>
-<section id="citable-connections-across-hmt-data" class="level2">
-<h2 class="anchored" data-anchor-id="citable-connections-across-hmt-data">Citable connections across HMT data</h2>
+<section id="standard-functionality-in-image-displays" class="level2">
+<h2 class="anchored" data-anchor-id="standard-functionality-in-image-displays">Standard functionality in image displays</h2>
+<ul>
+<li><p>citable RoIs from all images:</p>
+<ul>
+<li>shift-drag</li>
+<li>“Select” mode. Drag; reshape;</li>
+</ul></li>
+</ul>
+</section>
+<section id="standard-functionality-in-text-displays" class="level2">
+<h2 class="anchored" data-anchor-id="standard-functionality-in-text-displays">Standard functionality in text displays</h2>
+<p>Formatting and navigation</p>
+<p>All textual displays organize the display of passages by physical page, and support previous/next navigation.</p>
+</section>
+<section id="standard-bookmarking-with-url-parameters" class="level2">
+<h2 class="anchored" data-anchor-id="standard-bookmarking-with-url-parameters">Standard bookmarking with URL parameters</h2>
 <p>Throughout the HMT archive, texts are related to physical artifacts documented by citable images. All apps for browsing texts, manuscript pages or images can be bookmarked by a URN for manuscript page (<code>page</code>), textual passage (<code>text</code>) or image (<code>image</code>).</p>
 </section>
-<section id="text-formatting-and-navigation" class="level2">
-<h2 class="anchored" data-anchor-id="text-formatting-and-navigation">Text formatting and navigation</h2>
-<p>All textual displays organize the display of passages by physical page, and support previous/next navigation.</p>
+<section id="automated-linking" class="level2">
+<h2 class="anchored" data-anchor-id="automated-linking">Automated linking</h2>
+<p>See more about <a href="../links/">links</a></p>
 
 
 </section>
@@ -758,7 +795,7 @@ ul.task-list li input[type="checkbox"] {
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.17.0</strong>, website last updated December 2, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.18.0</strong>, website last updated December 2, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

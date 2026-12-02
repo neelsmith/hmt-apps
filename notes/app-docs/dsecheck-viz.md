@@ -29,5 +29,6 @@ None.
 
 ## Links
 
+- **`page`:** a page URN (or a codex URN) opens the codex containing that page, with that page's thumbnail outlined and scrolled into view. `codex` still works; choosing another codex in the menu clears `page`.
 - **Thumbnails:** choosing a page opens `codices.html?page=<page URN>` in a new tab.
 - **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.

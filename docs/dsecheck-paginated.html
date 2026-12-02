@@ -2888,6 +2888,18 @@ if (typeof document !== 'undefined') {
     document.title = `Scholia and the DSE – ${nameOf(data).toLowerCase() === 'no page' ? 'no page' : nameOf(data)}`;
   }
 
+  /** The address names a page with no findings: say so, and leave the address alone. @param {string} v */
+  function showClean(v) {
+    const id = v.split(':').pop() || v;
+    hidePop();
+    $('page-title').textContent = `Scholia on ${id}`;
+    $('page-badge').className = 'badge';
+    $('page-badge').textContent = 'no findings';
+    $('page-note').textContent = `No scholion on this page (${v}) lacks a DSE record, and no DSE record puts a scholion on it that the editions do not have. Use the menu to see pages that do have findings.`;
+    $('groups').textContent = '';
+    document.title = `Scholia and the DSE – ${id}`;
+  }
+
   /** Index of the page the address names (a surface URN, or its id such as `12r`, or `none`), else null. */
   function pageFromAddress() {
     const v = new URLSearchParams(location.search).get('page');
@@ -2918,7 +2930,9 @@ if (typeof document !== 'undefined') {
     $('warning').hidden = warnings.length === 0;
     $('warning').textContent = warnings.join(' ');
     $('report').querySelector('#pager').hidden = !result.pages.length;
-    show(pageFromAddress() ?? 0, false);
+    const wanted = new URLSearchParams(location.search).get('page');
+    const at = pageFromAddress();
+    if (at === null && wanted && wanted !== 'none') showClean(wanted); else show(at ?? 0, false);
     setStatus(`${rel.library.name}: ${plural(result.missing, 'scholion', 'scholia')} without a DSE record, ${plural(result.unknown, 'DSE record', 'DSE records')} for a scholion not in the editions`);
   }
 
