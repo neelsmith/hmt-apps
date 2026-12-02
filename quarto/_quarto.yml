@@ -36,6 +36,8 @@ website:
         file: docs/index.qmd
       - text: "Links"
         file: links/index.qmd
+      - text: "New editing"
+        file: editing/index.qmd
     right:
       - icon: person-circle
         menu:
@@ -72,3 +74,5 @@ website:
           - docs/dsecheck-viz/index.qmd
           - docs/charusage/index.qmd
           - docs/propernames/index.html
+          - "---"
+          - docs/hmt-mom/index.qmd

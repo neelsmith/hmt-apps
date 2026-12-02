@@ -413,3 +413,10 @@ Current version:  **0.18.0**
 ### `charusage.html`
 
 **0.1.0**, *Dec. 21, 2026*:  Count frequency of Unicode code points.
+
+## Editing new content
+
+
+### `hmt-mom.html`
+
+**0.1.0**, *Dec. 1, 2026*: initial release.

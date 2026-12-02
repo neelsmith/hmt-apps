@@ -3,6 +3,8 @@ title: "Links across apps"
 ---
 
 
+## Relations of citable content
+
 The HMT archive centers on three kinds of data that are uniquely identifiable by URN: text passages, physical artifacts like manuscript pages, and documentary images. In the HMT project's model of a digital scholarly edition, objects in each category are linked to objects in both of the other categories.
 
 
@@ -26,7 +28,7 @@ flowchart LR
 ```
 
 
-
+## Inter-app linking
 
 Beginning with release `0.13.0`, URN references are automatically linked to other apps.
 
@@ -72,6 +74,7 @@ flowchart LR
 
 ## Links from facsimile views
 
+- more images
 
 ## Links from text displays
 
@@ -80,7 +83,5 @@ In all text browsing and text searching apps, text displays are organized by man
 
 ## Linked information in image displays
 
-Light table views of image collections show badges  
-image displays load all RoIs.
-
-Single-image views load all RoI information.
+- Light table views of image collections show badges  
+-  Single-image views load all RoI information, with further info
