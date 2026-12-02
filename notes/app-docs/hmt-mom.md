@@ -1,4 +1,4 @@
-# hmt-mom.html — HMT mom
+# hmt-mom.html — HMT MOM
 
 ## Summary
 
@@ -9,7 +9,7 @@ Builds a CEX release from a repository where editors are working, instead of loa
 - **Where the repository is:** the page is expected to sit in a directory directly under the repository root, so that its parent directory is the root. Served over `http(s)`, it reads the repository from there; this needs a server that lists directories (as `python3 -m http.server` does). Opened from a file, or from a server that does not list directories, the browser does not allow that, and the page asks you to **choose the repository folder** (a folder picker; nothing is uploaded). **Build again** goes back to the start.
 - **Release built from the repository:** a summary (CEX files concatenated, editions made, lines in all), and three fold-outs: the CEX files in the order they were concatenated, with their line counts; the editions made from XML, with source file and passage count; and warnings (from assembling the release and from checking it as a release).
 - **Download the CEX release** saves the assembled text as `hmt-mom.cex`.
-- **Codex** menu, built from the parsed release (every collection following the codex model, `urn:cite2:hmt:datamodels.v1:codexmodel`); with one codex it is chosen already. **Page** menu: the codex's pages in codex order. Choosing a page lists the codex (label and URN), the page (label, URN, sequence number) and its image URN, and the links described under Links.
+- **Codex** menu, built from the parsed release (every collection following the codex model, `urn:cite2:hmt:datamodels.v1:codexmodel`); with one codex it is chosen already. **Page** menu: the codex's pages in codex order. Choosing a page lists the codex (label and URN), the page (label, URN, sequence number) and its image URN and the number of text passages the DSE indexes to it, and the links described under Links.
 - The status line gives the library name, the number of passages of text and of pages.
 
 ### How the release is assembled
@@ -19,7 +19,7 @@ The release is the following concatenated, each file followed by an empty line:
 1. the CEX files of `header/` (library metadata and data models; in file-name order, numbers as numbers: `0.…` before `1.…`), `dse/`, `codices-catalog/`, `codices-data/` and `images/`, then `textconfigs/catalog.cex` (the text catalog);
 2. a `#!ctsdata` block for each diplomatic and each normalized edition made from XML.
 
-Only `.cex` files are used; files whose names begin with a dot are ignored.
+Only `.cex` files are used; files whose names begin with a dot are ignored. `#!citerelationset` blocks with the same `urn` and the same header line (the DSE of the *Iliad* and of the scholia, kept in two files, both `urn:cite2:hmt:hmtdse.v1:all`) are merged into the first, whose `label` is kept, because readers of a release take one block for a relation set; the summary says so. Blocks with the same `urn` but a different header are left apart, with a warning.
 
 ### Making the editions
 
@@ -52,6 +52,6 @@ None.
 
 ## Links
 
-- **Opening a chosen page:** when a page is chosen, a list of links appears, each opening an app in a new tab with the release built here and the URN of the page as its `page` parameter: **Character set usage** (`charusage.html?page=<page URN>`), **DSE completeness** (`codices.html?page=<page URN>`), **DSE accuracy** (`iliad-scholia-image.html?page=<page URN>`) and **Named entity tagging** (`propernames.html?page=<page URN>`).
+- **Validate/verify this page:** when a page is chosen, a list of links appears under that heading, each opening an app in a new tab with the release built here and the URN of the page as its `page` parameter: **Character set usage** (`charusage.html?page=<page URN>`), **DSE completeness** (`codices.html?page=<page URN>`), **DSE accuracy** (`iliad-scholia-image.html?page=<page URN>`), **DSE check by page** (`dsecheck-paginated.html?page=<page URN>`), **DSE check, light table** (`dsecheck-viz.html?page=<page URN>`) and **Named entity tagging** (`propernames.html?page=<page URN>`).
 - **The release goes along:** the assembled release is treated as a dropped release (see `notes/links.md`): its name, *built from the repository*, shows in the header, and a plain click on a link opens the app with it, so the app does not fetch the default release. A middle-click, modifier-click or "open in a new tab" from the menu opens the plain link, without the release. The opening tab must stay open while the new tab loads.
 - **Relative links:** the addresses are relative (`charusage.html?…`), so the apps are found in the same folder as `hmt-mom.html`; the header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead.

@@ -230,8 +230,59 @@ export function ctsDataBlock(e) {
 // --- assembling the release -------------------------------------------------------
 
 /**
+ * Merge `#!citerelationset` blocks that are the same relation set (same `urn`, same header line) into the first of them:
+ * the rows of the others are appended to it.  Readers of a release take one block for a relation set, so records kept in
+ * several files (say the DSE of the *Iliad* and of the scholia) have to be one block.  Blocks with the same `urn` but a
+ * different header are left alone, with a warning.
+ * @param {string} cex
+ * @returns {{text: string, merged: {urn: string, blocks: number}[], warnings: string[]}}
+ */
+export function mergeRelationSets(cex) {
+  const lines = cex.split('\n');
+  /** @type {{type: string, start: number, end: number}[]} */
+  const blocks = [];
+  lines.forEach((l, i) => {
+    if (l.startsWith('#!')) blocks.push({ type: l.slice(2).trim(), start: i, end: lines.length });
+  });
+  blocks.forEach((b, i) => { if (i + 1 < blocks.length) b.end = blocks[i + 1].start; });
+  const content = (/** @type {{start: number, end: number}} */ b) => lines.slice(b.start + 1, b.end).filter(l => l.trim() && !l.startsWith('//'));
+  /** @type {Map<string, {at: number, header: string, rows: string[], blocks: number}>} */
+  const first = new Map();
+  /** @type {Set<number>} */
+  const drop = new Set();
+  /** @type {string[]} */
+  const warnings = [];
+  blocks.forEach((b, i) => {
+    if (b.type !== 'citerelationset') return;
+    const c = content(b);
+    const urn = c[0]?.startsWith('urn|') ? c[0].slice(4).trim() : '';
+    if (!urn || c.length < 3) return;
+    const seen = first.get(urn);
+    if (!seen) { first.set(urn, { at: i, header: c[2].trim(), rows: [], blocks: 1 }); return; }
+    if (seen.header !== c[2].trim()) { warnings.push(`relation set ${urn}: blocks with different headers are not merged ("${seen.header}" and "${c[2].trim()}")`); return; }
+    seen.rows.push(...c.slice(3));
+    seen.blocks++;
+    drop.add(i);
+  });
+  if (!drop.size) return { text: cex, merged: [], warnings };
+  const out = lines.slice(0, blocks[0]?.start ?? lines.length);
+  blocks.forEach((b, i) => {
+    if (drop.has(i)) return;
+    let body = lines.slice(b.start, b.end);
+    const m = [...first.values()].find(f => f.at === i && f.rows.length);
+    if (m) {
+      while (body.length && !body[body.length - 1].trim()) body.pop();
+      body = [...body, ...m.rows, ''];
+    }
+    out.push(...body);
+  });
+  return { text: out.join('\n'), merged: [...first].filter(([, f]) => f.blocks > 1).map(([urn, f]) => ({ urn, blocks: f.blocks })), warnings };
+}
+
+/**
  * @typedef {Object} MomReport
  * @property {{path: string, lines: number}[]} files   The CEX files concatenated, in order.
+ * @property {{urn: string, blocks: number}[]} merged  Relation sets that were kept in several files and are one block in the release.
  * @property {{urn: string, kind: string, file: string, passages: number}[]} editions
  * @property {string[]} warnings
  */
@@ -252,7 +303,7 @@ export function cexNames(names) {
  */
 export async function assembleRelease(source) {
   /** @type {MomReport} */
-  const report = { files: [], editions: [], warnings: [] };
+  const report = { files: [], merged: [], editions: [], warnings: [] };
   const parts = [];
   const add = (/** @type {string} */ path, /** @type {string} */ text) => {
     parts.push(chunk(text));
@@ -265,6 +316,11 @@ export async function assembleRelease(source) {
   }
   const catalog = await source.read(MOM_CATALOG).catch(() => { throw new Error(`Could not read ${MOM_CATALOG}`); });
   add(MOM_CATALOG, catalog);
+  const merged = mergeRelationSets(parts.join(''));
+  parts.length = 0;
+  parts.push(merged.text);
+  report.merged = merged.merged;
+  report.warnings.push(...merged.warnings);
   const citationText = await source.read(MOM_CITATION).catch(() => { throw new Error(`Could not read ${MOM_CITATION}`); });
   const { rows, warnings } = parseCitation(citationText);
   report.warnings.push(...warnings);

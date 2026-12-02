@@ -7,12 +7,15 @@
 
   /** @type {string} */ let cex = '';
   /** @type {Codex[]} */ let cx = [];
+  /** @type {Map<string, Set<string>>} */ let passagesOn = new Map();     // page URN -> the passages the DSE indexes to it
 
   /** The apps a chosen page is opened in, each with the release built here and the page as its `page` parameter. */
   const TARGETS = [
     { name: 'charusage', label: 'Character set usage', what: 'the code points of the texts on the page' },
     { name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
     { name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
+    { name: 'dsecheck-paginated', label: 'DSE check by page', what: 'scholia the DSE does not index, and DSE records for scholia the editions lack, on the page' },
+    { name: 'dsecheck-viz', label: 'DSE check, light table', what: 'the codex as thumbnails badged with the DSE problems on each page, this page marked' },
     { name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
   ];
 
@@ -37,7 +40,7 @@
   /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings */
   function showReport(report, parseWarnings) {
     const passages = report.editions.reduce((s, e) => s + e.passages, 0);
-    $('built-sum').textContent = `${plural(report.files.length, 'CEX file', 'CEX files')} concatenated, then ${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML: ${n(cex.split('\n').length)} lines in all.`;
+    $('built-sum').textContent = `${plural(report.files.length, 'CEX file', 'CEX files')} concatenated, then ${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML: ${n(cex.split('\n').length)} lines in all.${report.merged.length ? ' ' + report.merged.map(m => `${plural(m.blocks, 'block', 'blocks')} of the relation set ${m.urn} were merged into one.`).join(' ') : ''}`;
     $('files-sum').textContent = `CEX files (${report.files.length})`;
     fillTable('files', report.files.map(f => [f.path, f.lines]));
     $('eds-sum').textContent = `Editions made from XML (${report.editions.length})`;
@@ -90,6 +93,7 @@
     $('s-page').textContent = p.label;
     $('s-urn').textContent = p.urn;
     $('s-seq').textContent = String(p.sequence);
+    $('s-psg').textContent = n((passagesOn.get(p.urn) ?? new Set()).size);
     $('s-img').textContent = p.image || '(none)';
     const ul = $('link-list');
     ul.textContent = '';
@@ -105,6 +109,19 @@
     }
   }
 
+  /** The passages the DSE records index to each page, by page URN. @param {import('./hmt-release.js').HmtRelease} release */
+  function indexedPassages(release) {
+    /** @type {Map<string, Set<string>>} */
+    const out = new Map();
+    for (const row of release.relationSets().find(r => r.urn === DSE_URN)?.rows ?? []) {
+      const page = (row.surface ?? '').trim(), key = dseKey(row.passage ?? '');
+      if (!page || !key) continue;
+      if (!out.has(page)) out.set(page, new Set());
+      out.get(page).add(key);
+    }
+    return out;
+  }
+
   /** Build the release from a source and show the menus. @param {RepoSource} source @param {string} where */
   async function run(source, where) {
     setStatus(`Reading the repository ${where}…`);
@@ -114,6 +131,7 @@
     setSharedRelease('built from the repository', text);      // the links carry it to the apps they open
     const release = parseRelease(text);
     $('source').hidden = true;
+    passagesOn = indexedPassages(release);
     showReport(report, release.validate());
     showCodices(release);
     setStatus(`${release.library.name}: ${plural(release.ctsData().length, 'passage', 'passages')} of text, ${plural(cx.reduce((s, c) => s + c.pages.length, 0), 'page', 'pages')}`);

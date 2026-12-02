@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="app-version" content="0.1.0">
-<title>HMT mom</title>
+<title>HMT MOM</title>
 <style>
   :root {
     --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
@@ -51,7 +51,7 @@
 </head>
 <body>
 <header>
-  <h1>HMT mom</h1>
+  <h1>HMT MOM</h1>
   <span id="status" role="status">Looking for the repository above this page…</span>
   <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
 </header>
@@ -82,10 +82,11 @@
       <dt>Page</dt><dd id="s-page"></dd>
       <dt>Page URN</dt><dd><code id="s-urn"></code></dd>
       <dt>Sequence</dt><dd id="s-seq"></dd>
+      <dt>Text passages</dt><dd id="s-psg"></dd>
       <dt>Image</dt><dd><code id="s-img"></code></dd>
     </dl>
     <div id="links" hidden>
-      <h2>Open this page, with this release, in</h2>
+      <h2>Validate/verify this page</h2>
       <ul id="link-list"></ul>
     </div>
   </section>
@@ -1484,8 +1485,59 @@ function ctsDataBlock(e) {
 // --- assembling the release -------------------------------------------------------
 
 /**
+ * Merge `#!citerelationset` blocks that are the same relation set (same `urn`, same header line) into the first of them:
+ * the rows of the others are appended to it.  Readers of a release take one block for a relation set, so records kept in
+ * several files (say the DSE of the *Iliad* and of the scholia) have to be one block.  Blocks with the same `urn` but a
+ * different header are left alone, with a warning.
+ * @param {string} cex
+ * @returns {{text: string, merged: {urn: string, blocks: number}[], warnings: string[]}}
+ */
+function mergeRelationSets(cex) {
+  const lines = cex.split('\n');
+  /** @type {{type: string, start: number, end: number}[]} */
+  const blocks = [];
+  lines.forEach((l, i) => {
+    if (l.startsWith('#!')) blocks.push({ type: l.slice(2).trim(), start: i, end: lines.length });
+  });
+  blocks.forEach((b, i) => { if (i + 1 < blocks.length) b.end = blocks[i + 1].start; });
+  const content = (/** @type {{start: number, end: number}} */ b) => lines.slice(b.start + 1, b.end).filter(l => l.trim() && !l.startsWith('//'));
+  /** @type {Map<string, {at: number, header: string, rows: string[], blocks: number}>} */
+  const first = new Map();
+  /** @type {Set<number>} */
+  const drop = new Set();
+  /** @type {string[]} */
+  const warnings = [];
+  blocks.forEach((b, i) => {
+    if (b.type !== 'citerelationset') return;
+    const c = content(b);
+    const urn = c[0]?.startsWith('urn|') ? c[0].slice(4).trim() : '';
+    if (!urn || c.length < 3) return;
+    const seen = first.get(urn);
+    if (!seen) { first.set(urn, { at: i, header: c[2].trim(), rows: [], blocks: 1 }); return; }
+    if (seen.header !== c[2].trim()) { warnings.push(`relation set ${urn}: blocks with different headers are not merged ("${seen.header}" and "${c[2].trim()}")`); return; }
+    seen.rows.push(...c.slice(3));
+    seen.blocks++;
+    drop.add(i);
+  });
+  if (!drop.size) return { text: cex, merged: [], warnings };
+  const out = lines.slice(0, blocks[0]?.start ?? lines.length);
+  blocks.forEach((b, i) => {
+    if (drop.has(i)) return;
+    let body = lines.slice(b.start, b.end);
+    const m = [...first.values()].find(f => f.at === i && f.rows.length);
+    if (m) {
+      while (body.length && !body[body.length - 1].trim()) body.pop();
+      body = [...body, ...m.rows, ''];
+    }
+    out.push(...body);
+  });
+  return { text: out.join('\n'), merged: [...first].filter(([, f]) => f.blocks > 1).map(([urn, f]) => ({ urn, blocks: f.blocks })), warnings };
+}
+
+/**
  * @typedef {Object} MomReport
  * @property {{path: string, lines: number}[]} files   The CEX files concatenated, in order.
+ * @property {{urn: string, blocks: number}[]} merged  Relation sets that were kept in several files and are one block in the release.
  * @property {{urn: string, kind: string, file: string, passages: number}[]} editions
  * @property {string[]} warnings
  */
@@ -1506,7 +1558,7 @@ function cexNames(names) {
  */
 async function assembleRelease(source) {
   /** @type {MomReport} */
-  const report = { files: [], editions: [], warnings: [] };
+  const report = { files: [], merged: [], editions: [], warnings: [] };
   const parts = [];
   const add = (/** @type {string} */ path, /** @type {string} */ text) => {
     parts.push(chunk(text));
@@ -1519,6 +1571,11 @@ async function assembleRelease(source) {
   }
   const catalog = await source.read(MOM_CATALOG).catch(() => { throw new Error(`Could not read ${MOM_CATALOG}`); });
   add(MOM_CATALOG, catalog);
+  const merged = mergeRelationSets(parts.join(''));
+  parts.length = 0;
+  parts.push(merged.text);
+  report.merged = merged.merged;
+  report.warnings.push(...merged.warnings);
   const citationText = await source.read(MOM_CITATION).catch(() => { throw new Error(`Could not read ${MOM_CITATION}`); });
   const { rows, warnings } = parseCitation(citationText);
   report.warnings.push(...warnings);
@@ -1897,12 +1954,15 @@ if (typeof document !== 'undefined') {
 
   /** @type {string} */ let cex = '';
   /** @type {Codex[]} */ let cx = [];
+  /** @type {Map<string, Set<string>>} */ let passagesOn = new Map();     // page URN -> the passages the DSE indexes to it
 
   /** The apps a chosen page is opened in, each with the release built here and the page as its `page` parameter. */
   const TARGETS = [
     { name: 'charusage', label: 'Character set usage', what: 'the code points of the texts on the page' },
     { name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
     { name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
+    { name: 'dsecheck-paginated', label: 'DSE check by page', what: 'scholia the DSE does not index, and DSE records for scholia the editions lack, on the page' },
+    { name: 'dsecheck-viz', label: 'DSE check, light table', what: 'the codex as thumbnails badged with the DSE problems on each page, this page marked' },
     { name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
   ];
 
@@ -1927,7 +1987,7 @@ if (typeof document !== 'undefined') {
   /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings */
   function showReport(report, parseWarnings) {
     const passages = report.editions.reduce((s, e) => s + e.passages, 0);
-    $('built-sum').textContent = `${plural(report.files.length, 'CEX file', 'CEX files')} concatenated, then ${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML: ${n(cex.split('\n').length)} lines in all.`;
+    $('built-sum').textContent = `${plural(report.files.length, 'CEX file', 'CEX files')} concatenated, then ${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML: ${n(cex.split('\n').length)} lines in all.${report.merged.length ? ' ' + report.merged.map(m => `${plural(m.blocks, 'block', 'blocks')} of the relation set ${m.urn} were merged into one.`).join(' ') : ''}`;
     $('files-sum').textContent = `CEX files (${report.files.length})`;
     fillTable('files', report.files.map(f => [f.path, f.lines]));
     $('eds-sum').textContent = `Editions made from XML (${report.editions.length})`;
@@ -1980,6 +2040,7 @@ if (typeof document !== 'undefined') {
     $('s-page').textContent = p.label;
     $('s-urn').textContent = p.urn;
     $('s-seq').textContent = String(p.sequence);
+    $('s-psg').textContent = n((passagesOn.get(p.urn) ?? new Set()).size);
     $('s-img').textContent = p.image || '(none)';
     const ul = $('link-list');
     ul.textContent = '';
@@ -1995,6 +2056,19 @@ if (typeof document !== 'undefined') {
     }
   }
 
+  /** The passages the DSE records index to each page, by page URN. @param {import('./hmt-release.js').HmtRelease} release */
+  function indexedPassages(release) {
+    /** @type {Map<string, Set<string>>} */
+    const out = new Map();
+    for (const row of release.relationSets().find(r => r.urn === DSE_URN)?.rows ?? []) {
+      const page = (row.surface ?? '').trim(), key = dseKey(row.passage ?? '');
+      if (!page || !key) continue;
+      if (!out.has(page)) out.set(page, new Set());
+      out.get(page).add(key);
+    }
+    return out;
+  }
+
   /** Build the release from a source and show the menus. @param {RepoSource} source @param {string} where */
   async function run(source, where) {
     setStatus(`Reading the repository ${where}…`);
@@ -2004,6 +2078,7 @@ if (typeof document !== 'undefined') {
     setSharedRelease('built from the repository', text);      // the links carry it to the apps they open
     const release = parseRelease(text);
     $('source').hidden = true;
+    passagesOn = indexedPassages(release);
     showReport(report, release.validate());
     showCodices(release);
     setStatus(`${release.library.name}: ${plural(release.ctsData().length, 'passage', 'passages')} of text, ${plural(cx.reduce((s, c) => s + c.pages.length, 0), 'page', 'pages')}`);

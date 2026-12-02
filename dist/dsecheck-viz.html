@@ -113,6 +113,7 @@
   @media (max-width: 40rem) { header { padding: .5rem .75rem; } #viewer-bar, #controls { padding: .5rem .75rem; } #find { width: 8rem; } #grid { --cell-w: 130px; gap: .5rem; padding: .75rem; } }
 </style>
 <style>
+  .cell.current { outline: 3px solid var(--accent, #8a2f1d); outline-offset: 2px; }
   .cell .badge.bad { background: var(--err); color: #fff; }
   .cell .badge.ok { background: #1f6b3a; color: #fff; padding: 0 .35rem; }
   #legend { color: var(--muted); font-size: .875rem; }
@@ -2753,7 +2754,8 @@ if (typeof document !== 'undefined') {
 // the number of DSE inconsistencies on the page, or a check mark if there are none (see src/page-problems.js).
 // Choosing a page opens it in the codices app.  Uses the shared sources inlined ahead of this file (see index.html).
 //
-// Address: `?codex=<codex URN>` opens the light table of a codex.
+// Address: `?codex=<codex URN>` opens the light table of a codex; `?page=<page URN>` opens the light table of the codex the page
+// is in and marks the page (a codex URN as `page` opens that codex, as `codex` does).
 (function () {
   const $ = id => document.getElementById(id);
   const proto = location.protocol;
@@ -2785,9 +2787,20 @@ if (typeof document !== 'undefined') {
     const total = list.reduce((s, c) => s + c.total, 0);
     setStatus(list.length ? `${rel.library.name}: ${plural(list.length, 'codex', 'codices')}, ${plural(total, 'inconsistency', 'inconsistencies')} on their pages` : `${rel.library.name}: no codices found`);
     $('drop').hidden = true;
-    const want = new URLSearchParams(location.search).get('codex');
-    selectBook(list.find(c => c.urn === want) ?? null);
+    const q = new URLSearchParams(location.search);
+    const wantPage = q.get('page');
+    const want = q.get('codex') || (wantPage && /^urn:cite2:[^:]+:[^:]+:$/.test(wantPage) ? wantPage : null);
+    const withPage = wantPage ? list.find(c => c.byPage.has(wantPage)) : null;
+    selectBook(list.find(c => c.urn === want) ?? withPage ?? null);
     renderGrid();
+    if (wantPage && book && book.byPage.has(wantPage)) markPage(wantPage);
+  }
+
+  /** Mark a page of the light table and bring it into view. @param {string} urn */
+  function markPage(urn) {
+    for (const cell of $('grid').children) cell.classList.toggle('current', cell.dataset.page === urn);
+    const cell = [...$('grid').children].find(c => c.dataset.page === urn);
+    if (cell) cell.scrollIntoView({ block: 'center' });
   }
 
   function showProblem(msg) {
@@ -2848,7 +2861,7 @@ if (typeof document !== 'undefined') {
         const pr = /** @type {PageProblems} */ (book.byPage.get(page.urn));
         const view = pageView(page, bySurface.get(page.urn) ?? [], catalogImages);
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'cell'; b.dataset.n = String(pr.total);
+        b.type = 'button'; b.className = 'cell'; b.dataset.n = String(pr.total); b.dataset.page = page.urn;
         b.title = `${page.label || page.id} — ${describe(pr)}`;
         b.setAttribute('aria-label', b.title);
         const thumb = document.createElement('span');
@@ -2900,6 +2913,7 @@ if (typeof document !== 'undefined') {
     const c = list.find(x => x.urn === $('codex').value) ?? null;
     selectBook(c);
     const u = new URL(location.href);
+    u.searchParams.delete('page');
     if (c) u.searchParams.set('codex', c.urn); else u.searchParams.delete('codex');
     history.replaceState(null, '', u.pathname + u.search.replace(/%3A/gi, ':'));
     renderGrid();

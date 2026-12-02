@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
 import {
   parseCitation, splitCtsUrn, teiText, divLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
-  assembleRelease, namesInListing, webSource, folderSource, memorySource,
+  assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
 } from '../src/mom.js';
 import { parseRelease } from '../src/hmt-release.js';
 import { codices } from '../src/codices.js';
@@ -157,6 +157,61 @@ test('assembleRelease: cat in order, then ctsdata blocks; the result parses like
   assert.equal(cs.length, 1);
   assert.deepEqual(cs[0].pages.map(p => p.id), ['1r', '1v']);
   assert.equal(cs[0].label, 'Venetus A');
+});
+
+test('mergeRelationSets: blocks of one relation set become one; other blocks are untouched', () => {
+  const cex = `// head
+#!cexversion
+3.0.2
+
+#!citerelationset
+urn|urn:cite2:hmt:hmtdse.v1:all
+label|DSE
+passage|imageroi|surface
+a|b|c
+// comment
+a2|b2|c2
+
+#!citerelationset
+urn|urn:cite2:hmt:other.v1:x
+label|other
+a|b
+r1|r2
+
+#!citerelationset
+urn|urn:cite2:hmt:hmtdse.v1:all
+label|DSE, again
+passage|imageroi|surface
+a3|b3|c3
+
+#!citerelationset
+urn|urn:cite2:hmt:other.v1:x
+label|other
+different|header
+r3|r4
+
+#!ctscatalog
+urn|x
+`;
+  const { text, merged, warnings } = mergeRelationSets(cex);
+  assert.deepEqual(merged, [{ urn: 'urn:cite2:hmt:hmtdse.v1:all', blocks: 2 }]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /different headers/);
+  const sets = parseRelease(text).relationSets();
+  assert.equal(sets.length, 3);
+  assert.deepEqual(sets[0].rows.map(r => r.passage), ['a', 'a2', 'a3']);
+  assert.equal(sets[1].rows.length, 1);
+  assert.equal(mergeRelationSets('#!cexversion\n3\n').text, '#!cexversion\n3\n');
+});
+
+test('assembleRelease merges the DSE files that share a relation set', async () => {
+  const dse = (rows) => `#!citerelationset\nurn|urn:cite2:hmt:hmtdse.v1:all\nlabel|DSE\npassage|imageroi|surface\n${rows}\n`;
+  const f = { ...FILES, 'dse/a.cex': dse('p1|i1@0.1,0.1,0.1,0.1|s1'), 'dse/b.cex': dse('p2|i2@0.1,0.1,0.1,0.1|s2') };
+  const { cex, report } = await assembleRelease(memorySource(f));
+  assert.deepEqual(report.merged, [{ urn: 'urn:cite2:hmt:hmtdse.v1:all', blocks: 2 }]);
+  const sets = parseRelease(cex).relationSets().filter(s => s.urn === 'urn:cite2:hmt:hmtdse.v1:all');
+  assert.equal(sets.length, 1);
+  assert.deepEqual(sets[0].rows.map(r => r.passage), ['p1', 'p2']);
 });
 
 test('assembleRelease fails clearly without the text configuration', async () => {
