@@ -4,74 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="app-version" content="@@VERSION@@">
-<title>Proper names</title>
+<title>Forms of proper names</title>
 <style>
   :root {
     --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
-    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --cur: #f3ecdc;
-    --pers: #cfe0fb; --place: #cdebd0; --ethnic: #fbdcc0;     /* pastel backgrounds of the three kinds of names */
-    --sel-ring: #8a2f1d;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4; --sel: #f6e3dc;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
-            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --cur: #2c2822;
-            --pers: #2f4a73; --place: #2f5a38; --ethnic: #6b4a2a; --sel-ring: #ffd27a; }
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824; --sel: #46302a; }
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
   h1 { font-size: 1.15rem; margin: 0; }
   #status { color: var(--muted); font-size: .875rem; }
   .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
   .appmeta .home { margin-right: auto; }
-  a { color: var(--accent); }
-  button, select, input { font: inherit; }
-  button { cursor: pointer; }
+  .appmeta a, a { color: var(--accent); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   [hidden] { display: none !important; }
-  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: .25rem .65rem; }
-  .btn:hover { border-color: var(--accent); }
-  select, input[type=search] { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); padding: .3rem .5rem; min-width: 0; }
-
-  #controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
-  .group { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
-  .kinds label { display: inline-flex; gap: .3rem; align-items: center; padding: .2rem .6rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; background: var(--panel); }
-  .kinds input:checked + span { font-weight: 700; }
-  .kinds label:has(input:checked) { border-color: var(--accent); }
-  .sw { display: inline-block; width: .85rem; height: .85rem; border-radius: 3px; border: 1px solid var(--line); }
-  .sw.pers { background: var(--pers); } .sw.place { background: var(--place); } .sw.ethnic { background: var(--ethnic); }
-  #item { width: 20rem; max-width: 100%; }
-  #find { width: 11rem; }
-  #about { flex: 1 1 100%; color: var(--muted); font-size: .875rem; margin: 0; }
-  .legend { margin-left: auto; font-size: .8125rem; color: var(--muted); display: inline-flex; gap: .75rem; flex-wrap: wrap; }
-
-
-  /* names */
-  .nm { border-radius: 3px; padding: 0 .12em; }
-  .nm.pers { background: var(--pers); } .nm.place { background: var(--place); } .nm.ethnic { background: var(--ethnic); }
-  .nm.unk { box-shadow: inset 0 -2px 0 #0003; }
-  .nm.live { cursor: pointer; }
-  .nm.live:hover { text-decoration: underline; }
-  .nm.sel { font-weight: 700; outline: 2px solid var(--sel-ring); outline-offset: 1px; }
-  .nm.maybe { outline: 2px dashed var(--sel-ring); outline-offset: 1px; }
-
+  main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
   #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
   body.dragging #drop { border-color: var(--accent); }
   #problem { color: var(--err); }
-  @media (max-width: 48rem) {
-    header, #controls { padding-left: .75rem; padding-right: .75rem; }
-    #item, #find { width: 100%; }
-    .group.menu { flex: 1 1 100%; }
-    .legend { margin-left: 0; }
-  }
+  .layout { display: grid; grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 56rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--head); }
+  tbody tr[aria-selected=true] { background: var(--sel); outline: 2px solid var(--accent); outline-offset: -2px; }
+  #panel { position: sticky; top: .75rem; max-height: 90vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: .75rem 1rem; }
+  @media (max-width: 56rem) { #panel { position: static; max-height: none; } }
+  #panel h2 { font-size: 1.05rem; margin: 0 0 .25rem; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+  #panel .sub { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; }
+  #plist { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+  #plist li { break-inside: avoid; padding: .1rem 0; }
+  #plist .kind { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #plist .n { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #plist a.cx { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  #more { margin-top: .6rem; font: inherit; }
+  #tip { position: fixed; z-index: 10; max-width: min(34rem, calc(100vw - 1rem)); padding: .5rem .7rem; pointer-events: none;
+         background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  #tip .greek { font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; font-size: 1.1rem; line-height: 1.5; margin-top: .2rem; }
+  #tip mark { background: #ffd54a; color: #1f1d1a; border-radius: 2px; padding: 0 .05em; }
+  fieldset { border: 0; margin: 0 0 .5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
+  legend { float: left; padding: 0; margin-right: .75rem; font-weight: 600; }
+  #scope { background: var(--head); border-radius: 6px; padding: .35rem .6rem; font-size: .875rem; margin: 0 0 .5rem; }
+  #scope.warn { color: var(--err); }
+  #scope button { font: inherit; margin-left: .5rem; }
+  #summary { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; }
+  .tablewrap { max-height: 75vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: .25rem .8rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  thead th { position: sticky; top: 0; background: var(--head); text-align: left; z-index: 1; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  th button:hover { color: var(--accent); }
+  th button .arrow { display: inline-block; width: 1em; color: var(--accent); }
+  .sr { position: absolute; left: -9999px; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+  #find { font: inherit; padding: .15rem .4rem; min-width: 12rem; }
+  tbody.group > tr:first-child th, tbody.group > tr:first-child td { background: var(--head); border-top: 1px solid var(--line); }
+  th.nm { text-align: left; font-weight: 600; white-space: normal; }
+  th.nm .meta { font-weight: 400; color: var(--muted); font-size: .8125rem; margin-left: .5rem; }
+  td.form { padding-left: 1.6rem; font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; font-size: 1.1rem; white-space: normal; }
+  td.form.none { font: italic .9rem system-ui, sans-serif; color: var(--muted); }
+  td.form .also { font: .75rem system-ui, sans-serif; color: var(--muted); margin-left: .5rem; }
+  tbody.group tr[aria-selected=true] > * { background: var(--sel); }
+  td.num button { font: inherit; font-variant-numeric: tabular-nums; color: var(--accent); background: none; border: 0; padding: 0 .2rem; cursor: pointer; text-decoration: underline; }
+  td.num button:hover { background: var(--head); }
+  #panel .sub { margin-bottom: .5rem; }
+  #plist .form { font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; margin-left: .35rem; }
+  #tip .what { font: .8125rem ui-monospace, monospace; color: var(--muted); }
+  #tip .what b { color: var(--fg); }
+  #tip .miss { font-size: .75rem; color: var(--muted); margin-top: .2rem; }
+  #out { margin: .5rem 0 0; font-size: .875rem; }
 </style>
-<!-- @inline-style src/page-view.css -->
-<!-- @inline-style src/page-text.css -->
 </head>
 <body>
 <header>
-  <h1>Proper names</h1>
+  <h1>Forms of proper names</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
   <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/propernames/">Docs</a></span>
 </header>
@@ -81,39 +94,62 @@
   <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
 </div>
 
-<div id="controls">
-  <span class="group kinds" role="radiogroup" aria-label="Kind of name">
-    <label><input type="radio" name="kind" value="pers" disabled><span class="sw pers"></span><span>Personal names</span></label>
-    <label><input type="radio" name="kind" value="place" disabled><span class="sw place"></span><span>Geographic names</span></label>
-    <label><input type="radio" name="kind" value="ethnic" disabled><span class="sw ethnic"></span><span>Ethnic names</span></label>
-  </span>
-  <span class="group menu">
-    <input type="search" id="find" placeholder="Find a name…" autocomplete="off" aria-label="Find a name" disabled>
-    <select id="item" aria-label="Name" disabled></select>
-  </span>
-  <span class="group" role="group" aria-label="Text shown">
-    <label><input type="radio" name="text" value="diplomatic" checked> diplomatic</label>
-    <label><input type="radio" name="text" value="normalized"> normalized</label>
-  </span>
-  <span class="legend" aria-hidden="true"><span><span class="sw pers"></span> person</span><span><span class="sw place"></span> place</span><span><span class="sw ethnic"></span> ethnic group</span><span><span class="nm sel">selected</span></span></span>
-  <p id="about" hidden></p>
-</div>
-
-<div id="main">
-  <section id="passages" aria-label="Passages where the name occurs"><p class="hint">Choose a kind of name, then a name.</p></section>
-  <section id="page" aria-label="Page"><p class="hint">Choose a passage to see its page.</p></section>
-</div>
+<main id="report" hidden>
+  <div class="layout">
+  <section id="left">
+  <fieldset id="kinds">
+    <legend>Names</legend>
+    <label><input type="radio" name="kind" value="all" checked> All</label>
+    <label><input type="radio" name="kind" value="pers"> Personal</label>
+    <label><input type="radio" name="kind" value="place"> Geographic</label>
+    <label><input type="radio" name="kind" value="ethnic"> Ethnic</label>
+  </fieldset>
+  <fieldset id="sorts">
+    <legend>Order</legend>
+    <label><input type="radio" name="sort" value="name" checked> By name</label>
+    <label><input type="radio" name="sort" value="count"> By count</label>
+    <label>Find <input type="search" id="find" placeholder="a name or a form" autocomplete="off"></label>
+  </fieldset>
+  <p id="scope" hidden></p>
+  <p id="summary"></p>
+  <div class="tablewrap">
+    <table id="usage">
+      <caption class="sr">Proper names, each with the forms it is written in and how many times each form occurs; select a count to list the passages</caption>
+      <thead><tr>
+        <th scope="col">Name and form</th>
+        <th scope="col" class="num">Count</th>
+      </tr></thead>
+    </table>
+  </div>
+  <p id="out"><button type="button" id="csv">Download as CSV</button></p>
+  </section>
+  <aside id="panel" aria-live="polite" hidden>
+    <h2><span id="p-name"></span><span class="pname" id="p-kind"></span></h2>
+    <p class="sub" id="p-sub"></p>
+    <ul id="plist"></ul>
+    <button type="button" id="more" hidden></button>
+  </aside>
+  </div>
+  <div id="tip" role="tooltip" hidden></div>
+  <footer>
+    The indexes of the release tie each personal, geographic and ethnic name to the passages where it occurs, with the exact string of
+    the passage that is the name. Here the strings are grouped by name (by its id), and the forms of a name are counted ignoring accents,
+    breathings and other diacritics, capitals and the difference between σ and ς; the spelling shown is the commonest one of the form.
+    A name written twice in a passage is counted twice. A count of a name’s own row (in bold) is all its forms. Select a count to list the passages;
+    hover over or Tab to a passage to see its text with the form marked, and click it to open the passage in the reader of the <i>Iliad</i> and scholia
+    (an <i>Iliad</i> passage also has a small “in codex” link to its manuscript page). Index rows with no string (releases that do not give one)
+    are counted under “form not indicated”.
+  </footer>
+</main>
 
 <!-- @inline src/hmt-release.js -->
-<!-- @inline src/text-index.js -->
-<!-- @inline src/iliad-scholia.js -->
 <!-- @inline src/dse.js -->
+<!-- @inline src/location.js -->
 <!-- @inline src/images.js -->
 <!-- @inline src/codices.js -->
+<!-- @inline src/scope.js -->
 <!-- @inline src/propernames.js -->
-<!-- @inline src/page-view.js -->
-<!-- @inline src/code-spans.js -->
-<!-- @inline src/location.js -->
+<!-- @inline src/nameforms.js -->
 <!-- @inline src/release-share.js -->
 <!-- @inline src/app-links.js -->
 <!-- @inline src/apps/propernames/app.js -->

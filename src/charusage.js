@@ -5,7 +5,6 @@
  */
 
 import { UNICODE_NAMES } from './unicode-names.js';
-import { DSE_URN, dseKey } from './dse.js';
 
 /** The kinds of text counted. */
 export const CU_KINDS = /** @type {const} */ (['diplomatic', 'normalized']);
@@ -188,60 +187,4 @@ export function parseCodePoint(s) {
  */
 export function unicodeName(cp) {
   return Object.hasOwn(UNICODE_NAMES, cp) ? UNICODE_NAMES[cp] : '';
-}
-
-/**
- * What a `page` parameter names: a codex (a collection of pages) or one page.
- * @typedef {Object} PageScope
- * @property {'codex' | 'page'} kind
- * @property {string} urn
- * @property {string} label   Label of the codex, or of the page.
- * @property {Set<string>} pages   The page URNs (one for a page).
- */
-
-/**
- * Resolve the value of a `page` parameter against the codices of a release.
- * @param {{urn: string, label: string, pages: {urn: string, label: string}[]}[]} codexList  `codices(release)`.
- * @param {string | null} urn  A collection-level URN (`urn:cite2:hmt:msA.v1:`) or a page URN (`urn:cite2:hmt:msA.v1:12r`).
- * @returns {PageScope | null}  Null if it names neither a codex nor a page of the release.
- */
-export function pageScope(codexList, urn) {
-  const u = (urn ?? '').trim();
-  if (!u) return null;
-  const coll = u.endsWith(':') ? u : null;
-  for (const c of codexList) {
-    if (coll && c.urn === coll) return { kind: 'codex', urn: u, label: c.label, pages: new Set(c.pages.map(p => p.urn)) };
-    const page = c.pages.find(p => p.urn === u);
-    if (page) return { kind: 'page', urn: u, label: page.label, pages: new Set([page.urn]) };
-  }
-  return null;
-}
-
-/**
- * The passages the DSE records put on any of some pages, as DSE keys (version URN + reference).
- * @param {Record<string, string>[]} rows  Rows of the DSE relation set (`passage`, `surface`).
- * @param {Set<string>} pages
- * @returns {Set<string>}
- */
-export function dseKeysOnPages(rows, pages) {
-  /** @type {Set<string>} */
-  const keys = new Set();
-  for (const r of rows) {
-    if (!pages.has((r.surface ?? '').trim())) continue;
-    const k = dseKey(r.passage ?? '');
-    if (k) keys.add(k);
-  }
-  return keys;
-}
-
-/**
- * Keep the passages of the texts that the DSE puts on the pages of a scope.
- * @param {{urn: string, text: string}[]} passages  `release.ctsData()`.
- * @param {import('./hmt-release.js').HmtRelease} release
- * @param {PageScope} scope
- */
-export function passagesOnScope(passages, release, scope) {
-  const rows = release.relationSets().find(r => r.urn === DSE_URN)?.rows ?? [];
-  const keys = dseKeysOnPages(rows, scope.pages);
-  return passages.filter(p => { const k = dseKey(p.urn); return k !== null && keys.has(k); });
 }

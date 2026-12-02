@@ -3,7 +3,7 @@ codices.html    0.4.2
 iliad-scholia-image.html    0.1.1
 
 // images
-images.html  0.6.0
+images.html  0.6.1
 
 // text browsing
 iliad-scholia.html  0.4.1
@@ -12,7 +12,8 @@ all-scholia.html    0.4.1
 iliad-scholia-columns.html  0.1.1
 
 // text searching
-propernames.html    0.3.1
+propernamesearch.html    0.4.0
+propernames.html    0.1.0
 stringsearch.html   0.3.1
 stringcounter.html   0.3.1
 lemmatizedsearch.html   0.3.1

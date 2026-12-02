@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-23">
+<meta name="dcterms.date" content="2026-12-01">
 
 <title>all-scholia – hmt-apps</title>
 <style>
@@ -226,8 +226,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../docs/propernames/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><code>propernames</code></span></a>
+  <a href="../../docs/propernamesearch/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>propernamesearch</code></span></a>
   </div>
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
@@ -250,21 +250,50 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-paginated/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-paginated/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-paginated</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-books/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-books/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-books</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-viz/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-viz/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-viz</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/charusage/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>charusage</code></span></a>
+  </div>
+</li>
     </ul>
     </div>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#all-scholia.html-cross-manuscript-scholia-reader" id="toc-all-scholia.html-cross-manuscript-scholia-reader" class="nav-link active" data-scroll-target="#all-scholia.html-cross-manuscript-scholia-reader">all-scholia.html — Cross-manuscript scholia reader</a>
+  <ul class="collapse">
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#user-options-and-display" id="toc-user-options-and-display" class="nav-link" data-scroll-target="#user-options-and-display">User options and display</a></li>
+  <li><a href="#optional-url-parameters" id="toc-optional-url-parameters" class="nav-link" data-scroll-target="#optional-url-parameters">Optional URL parameters</a></li>
+  <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources">Data sources</a></li>
+  <li><a href="#output-options" id="toc-output-options" class="nav-link" data-scroll-target="#output-options">Output options</a></li>
+  <li><a href="#links" id="toc-links" class="nav-link" data-scroll-target="#links">Links</a></li>
+  </ul></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
@@ -282,7 +311,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 23, 2026</p>
+      <p class="date">December 1, 2026</p>
     </div>
   </div>
   
@@ -294,9 +323,62 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><em>App-specific docs not yet available</em></p>
+<p><em>Human-written docs not yet available.</em></p>
+<section id="all-scholia.html-cross-manuscript-scholia-reader" class="level1">
+<h1>all-scholia.html — Cross-manuscript scholia reader</h1>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>Like <code>iliad-scholia.html</code> (same code and form, <code>&lt;body data-scholia="all"&gt;</code>), but the count for each <em>Iliad</em> line includes the scholia indexed to the same passage in <em>any</em> version of the <em>Iliad</em>.</p>
+</section>
+<section id="user-options-and-display" class="level2">
+<h2 class="anchored" data-anchor-id="user-options-and-display">User options and display</h2>
+<ul>
+<li>Choose the <strong>Version of the <em>Iliad</em></strong> and, when it has both, the <strong>Text</strong>.</li>
+<li>The count for a line includes the scholia indexed to the same passage in any version; the breakdown under a line, and the scholia opened from it, are grouped by the version the index entry names.</li>
+<li>Enter a <strong>Passage</strong>: a line (<code>1.5</code>), a range (<code>1.1-1.10</code>) or a whole book (<code>1</code>); the example buttons fill the field, and a note shows which books the text has. Press <strong>Show</strong>.</li>
+<li>The display lists the lines grouped by manuscript page (at most 2,000 lines and 40 pages), each line with a badge counting its scholia; clicking the badge unfolds them. Requested lines are marked. A note lists passages the DSE does not place on a page.</li>
+<li><strong>Unfold all scholia</strong> opens or folds every scholion on a page.</li>
+<li>Every manuscript page in the page view has <strong>‹ Previous page</strong> and <strong>Next page ›</strong> buttons (the first and last page of a codex have one button disabled). These reopen the app at the <em>Iliad</em> lines on the neighbouring page (skipping pages with no indexed text); the address becomes the <code>?text=…</code> range of that page, in the version of the page, so the version menu may change.</li>
+<li>Changing the version or text re-runs the display.</li>
+<li><strong>Code spans:</strong> text that a release marks with backticks (Markdown <code>`like this`</code>) is shown in <code>&lt;code&gt;</code> elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.</li>
+</ul>
+</section>
+<section id="optional-url-parameters" class="level2">
+<h2 class="anchored" data-anchor-id="optional-url-parameters">Optional URL parameters</h2>
+<p>Query-string parameters (<code>?name=value</code>), never <code>#</code> tags.</p>
+<ul>
+<li><code>text</code> — a CTS URN, e.g.&nbsp;<code>?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10</code>. The URN names the version, optionally a text (<code>…msA.normalized</code>) and optionally the passage or range, which is then shown at once.</li>
+<li><code>page</code> or <code>image</code> — a page URN or an image URN: shows the <em>Iliad</em> lines the DSE puts on it, as one range in the version of that manuscript (for a page of scholia only, the lines they comment on).</li>
+<li>If several are given, <code>text</code> wins, then <code>page</code>, then <code>image</code>. A value that gives no passage puts a message in the form.</li>
+<li>Showing a passage writes <code>?text=…</code> (version, text and passage) into the address, so the address is a bookmark of what is on the screen.</li>
+</ul>
+</section>
+<section id="data-sources" class="level2">
+<h2 class="anchored" data-anchor-id="data-sources">Data sources</h2>
+<ul>
+<li><code>#!ctscatalog</code> and <code>#!ctsdata</code>: the texts.</li>
+<li><code>#!citerelationset</code>: the DSE (<code>urn:cite2:hmt:hmtdse.v1:all</code>) placing passages on pages, and the commentary index (<code>urn:cite2:hmt:commentary.v1:all</code>, found through <code>#!datamodels</code>) linking scholia to <em>Iliad</em> passages.</li>
+<li><code>#!datamodels</code>, <code>#!citecollections</code> and <code>#!citedata</code>: the codices and their pages (page labels and order).</li>
+<li><code>#!citelibrary</code>: the release name in the status line.</li>
+<li>The release (<code>hmt-current.cex</code>) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.</li>
+<li><strong>Dropped release:</strong> a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as <em>Release: name</em>. Plain clicks only; see <code>notes/links.md</code>.</li>
+</ul>
+</section>
+<section id="output-options" class="level2">
+<h2 class="anchored" data-anchor-id="output-options">Output options</h2>
+<p>None.</p>
+</section>
+<section id="links" class="level2">
+<h2 class="anchored" data-anchor-id="links">Links</h2>
+<ul>
+<li><strong>Page URN:</strong> the page URN under each page heading links to <code>codices.html?page=&lt;page URN&gt;</code>, in a new tab (so your place here is kept).</li>
+<li><strong>Passage links:</strong> in the page view, each <em>Iliad</em> line number (and the number of any other text passage) and each scholion heading (“Scholion 1.13 (main) on 1.9”) links to <code>codices.html?text=&lt;passage URN&gt;</code>, in a new tab. The passage lists (the buttons you choose a passage from) are not links.</li>
+<li><strong>Relative links:</strong> the addresses above are relative (<code>codices.html?…</code>), so the target is found in the same folder or on the same site. The header checkbox <strong>Relative links</strong> (on by default) makes them go to <code>https://neelsmith.github.io/hmt-apps/…</code> instead. See <code>notes/links.md</code>.</li>
+</ul>
 
 
+</section>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -706,7 +788,7 @@ ul.task-list li input[type="checkbox"] {
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.16.0</strong>, website last updated November 23, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.17.0</strong>, website last updated December 1, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

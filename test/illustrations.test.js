@@ -44,6 +44,6 @@ x|y
   assert.equal(illustrationsOf(parseRelease(head)).size, 0);
 });
 
-test('imagesListUrl: comma-separated URNs in the urns parameter', () => {
-  assert.equal(imagesListUrl(['urn:cite2:a:b:1', 'urn:cite2:a:b:2'], 'https://x/images.html'), 'https://x/images.html?urns=urn:cite2:a:b:1,urn:cite2:a:b:2');
+test('imagesListUrl: comma-separated URNs in the images parameter', () => {
+  assert.equal(imagesListUrl(['urn:cite2:a:b:1', 'urn:cite2:a:b:2'], 'https://x/images.html'), 'https://x/images.html?images=urn:cite2:a:b:1,urn:cite2:a:b:2');
 });

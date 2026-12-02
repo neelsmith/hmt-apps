@@ -1,80 +1,315 @@
-// Browser UI for the proper names app: choose a kind of name (personal,
-// geographic, ethnic), a name, then one of the passages it occurs in; the Iliad
-// and scholia text of that passage's page is shown with every name marked.
-// Uses the shared sources inlined ahead of this file (see index.html).
-//
-// Location hash: `#k=<kind>&i=<name id>[&p=<passage>]`.
+// Browser UI for the forms of proper names: every personal, geographic and ethnic name of the release with the forms it is
+// written in (accents and case ignored) and how often, and the passages of each form.  Uses the shared sources inlined
+// ahead of this file (see index.html).
+// Address: `?kind=<all|pers|place|ethnic>&sort=<name|count>&name=<kind:id>&form=<folded form, or ~ for none>&page=<codex or page URN>&text=<CTS URN>`.
 (function () {
   const $ = id => document.getElementById(id);
-  const LIMIT = 60;                // passages listed at once, per text
-  const SNIPPET = 70;
+  const n = x => x.toLocaleString('en');
+  const KINDS = ['all', 'pers', 'place', 'ethnic'];
+  const KIND_LABEL = { pers: 'personal name', place: 'geographic name', ethnic: 'ethnic name' };
+  const PARAMS = ['kind', 'sort', 'name', 'form', 'page', 'text'];
+  const NOFORM = '~';      // in the address: the index rows that give no form
+  const PAGE = 60;
 
-  /** @type {any} */ let release = null;
-  /** @type {NameData | null} */ let names = null;
-  /** @type {Map<string, any>} */ let textIndex = new Map();
-  /** @type {Map<string, string>} */ let versionLabels = new Map();   // version URN -> "Iliad — Venetus A"
-  /** @type {Map<string, string>} */ let pageLabels = new Map();      // surface URN -> "Venetus A manuscript, folio 12 recto"
-  /** @type {Map<string, string[]>} */ let surfacesOf = new Map();
-  /** @type {Map<string, string[]>} */ let passagesOn = new Map();
-  /** @type {Lexicon} */ let lexicon = new Map();
-  /** @type {NameKind | ''} */ let kind = '';
-  /** @type {NameEntry[]} */ let items = [];      // names of the kind, in menu order
-  /** @type {NameEntry | null} */ let sel = null;
-  let selPassage = '';
-  let ownHash = null;
-  /** @type {any} */ let pageView = null;
+  /** @type {import('./hmt-release.js').HmtRelease | null} */ let rel = null;
+  /** @type {import('./propernames.js').NameData | null} */ let names = null;
+  /** @type {FormOccurrence[]} */ let all = [];
+  let duplicates = 0;
+  /** @type {NameForms[]} */ let groups = [];
+  /** @type {TextIndex | null} */ let textIndex = null;
+  /** @type {Map<string, string>} */ let titles = new Map();
+  let kind = 'all';
+  let sortBy = 'name';
+  let query = '';
+  /** @type {string | null} */ let selName = null;
+  /** @type {string | null} */ let selForm = null;      // null: all the forms of the name
+  /** @type {string | null} */ let pageParam = null;
+  /** @type {string | null} */ let textParam = null;
+  /** @type {{occ: FormOccurrence, form: string}[]} */ let found = [];
+  let shown = 0;
 
-  const plural = (n, one, many) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
-  const textKind = () => document.querySelector('input[name=text]:checked').value;
-  const kindLabel = k => NAME_KINDS.find(x => x.id === k).label;
-  const setStatus = msg => { $('status').textContent = msg; };
+  function setStatus(msg) { $('status').textContent = msg; }
 
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
+  function readAddress() {
+    const q = readParams(location.search, PARAMS);
+    kind = KINDS.includes(q.kind) ? q.kind : 'all';
+    sortBy = q.sort === 'count' ? 'count' : 'name';
+    selName = q.name || null;
+    selForm = selName && q.form !== null && q.form !== undefined && q.form !== '' ? q.form : null;
+    pageParam = q.page;
+    textParam = q.text;
   }
 
-  // --- loading -------------------------------------------------------------------
-
-  function start(rel) {
-    release = rel;
-    setStatus('Reading the name indexes…');
-    // let the status paint before the heavy part
-    setTimeout(() => {
-      names = readNames(rel);
-      textIndex = buildTextIndex(rel);
-      versionLabels = new Map(rel.ctsCatalog().map(c => [c.urn, `${c.workTitle} — ${c.versionLabel}`]));
-      const ip = indexPages(rel);
-      surfacesOf = ip.surfacesOf; passagesOn = ip.passagesOn;
-      pageLabels = new Map();
-      for (const c of codices(rel)) for (const p of c.pages) pageLabels.set(p.urn, `${c.label}, ${p.short}`);
-      lexicon = learnLexicon(lexiconSamples());
-      pageView = createPageView({ release: rel, textIndex, versionLabels, pageLabels, surfacesOf, passagesOn });
-      for (const r of document.querySelectorAll('input[name=kind]')) r.disabled = false;
-      const counts = NAME_KINDS.map(k => `${names.byKind[k.id].length.toLocaleString('en')} ${kindLabel(k.id).toLowerCase()}`);
-      setStatus(`${rel.library.name}: ${counts.join(', ')}` + (names.unresolved ? ` · ${plural(names.unresolved, 'index entry', 'index entries')} naming an unknown name not shown` : ''));
-      $('drop').hidden = true;
-      route();
-    }, 0);
+  function writeAddress() {
+    setQuery({
+      kind: kind === 'all' ? null : kind,
+      sort: sortBy === 'name' ? null : sortBy,
+      name: selName,
+      form: selName && selForm !== null ? selForm : null,
+      page: pageParam,
+      text: textParam,
+    }, true);
   }
 
-  /** Texts of the indexed passages with the names indexed to them, both kinds of text, for learning which word is which name. */
-  function lexiconSamples() {
-    const out = [];
-    for (const [pk, ns] of names.byPassage) {
-      const keys = ns.map(n => `${n.kind}:${n.id}`);
-      for (const k of ['diplomatic', 'normalized']) {
-        const t = joinedText(pk, k);
-        if (t) out.push({ text: t, names: keys });
+  /** Occurrences within the `page` and `text` of the address; the groups of names made from them. */
+  function applyScope() {
+    let keep = all;
+    const note = $('scope');
+    note.className = '';
+    note.textContent = '';
+    note.hidden = !pageParam && !textParam;
+    /** @type {string[]} */ const bits = [];
+    /** @type {string[]} */ const warns = [];
+    if (pageParam) {
+      const scope = pageScope(codices(rel), pageParam);
+      if (!scope) warns.push(`“${pageParam}” is not a codex or a page of this release`);
+      else {
+        const rows = rel.relationSets().find(r => r.urn === DSE_URN)?.rows ?? [];
+        const keys = dseKeysOnPages(rows, scope.pages);
+        keep = keep.filter(o => keys.has(o.key));
+        bits.push(`on ${scope.kind === 'codex' ? 'a page of' : 'the page'} ${scope.label}`);
       }
     }
-    return out;
+    if (textParam) {
+      const scope = textScope(textParam);
+      if (!scope) warns.push(`“${textParam}” is not a CTS URN`);
+      else { keep = keep.filter(o => scope.has(o.key)); bits.push(`in ${textParam}`); }
+    }
+    if (bits.length || warns.length) {
+      if (warns.length) note.className = 'warn';
+      const said = [];
+      if (bits.length) said.push(`Only names ${bits.join(' and ')} (${n(keep.length)} occurrences).`);
+      if (warns.length) said.push(`${warns.join('; ')}: ignored.`);
+      note.append(said.join(' '));
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = 'Count all names';
+      x.addEventListener('click', () => { pageParam = null; textParam = null; selName = null; selForm = null; writeAddress(); applyScope(); draw(); });
+      note.appendChild(x);
+    }
+    groups = groupForms(names, keep);
+    const total = keep.length;
+    const passages = new Set(keep.map(o => o.key)).size;
+    setStatus(`${rel.library.name}: ${n(total)} occurrences of ${n(groups.length)} names in ${n(passages)} passages`);
   }
 
-  function joinedText(pk, k) {
-    return passageText(textIndex, pk, k).parts.map(p => p.text).join(' ');
+  /** The names to show: kind, find box, order. */
+  function visible() {
+    return sortNames(groups.filter(g => (kind === 'all' || g.entry.kind === kind) && nameMatches(g, query)), sortBy);
+  }
+
+  function draw() {
+    if (!names) return;
+    for (const r of document.querySelectorAll('input[name=kind]')) r.checked = r.value === kind;
+    for (const r of document.querySelectorAll('input[name=sort]')) r.checked = r.value === sortBy;
+    const list = visible();
+    const forms = list.reduce((s, g) => s + g.forms.length, 0);
+    const occ = list.reduce((s, g) => s + g.total, 0);
+    const noForm = list.reduce((s, g) => s + g.forms.filter(f => f.fold === '').reduce((m, f) => m + f.count, 0), 0);
+    let text = `${n(list.length)} names, ${n(forms)} forms, ${n(occ)} occurrences.`;
+    if (noForm) text += ` ${n(noForm)} index ${noForm === 1 ? 'row has' : 'rows have'} no form (counted as “form not indicated”).`;
+    if (duplicates) text += ` ${n(duplicates)} repeated index ${duplicates === 1 ? 'row was' : 'rows were'} counted once.`;
+    if (names.unresolved) text += ` ${n(names.unresolved)} index ${names.unresolved === 1 ? 'row names' : 'rows name'} an entity not in the release and ${names.unresolved === 1 ? 'is' : 'are'} skipped.`;
+    $('summary').textContent = text;
+    const table = $('usage');
+    for (const tb of table.querySelectorAll('tbody')) tb.remove();     // a table body for each name
+    const frag = document.createDocumentFragment();
+    for (const g of list) {
+      const tb = document.createElement('tbody');
+      tb.className = 'group';
+      const head = document.createElement('tr');
+      head.dataset.name = g.entry.key;
+      const th = document.createElement('th'); th.scope = 'rowgroup'; th.className = 'nm';
+      th.append(g.entry.label);
+      const meta = document.createElement('span'); meta.className = 'meta';
+      meta.textContent = `${KIND_LABEL[g.entry.kind]} · ${g.entry.id}${g.entry.description ? ' · ' + g.entry.description : ''}`;
+      th.appendChild(meta);
+      head.append(th, countCell(g.entry.key, null, g.total, `All the forms of ${g.entry.label}`));
+      tb.appendChild(head);
+      for (const f of g.forms) {
+        const tr = document.createElement('tr');
+        tr.dataset.name = g.entry.key; tr.dataset.form = f.fold === '' ? NOFORM : f.fold;
+        const td = document.createElement('td');
+        td.className = 'form' + (f.fold === '' ? ' none' : '');
+        td.lang = 'grc';
+        if (f.fold === '') { td.textContent = 'form not indicated'; td.lang = 'en'; }
+        else {
+          td.append(f.display);
+          if (f.spellings.length > 1) {
+            const also = document.createElement('span'); also.className = 'also';
+            also.textContent = 'also ' + f.spellings.slice(1).map(([s, c]) => c > 1 ? `${s} ×${n(c)}` : s).join(', ');
+            td.appendChild(also);
+          }
+          td.title = f.fold;
+        }
+        tr.append(td, countCell(g.entry.key, tr.dataset.form, f.count, `Passages with ${f.fold || 'no form'}`));
+        tb.appendChild(tr);
+      }
+      frag.appendChild(tb);
+    }
+    table.appendChild(frag);
+    markSelected();
+    drawPanel();
+  }
+
+  function countCell(name, form, count, title) {
+    const td = document.createElement('td'); td.className = 'num';
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = n(count); b.title = title;
+    b.dataset.name = name;
+    if (form !== null) b.dataset.form = form;
+    td.appendChild(b);
+    return td;
+  }
+
+  function markSelected() {
+    for (const tr of $('usage').querySelectorAll('tbody tr')) {
+      const isHead = tr.firstElementChild.tagName === 'TH';
+      const on = selName !== null && tr.dataset.name === selName && (selForm === null ? isHead : !isHead && tr.dataset.form === selForm);
+      tr.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+  }
+
+  /** Select a count: a name (form null) or one of its forms; selecting it again clears it. */
+  function select(name, form) {
+    if (name === selName && form === selForm) { selName = null; selForm = null; }
+    else { selName = name; selForm = form; }
+    hideTip();
+    writeAddress();
+    markSelected();
+    drawPanel();
+  }
+
+  /** "Iliad — Venetus A": the text a passage is in, from the catalog. @param {FormOccurrence} o */
+  function textName(o) { const v = ctsVersionOf(o.urn) ?? ''; return titles.get(v) ?? v; }
+  function refOf(o) { const v = ctsVersionOf(o.urn) ?? ''; return o.urn.slice(v.length); }
+
+  function drawPanel() {
+    const panel = $('panel');
+    const g = selName === null ? null : groups.find(x => x.entry.key === selName);
+    if (!g) { panel.hidden = true; found = []; return; }
+    const rows = selForm === null ? g.forms : g.forms.filter(f => (f.fold === '' ? NOFORM : f.fold) === selForm);
+    if (!rows.length) { panel.hidden = true; found = []; return; }
+    const forms = rows.map(f => f.display || 'form not indicated');
+    found = rows.flatMap(f => f.occurrences.map(occ => ({ occ, form: f.display })));
+    // in the order of the release
+    const order = new Map(all.map((o, i) => [o, i]));
+    found.sort((a, b) => (order.get(a.occ) ?? 0) - (order.get(b.occ) ?? 0));
+    $('p-name').textContent = selForm === null ? g.entry.label : `${g.entry.label} — ${forms[0]}`;
+    $('p-name').lang = 'en';
+    $('p-kind').textContent = ` ${KIND_LABEL[g.entry.kind]} ${g.entry.id}`;
+    const passages = new Set(found.map(f => f.occ.key)).size;
+    $('p-sub').textContent = `${n(found.length)} ${found.length === 1 ? 'occurrence' : 'occurrences'} in ${n(passages)} ${passages === 1 ? 'passage' : 'passages'}.`;
+    $('plist').textContent = '';
+    shown = 0;
+    panel.hidden = false;
+    more();
+  }
+
+  /** List the next passages. */
+  function more() {
+    const list = $('plist');
+    const frag = document.createDocumentFragment();
+    for (let i = shown; i < Math.min(found.length, shown + PAGE); i++) {
+      const { occ: o } = found[i];
+      const li = document.createElement('li');
+      const iliad = passageKind(o.urn) === 'iliad';
+      const t = textOf(textIndex, o);
+      const a = document.createElement('a');
+      // an Iliad passage opens in the reader of the Iliad and scholia (in the diplomatic exemplar); any other in the codices app
+      if (iliad) appLink(a, 'iliad-scholia', { text: t ? t.urn : o.urn }); else appLink(a, 'codices', { text: o.key });
+      a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = `${textName(o)} ${refOf(o)}`;
+      a.dataset.i = String(i);
+      li.appendChild(a);
+      if (o.form !== null) {
+        const f = document.createElement('span'); f.className = 'form'; f.lang = 'grc';
+        f.textContent = o.form + (o.n > 1 ? ` [${o.n}]` : '');
+        li.appendChild(f);
+      }
+      if (iliad) {
+        const c = document.createElement('a');
+        c.className = 'cx'; c.textContent = 'in codex';
+        appLink(c, 'codices', { text: o.key });
+        c.target = '_blank'; c.rel = 'noopener';
+        c.title = 'Open this passage on its manuscript page, in the codices app';
+        li.appendChild(c);
+      }
+      frag.appendChild(li);
+    }
+    list.appendChild(frag);
+    shown = Math.min(found.length, shown + PAGE);
+    const b = $('more');
+    b.hidden = shown >= found.length;
+    b.textContent = `Show more (${n(found.length - shown)} left)`;
+  }
+
+  /** The text of a passage, the form marked, in a tooltip beside its link. @param {HTMLAnchorElement} a */
+  function showTip(a) {
+    const item = found[Number(a.dataset.i)];
+    if (!item) return;
+    const o = item.occ;
+    const t = textOf(textIndex, o);
+    const tip = $('tip');
+    tip.textContent = '';
+    const what = document.createElement('div'); what.className = 'what';
+    const b = document.createElement('b'); b.textContent = `${textName(o)} ${refOf(o)}`;
+    what.append(b, t ? ` · ${t.kind}` : '');
+    tip.appendChild(what);
+    if (t) {
+      const body = document.createElement('div'); body.className = 'greek'; body.lang = 'grc';
+      for (const part of partsAround(t.text, t.at)) {
+        if (part.hit) { const m = document.createElement('mark'); m.textContent = part.text; body.appendChild(m); }
+        else body.append(part.text);
+      }
+      tip.appendChild(body);
+      if (!t.at && o.form !== null) {
+        const miss = document.createElement('div'); miss.className = 'miss';
+        miss.textContent = `“${o.form}”${o.n > 1 ? ` (${o.n})` : ''} was not found in this text.`;
+        tip.appendChild(miss);
+      }
+    } else {
+      const miss = document.createElement('div'); miss.className = 'miss';
+      miss.textContent = 'This release has no diplomatic or normalized text of the passage.';
+      tip.appendChild(miss);
+    }
+    tip.hidden = false;
+    const r = a.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    const top = r.bottom + 6 + h > window.innerHeight && r.top - 6 - h > 0 ? r.top - 6 - h : r.bottom + 6;
+    tip.style.left = `${left}px`; tip.style.top = `${top}px`;
+  }
+
+  function hideTip() { $('tip').hidden = true; }
+
+  /** The table as CSV: a line for each form of each name shown. */
+  function csv() {
+    const q = s => /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    const lines = [['kind', 'id', 'label', 'form', 'spellings', 'count'].join(',')];
+    for (const g of visible()) {
+      for (const f of g.forms) {
+        lines.push([g.entry.kind, g.entry.id, g.entry.label, f.fold, f.spellings.map(([s, c]) => `${s} (${c})`).join('; '), f.count].map(x => q(String(x))).join(','));
+      }
+    }
+    const blob = new Blob(['﻿' + lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'propernames.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function start(release) {
+    $('drop').hidden = true;
+    rel = release;
+    titles = new Map(release.ctsCatalog().map(c => [c.urn, `${c.workTitle} — ${c.versionLabel}`]));
+    names = readNames(release);
+    const fo = formOccurrences(names);
+    all = fo.occurrences; duplicates = fo.duplicates;
+    textIndex = buildTextIndex(release.ctsData());
+    readAddress();
+    applyScope();
+    $('report').hidden = false;
+    if (!all.length) setStatus('This release has no name indexes.');
+    draw();
   }
 
   function showProblem(msg) {
@@ -89,200 +324,25 @@
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
-  // --- menus -------------------------------------------------------------------------
-
-  function chooseKind(k) {
-    kind = k;
-    sel = null; selPassage = '';
-    for (const r of document.querySelectorAll('input[name=kind]')) r.checked = r.value === k;
-    items = k ? names.byKind[k] : [];
-    $('find').value = '';
-    fillItems();
-    $('find').disabled = !k; $('item').disabled = !k;
-    $('about').hidden = true;
-    $('passages').replaceChildren(el('p', 'hint', k ? 'Choose a name.' : 'Choose a kind of name, then a name.'));
-    $('page').replaceChildren(el('p', 'hint', 'Choose a passage to see its page.'));
-  }
-
-  function fillItems() {
-    const q = $('find').value.trim().toLowerCase();
-    const labels = menuLabels(items);
-    const select = $('item');
-    select.textContent = '';
-    select.appendChild(new Option(items.length ? `Choose a name… (${items.length.toLocaleString('en')})` : 'No names', ''));
-    let shown = 0;
-    items.forEach((e, i) => {
-      if (q && !(e.label.toLowerCase().includes(q) || e.id.toLowerCase() === q)) return;
-      const o = new Option(labels[i], e.id);
-      if (e.description) o.title = e.description;
-      select.appendChild(o);
-      shown++;
-    });
-    if (q) select.options[0].textContent = shown ? `${shown.toLocaleString('en')} match` : 'No match';
-    if (sel) select.value = sel.id;
-  }
-
-  // --- navigation (location hash) -----------------------------------------------------
-
-  function go(replace) {
-    const hash = sel ? formatNameHash({ kind, id: sel.id, passage: selPassage }) : '';
-    ownHash = hash || '#';
-    if (replace) history.replaceState(null, '', hash || location.pathname + location.search);
-    else if (hash) location.hash = hash;
-    else history.pushState(null, '', location.pathname + location.search);
-  }
-
-  function route() {
-    const w = parseNameHash(location.hash);
-    if (!w) { chooseKind(''); return; }
-    chooseKind(w.kind);
-    const e = names.entries.get(`${w.kind}:${w.id}`);
-    if (!e) { setStatus(`No such name: ${w.id}`); return; }
-    selectName(e, w.passage, true);
-  }
-
-  // --- the passages of a name -----------------------------------------------------------
-
-  /** Passages of the name, grouped by version of the text: Iliad first, then scholia, then others; in text order. */
-  const groupPassages = e => groupByVersion(textIndex, e.passages, [...versionLabels.keys()]);
-
-  function selectName(e, passage, fromRoute) {
-    sel = e;
-    selPassage = passage || '';
-    fillItems();
-    $('item').value = e.id;
-    const about = $('about');
-    about.hidden = false;
-    about.textContent = `${e.label}${e.description ? ' — ' + e.description : ''} · ${e.urn} · ${plural(e.passages.length, 'passage', 'passages')}`;
-    renderPassageList(e);
-    if (selPassage && e.passages.includes(selPassage)) showPassage(selPassage);
-    else { selPassage = ''; $('page').replaceChildren(el('p', 'hint', 'Choose a passage to see its page.')); }
-    if (!fromRoute) go(false);
-  }
-
-  function renderPassageList(e) {
-    const box = $('passages');
-    box.textContent = '';
-    for (const g of groupPassages(e)) {
-      box.appendChild(el('div', 'vh', `${versionLabels.get(g.version) ?? g.version} (${g.list.length.toLocaleString('en')})`));
-      const rows = el('div');
-      box.appendChild(rows);
-      let shown = 0;
-      const more = el('button', 'btn more');
-      const step = (upTo) => {
-        const end = Math.min(g.list.length, upTo ?? shown + LIMIT);
-        for (; shown < end; shown++) rows.appendChild(rowFor(g.list[shown]));
-        more.hidden = shown >= g.list.length;
-        more.textContent = `Show more (${g.list.length - shown} left)`;
-      };
-      more.addEventListener('click', () => step());
-      box.appendChild(more);
-      // the chosen passage must be in the list, however far down
-      const at = selPassage ? g.list.indexOf(selPassage) : -1;
-      step(at >= 0 ? Math.max(LIMIT, at + 1) : undefined);
-    }
-  }
-
-  function rowFor(pk) {
-    const b = pvRowEl();
-    b.dataset.passage = pk;
-    if (pk === selPassage) b.classList.add('on');
-    b.appendChild(pvRefEl('ref', pk, refOf(pk)));
-    const pages = surfacesOf.get(pk);
-    b.appendChild(el('span', 'pg', pages ? (pageLabels.get(pages[0]) ?? pages[0]) : 'no page in the DSE records'));
-    const t = joinedText(pk, textKind());
-    if (t) { const s = el('span', 'snip', t.length > SNIPPET ? t.slice(0, SNIPPET) + '…' : t); s.lang = 'grc'; b.appendChild(s); }
-    return b;
-  }
-
-  // --- the page --------------------------------------------------------------------------
-
-  /** Append the words of a text to an element, names marked. */
-  function appendMarked(parent, tokens, spans, from, to, pk) {
-    const selKey = sel ? sel.key : '';
-    const names_ = names.byPassage.get(pk) ?? [];
-    const hasSel = names_.some(n => `${n.kind}:${n.id}` === selKey);
-    for (let i = from; i < to; i++) {
-      const t = tokens[i], sp = spans.get(i);
-      if (sp) {
-        const s = el('span', `nm ${sp.kind}${sp.key ? '' : ' unk'}`, t.text);
-        if (sp.key && sp.key === selKey) s.classList.add('sel');
-        else if (!sp.key && hasSel && sp.kind === sel.kind) s.classList.add('maybe');
-        const e = sp.key ? names.entries.get(sp.key) : null;
-        if (e) { s.classList.add('live'); s.dataset.key = sp.key; s.dataset.passage = pk; }
-        s.title = e ? `${e.label} (${kindLabel(e.kind).toLowerCase().replace(/ names$/, ' name')}); click to search for it` : `${kindLabel(sp.kind).toLowerCase().replace(/ names$/, ' name')}; which one is not determined`;
-        parent.appendChild(s);
-      } else parent.appendChild(document.createTextNode(t.text));
-      if (t.space) parent.appendChild(document.createTextNode(' '));
-    }
-  }
-
-  /** Text of a passage in a container: one part, or a scholion's lemma and comment. */
-  function fillText(box, pk) {
-    box.lang = 'grc';
-    const parts = passageText(textIndex, pk, textKind()).parts;
-    if (!parts.length) { box.appendChild(el('span', 'hint', '(text not available in this release)')); return; }
-    const joined = parts.map(p => p.text).join(' ');
-    const { tokens, spans } = locateNames(joined, names.byPassage.get(pk) ?? [], lexicon);
-    let at = 0;
-    parts.forEach((p, i) => {
-      const n = tokenize(p.text).length;
-      const holder = parts.length > 1 || p.part ? el('span', p.part === 'lemma' ? 'lemma' : '') : box;
-      appendMarked(holder, tokens, spans, at, at + n, pk);
-      if (holder !== box) { if (i) box.appendChild(document.createTextNode(' ')); box.appendChild(holder); }
-      at += n;
-    });
-  }
-
-  function hasSelected(pk) {
-    return !!sel && (names.byPassage.get(pk) ?? []).some(n => `${n.kind}:${n.id}` === sel.key);
-  }
-
-  function showPassage(pk) {
-    selPassage = pk;
-    for (const r of $('passages').querySelectorAll('.row')) r.classList.toggle('on', r.dataset.passage === pk);
-    pageView.show($('page'), pk, {
-      textKind, fillText, isHit: hasSelected,
-      hitLabel: `“${sel.label}”`, hitNoun: 'name',
-    });
-  }
-
-  // --- wiring ---------------------------------------------------------------------------------
-
+  $('usage').addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button[data-name]');
+    if (b) select(b.dataset.name, b.dataset.form === undefined ? null : b.dataset.form);
+  });
+  $('plist').addEventListener('mouseover', e => { const a = e.target.closest && e.target.closest('a[data-i]'); if (a) showTip(a); });
+  $('plist').addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('a[data-i]')) hideTip(); });
+  $('plist').addEventListener('focusin', e => { const a = e.target.closest && e.target.closest('a[data-i]'); if (a) showTip(a); });
+  $('plist').addEventListener('focusout', hideTip);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+  $('more').addEventListener('click', more);
+  $('csv').addEventListener('click', csv);
   for (const r of document.querySelectorAll('input[name=kind]')) {
-    r.addEventListener('change', () => { chooseKind(r.value); go(false); });
+    r.addEventListener('change', () => { if (r.checked) { kind = r.value; writeAddress(); draw(); } });
   }
-  $('find').addEventListener('input', fillItems);
-  $('item').addEventListener('change', e => {
-    const id = e.target.value;
-    if (!id) return;
-    selectName(names.entries.get(`${kind}:${id}`), '', false);
-  });
-  // a name in the text is live: click it to make it the name searched for (the passage it is in is shown)
-  $('page').addEventListener('click', ev => {
-    const n = ev.target instanceof Element ? ev.target.closest('.nm.live') : null;
-    if (!n || String(window.getSelection()).trim()) return;
-    const entry = names.entries.get(n.dataset.key);
-    if (!entry || (sel && entry.key === sel.key)) return;
-    const pk = n.dataset.passage || selPassage;   // the passage the name was clicked in
-    if (entry.kind !== kind) chooseKind(entry.kind);
-    selectName(entry, entry.passages.includes(pk) ? pk : '', false);
-  });
-  $('passages').addEventListener('click', e => {
-    const row = e.target.closest('.row');
-    if (!row || e.target.closest('a.plink')) return;   // a passage link is the link's own click
-    showPassage(row.dataset.passage);
-    go(false);
-  });
-  for (const r of document.querySelectorAll('input[name=text]')) {
-    r.addEventListener('change', () => { if (sel) { renderPassageList(sel); if (selPassage) showPassage(selPassage); } });
+  for (const r of document.querySelectorAll('input[name=sort]')) {
+    r.addEventListener('change', () => { if (r.checked) { sortBy = r.value; writeAddress(); draw(); } });
   }
-  window.addEventListener('hashchange', () => {
-    const h = location.hash || '#';
-    if (ownHash === h) { ownHash = null; return; }
-    ownHash = null;
-    if (names) route();
-  });
+  let timer = 0;
+  $('find').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { query = $('find').value; draw(); }, 150); });
   $('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
   window.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
   window.addEventListener('dragleave', () => document.body.classList.remove('dragging'));
@@ -290,6 +350,7 @@
     e.preventDefault(); document.body.classList.remove('dragging');
     if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
   });
+  window.addEventListener('popstate', () => { readAddress(); if (rel) { applyScope(); draw(); } });
 
   (async function init() {
     try { start(await loadRelease()); }

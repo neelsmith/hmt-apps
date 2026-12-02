@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-24">
+<meta name="dcterms.date" content="2026-12-01">
 
 <title>dse-check – hmt-apps</title>
 <style>
@@ -226,8 +226,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../docs/propernames/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><code>propernames</code></span></a>
+  <a href="../../docs/propernamesearch/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>propernamesearch</code></span></a>
   </div>
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
@@ -250,21 +250,50 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-paginated/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-paginated/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-paginated</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-books/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-books/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-books</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-viz/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-viz/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-viz</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/charusage/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>charusage</code></span></a>
+  </div>
+</li>
     </ul>
     </div>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#dse-check.html-dse-check" id="toc-dse-check.html-dse-check" class="nav-link active" data-scroll-target="#dse-check.html-dse-check">dse-check.html — DSE check</a>
+  <ul class="collapse">
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#user-options-and-display" id="toc-user-options-and-display" class="nav-link" data-scroll-target="#user-options-and-display">User options and display</a></li>
+  <li><a href="#optional-url-parameters" id="toc-optional-url-parameters" class="nav-link" data-scroll-target="#optional-url-parameters">Optional URL parameters</a></li>
+  <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources">Data sources</a></li>
+  <li><a href="#output-options" id="toc-output-options" class="nav-link" data-scroll-target="#output-options">Output options</a></li>
+  <li><a href="#links" id="toc-links" class="nav-link" data-scroll-target="#links">Links</a></li>
+  </ul></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
@@ -282,7 +311,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 24, 2026</p>
+      <p class="date">December 1, 2026</p>
     </div>
   </div>
   
@@ -294,9 +323,62 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><em>App-specific docs not yet available</em></p>
+<p><em>Human-written docs not yet available.</em></p>
+<section id="dse-check.html-dse-check" class="level1">
+<h1>dse-check.html — DSE check</h1>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>The relational inconsistencies of the DSE records of a release, and the runs of codex pages that no DSE record covers. Findings are warnings only.</p>
+</section>
+<section id="user-options-and-display" class="level2">
+<h2 class="anchored" data-anchor-id="user-options-and-display">User options and display</h2>
+<ul>
+<li>Two summary tables: <strong>By text</strong> (passages, DSE records, passages missing from the DSE, records not in the text) and <strong>By codex</strong> (pages, pages with DSE records, pages without, runs of pages without).</li>
+<li><strong>By text</strong> is in subgroups, one per codex, each with a heading line giving the totals of its texts; the texts follow, indented. A text belongs to the codex whose pages most of its DSE records name as their surface; a text with no records goes to the codex whose name (without “manuscript”) its label contains (e.g.&nbsp;“Venetus B”); the rest are last, under “Texts with no DSE records naming a codex page”. Codices are in the order of the “By codex” table.</li>
+<li>Four groups, each with a count badge, each folding open to a list (200 at a time, with a “show more” button):
+<ol type="1">
+<li><strong>Text passage missing from DSE</strong> — grouped by codex like the table: a heading per codex (with its number of passages) and, under it, the texts of that codex that have passages missing, each folding up. Only texts with missing passages appear. Hovering or focusing (Tab) a passage reference opens a popover with the passage’s text in every exemplar that has it (diplomatic and normalized, labelled); Escape closes it. Passages with no text have no popover. Clicking a reference (or Enter/Space) copies the passage’s diplomatic text (the first exemplar with text if there is no diplomatic one); the popover and status line confirm the copy, or say it failed.</li>
+<li><strong>DSE record for text passage not in textual editions</strong> — grouped by codex the same way (a heading per codex with its record count, the texts with such records under it); records whose passage is not a text passage at all (no usable CTS URN) follow, under the heading “Records with no passage of a text”.</li>
+<li><strong>Reference to image not in catalog</strong> — not grouped.</li>
+<li><strong>Codex pages without DSE records</strong> — for each codex, the pages are taken in codex order, and a page counts as covered if any DSE record names it as its surface. The pages that are not covered are reported as runs of consecutive pages (e.g.&nbsp;<em>inside front cover to folio 11, verso (25 pages)</em>, then <em>folio 211, verso</em>). A codex that no record mentions at all is reported as a single run and flagged. A DSE surface that is not a page of the codex (such as <code>211v1</code> of the Venetus A) is ignored here.</li>
+</ol></li>
+<li><strong>Pages with DSE problems, by book of the <em>Iliad</em>:</strong> a table below “By codex”: a row for each book that has any, a column for each <em>Iliad</em> version with DSE records for lines that are not in the textual edition (group 2). Each cell lists the pages those records name as surface, in codex order, consecutive pages joined (<code>12r–13v</code>); hover for the number of records. Records whose passage is not a numbered line of books 1–24 are counted in a note under the table.</li>
+<li><strong>Code spans:</strong> text that a release marks with backticks (Markdown <code>`like this`</code>) is shown in <code>&lt;code&gt;</code> elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.</li>
+</ul>
+</section>
+<section id="optional-url-parameters" class="level2">
+<h2 class="anchored" data-anchor-id="optional-url-parameters">Optional URL parameters</h2>
+<p>None.</p>
+</section>
+<section id="data-sources" class="level2">
+<h2 class="anchored" data-anchor-id="data-sources">Data sources</h2>
+<ul>
+<li><code>#!citerelationset</code>: the DSE (<code>urn:cite2:hmt:hmtdse.v1:all</code>, <code>passage|imageroi|surface</code>).</li>
+<li><code>#!ctscatalog</code> and <code>#!ctsdata</code>: the passages of the editions, to compare with the DSE.</li>
+<li><code>#!datamodels</code>, <code>#!citecollections</code> and <code>#!citedata</code>: the image collections, to check image references; and the codices (collections of the codex model: their pages in sequence), to find the pages no DSE record names as its surface.</li>
+<li><code>#!citelibrary</code>: the release name in the status line.</li>
+<li>The release (<code>hmt-current.cex</code>) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.</li>
+<li><strong>Dropped release:</strong> a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as <em>Release: name</em>. Plain clicks only; see <code>notes/links.md</code>.</li>
+</ul>
+</section>
+<section id="output-options" class="level2">
+<h2 class="anchored" data-anchor-id="output-options">Output options</h2>
+<ul>
+<li><strong>Download report as CSV</strong> of all findings (<code>dse-check.csv</code>), one line per finding with a group name; a codex page run is a line in the group <code>codex page without DSE record</code> (the codex in the version column, the first page of the run in the surface column, and the run described in the detail column).</li>
+<li>Clicking a passage reference in group 1 copies its text (above).</li>
+</ul>
+</section>
+<section id="links" class="level2">
+<h2 class="anchored" data-anchor-id="links">Links</h2>
+<ul>
+<li><strong>Pages in the by-book table:</strong> each page links to <code>codices.html?page=&lt;page's full CITE2 URN&gt;</code> (for a range, each end links to its own page).</li>
+<li><strong>Group 2 images:</strong> the image of each record links to <code>images.html?image=&lt;image reference as written&gt;</code>, region included, so the images app opens that image with the region highlighted. (The image references of “Reference to image not in catalog” are not linked: those images are not in the catalog.)</li>
+<li><strong>Relative links:</strong> the addresses above are relative (<code>codices.html?…</code>), so the target is found in the same folder or on the same site. The header checkbox <strong>Relative links</strong> (on by default) makes them go to <code>https://neelsmith.github.io/hmt-apps/…</code> instead. See <code>notes/links.md</code>.</li>
+</ul>
 
 
+</section>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -706,7 +788,7 @@ ul.task-list li input[type="checkbox"] {
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.16.0</strong>, website last updated November 24, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.17.0</strong>, website last updated December 1, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

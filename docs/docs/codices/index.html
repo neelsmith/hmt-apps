@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-23">
+<meta name="dcterms.date" content="2026-12-01">
 
 <title>codices – hmt-apps</title>
 <style>
@@ -226,8 +226,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../docs/propernames/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><code>propernames</code></span></a>
+  <a href="../../docs/propernamesearch/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>propernamesearch</code></span></a>
   </div>
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
@@ -250,21 +250,52 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-paginated/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-paginated/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-paginated</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-books/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-books/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-books</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-viz/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-viz/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-viz</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/charusage/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>charusage</code></span></a>
+  </div>
+</li>
     </ul>
     </div>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#summary" id="toc-summary" class="nav-link active" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#user-options-and-display" id="toc-user-options-and-display" class="nav-link" data-scroll-target="#user-options-and-display">User options and display</a>
+  <ul class="collapse">
+  <li><a href="#documents-bar" id="toc-documents-bar" class="nav-link" data-scroll-target="#documents-bar">Documents bar</a></li>
+  <li><a href="#marking-regions-of-interest" id="toc-marking-regions-of-interest" class="nav-link" data-scroll-target="#marking-regions-of-interest">Marking regions of interest</a></li>
+  <li><a href="#other-images-of-the-page" id="toc-other-images-of-the-page" class="nav-link" data-scroll-target="#other-images-of-the-page">Other images of the page</a></li>
+  </ul></li>
+  <li><a href="#optional-url-parameters" id="toc-optional-url-parameters" class="nav-link" data-scroll-target="#optional-url-parameters">Optional URL parameters</a></li>
+  <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources">Data sources</a></li>
+  <li><a href="#output-options" id="toc-output-options" class="nav-link" data-scroll-target="#output-options">Output options</a></li>
+  <li><a href="#links" id="toc-links" class="nav-link" data-scroll-target="#links">Links</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
@@ -282,7 +313,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 23, 2026</p>
+      <p class="date">December 1, 2026</p>
     </div>
   </div>
   
@@ -294,9 +325,82 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><em>App-specific docs not yet available</em></p>
+<p><em>Human-written docs not yet available.</em> # codices.html — Codices</p>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>Page images of every codex in the release, with a rectangle over each text passage the DSE indexes, a documents bar to show or hide each text, and tools to mark and cite regions of interest. Code: <code>src/apps/codices/</code>.</p>
+</section>
+<section id="user-options-and-display" class="level2">
+<h2 class="anchored" data-anchor-id="user-options-and-display">User options and display</h2>
+<ul>
+<li>Choose a <strong>Codex</strong>: its pages appear as a <strong>light box</strong> of thumbnails, in order, like the images app. A number on a page is how many indexed text passages it has. <strong>Find</strong> narrows the pages by name, <strong>Only pages with indexed text</strong> hides the rest, and <strong>Size</strong> changes the thumbnails. Choose a page to open it (the single-page view below); <strong>← Pages</strong> or Esc returns to the light box, with its Find text and scroll position kept. In the page view step with <strong>‹ ›</strong> or the <code>[</code> <code>]</code> keys.</li>
+<li>The page image is shown with a rectangle over each indexed passage. Hovering a rectangle shows its text (diplomatic at first, or normalized, as chosen with the radio buttons in the page bar).</li>
+<li>Drag to pan; scroll or pinch to zoom; or use the narrow <strong>tools column</strong> at the left of the image: <strong>+</strong>, <strong>−</strong>, <strong>Fit</strong> and <strong>Select</strong> (keys <code>+</code>, <code>-</code>, <code>0</code>).</li>
+<li>In the page view the page’s CITE2 URN is shown, small and grey, right after the bold page label (e.g.&nbsp;<strong>Venetus A (Marciana 454 = 822), folio 12, recto</strong> <code>urn:cite2:hmt:msA.v1:12r</code>); you can select it to copy.</li>
+<li>When the address has <code>text=&lt;passage URN&gt;</code> (for a range, its first passage), every document starts switched off and only the regions of that passage are drawn (heavier outline). Check a box to show a document again. The address keeps <code>text</code> next to <code>page</code>/<code>image</code> (e.g.&nbsp;<code>?page=…&amp;text=…</code>); going to another page drops it.</li>
+</ul>
+<section id="documents-bar" class="level3">
+<h3 class="anchored" data-anchor-id="documents-bar">Documents bar</h3>
+<p>Under the page controls, the bar lists every <strong>document</strong> with at least one indexed region on the open page, e.g.&nbsp;<em>Iliad — Venetus A (24)</em>, <em>Scholia — Venetus A interior (12)</em>, <em>… exterior</em>, <em>… interlinear</em>, <em>… intermarginal</em>; it changes with the page.</p>
+<ul>
+<li>A document is a text <em>version</em> (the version-level CTS URN of a region’s passage, e.g.&nbsp;<code>urn:cts:greekLit:tlg5026.msAint.hmt:</code>), named from the <code>#!ctscatalog</code> as “work title — version label”. Hovering the entry shows the URN.</li>
+<li>Each document has its own colour (fixed across pages: the Iliad first, then scholia, then other texts, each in catalog order; the palette repeats after 12), a checkbox and a count of its regions on the page. <strong>All</strong> and <strong>None</strong> switch every document on the page on or off. A document switched off stays off on other pages. A page with no indexed text says so.</li>
+<li>The list can be <strong>folded up</strong>: click its heading (<strong>▾ 24 documents:</strong>) to hide the checkboxes and All/None; the heading then reads <strong>▸ 24 documents · 5 shown</strong>. Click again to unfold. Folded or not, the regions stay as set; the state is kept from page to page (not between visits).</li>
+</ul>
+</section>
+<section id="marking-regions-of-interest" class="level3">
+<h3 class="anchored" data-anchor-id="marking-regions-of-interest">Marking regions of interest</h3>
+<p>On the open image you can mark rectangular regions and cite them. Hold <strong>Shift</strong> and drag to draw one at any time, or press <strong>Select</strong> and drag (the way on a touch screen). With Select on, drag a region to move it, drag a corner handle to resize it, or click a region to make it current; Delete removes the current region and Esc leaves Select. A region is kept as fractions of the whole image, so it bounds the same part of the image however you pan or zoom.</p>
+<p>The <strong>Regions of interest</strong> panel under the image lists each region as the page image’s CITE2 URN plus <code>@x,y,w,h</code> (four decimals, each from 0 to 1), e.g.&nbsp;<code>urn:cite2:hmt:vaimg.2017a:VA051RN_0052@0.2140,0.5184,0.1710,0.0225</code>. <strong>Copy</strong> puts one URN on the clipboard, <strong>Copy all</strong> puts them all, one per line. Regions are kept for each image while the page stays open; they are not saved or written to the address.</p>
+</section>
+<section id="other-images-of-the-page" class="level3">
+<h3 class="anchored" data-anchor-id="other-images-of-the-page">Other images of the page</h3>
+<p>When the illustration index has images whose <code>illustrated</code> value is the page’s URN, the page bar shows a link <strong>N images</strong> (or <strong>1 image</strong>) after the page count. The link is not shown for a page with no entries.</p>
+<ul>
+<li><strong>Code spans:</strong> text that a release marks with backticks (Markdown <code>`like this`</code>) is shown in <code>&lt;code&gt;</code> elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.</li>
+</ul>
+</section>
+</section>
+<section id="optional-url-parameters" class="level2">
+<h2 class="anchored" data-anchor-id="optional-url-parameters">Optional URL parameters</h2>
+<p>Query-string parameters (<code>?name=value</code>), never <code>#</code> tags.</p>
+<ul>
+<li>Priority: <code>page</code>, then <code>image</code>, then <code>text</code>.</li>
+<li><code>page</code> — a codex URN (<code>?page=urn:cite2:hmt:msA.v1:</code>) opens the <strong>light box</strong> of that codex; a page URN (<code>?page=urn:cite2:hmt:msA.v1:12r</code>) opens the <strong>single-page view</strong>. A <code>page</code> that names no codex or page is passed over for the next parameter. With no parameter the app opens at the light box with no codex chosen.</li>
+<li><code>image</code> — an image URN, with or without a region (<code>…:VA012RN_0013@0.2,0.3,0.1,0.1</code>): opens the single-page view of the page the DSE (or the catalog) gives that image. <strong>With a region</strong>, that region is marked on the image (outlined, numbered and listed in the Regions of interest panel as a citable URN) and every document starts switched off. Without a region the documents stay on. If the image is on several pages (a bifolio), the page the <code>text</code> is on is chosen, else the first. An image that goes with no page gives a message in the light box.</li>
+<li><code>text</code> — a passage URN: opens the single-page view of the page the DSE puts it on; for a range, the page of its first passage (one page is shown at a time; move on with the page buttons).</li>
+<li>A <code>text</code> given along with <code>page</code> or <code>image</code> does not change the page; it marks its own region.</li>
+<li>The address of an <code>image</code> is kept as typed (<code>?image=…</code>), so a reload or a copied link does the same; an address with <code>page</code> or <code>text</code> becomes <code>?page=…</code> (with the <code>text</code>, if any, as <code>?page=…&amp;text=…</code>). The page buttons and the light box give <code>?page=…</code> and drop the <code>text</code>. Bookmarks, links and Back and Forward work. A value that matches no page gives a message in the light box.</li>
+</ul>
+</section>
+<section id="data-sources" class="level2">
+<h2 class="anchored" data-anchor-id="data-sources">Data sources</h2>
+<ul>
+<li><code>#!datamodels</code> (codex model <code>urn:cite2:hmt:datamodels.v1:codexmodel</code>; image model), <code>#!citecollections</code> and <code>#!citedata</code>: the codices, their pages (in sequence) and their images.</li>
+<li><code>#!citerelationset</code>: the DSE (<code>urn:cite2:hmt:hmtdse.v1:all</code>).</li>
+<li><code>#!ctscatalog</code> and <code>#!ctsdata</code>: the diplomatic and normalized text shown for each region, and the names of the documents.</li>
+<li><code>#!citerelationset</code> following the illustration model (<code>urn:cite2:cite:datamodels.v1:illustrationmodel</code>, listed in <code>#!datamodels</code>), with the heading <code>image|illustrated</code>: each row gives an image and the object (here a page) it illustrates. Optional: releases without it show no link. (A relation set with <code>image</code> and <code>illustrated</code> columns is also used if the release does not list it in <code>#!datamodels</code>.)</li>
+<li><code>#!citelibrary</code>: the release name in the status line. The page images come from the IIIF service named in the data.</li>
+<li>The release (<code>hmt-current.cex</code>) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.</li>
+<li><strong>Dropped release:</strong> a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as <em>Release: name</em>. Plain clicks only; see <code>notes/links.md</code>.</li>
+</ul>
+</section>
+<section id="output-options" class="level2">
+<h2 class="anchored" data-anchor-id="output-options">Output options</h2>
+<ul>
+<li>Clicking a region <strong>copies its passage URN and its text to the clipboard</strong> (URN on the first line, the text on the second; a message confirms). The text is the diplomatic or the normalized edition, as chosen in the page bar.</li>
+<li><strong>Copy</strong> / <strong>Copy all</strong> on the Regions of interest panel put region URNs on the clipboard. Nothing is saved to a file.</li>
+</ul>
+</section>
+<section id="links" class="level2">
+<h2 class="anchored" data-anchor-id="links">Links</h2>
+<ul>
+<li><strong>Other images of the page:</strong> the <strong>N images</strong> link opens <code>images.html?urns=URN1,URN2,…</code> in a new tab, which shows just those images in a light box.</li>
+<li><strong>Relative links:</strong> the addresses above are relative (<code>codices.html?…</code>), so the target is found in the same folder or on the same site. The header checkbox <strong>Relative links</strong> (on by default) makes them go to <code>https://neelsmith.github.io/hmt-apps/…</code> instead. See <code>notes/links.md</code>.</li>
+</ul>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -706,7 +810,7 @@ ul.task-list li input[type="checkbox"] {
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.16.0</strong>, website last updated November 23, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.17.0</strong>, website last updated December 1, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

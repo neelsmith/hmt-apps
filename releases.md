@@ -2,7 +2,14 @@
 
 ## Repository version tag
 
-Current version:  **0.16.0**
+Current version:  **0.17.0**
+
+
+**0.17.0**, *?*:
+
+- renames `propernames.html` to `propernamesearch.html`
+- adds new `propernames.html` app to set of `editorial` apps
+- in `images.html`, renames `urns` parameter to `images`
 
 **0.16.0**, *Dec. 1, 2026*:
 
@@ -142,6 +149,11 @@ Current version:  **0.16.0**
 ## Apps starting from  images
 
 ### `images.html`
+
+**0.6.1**, *Dec. 2, 2026*: 
+
+- renames `urns` parameter to `images`
+
 
 **0.6.0**, *Nov. 26, 2026*: 
 
@@ -286,7 +298,9 @@ Current version:  **0.16.0**
 **0.1.0**, *Nov. 23, 2026*: search text of *Iliad* and *scholia* for text identified by lemma, optionally explore individual passages. Lemmatizations dervied using Patrick Burns' [LatinCy language models](https://latincy.github.io/latincy-book/).
 
 
-### `propernames.html`
+### `propernamesearch.html`
+
+**0.4.0**, *Dec. 1, 2026*:  app renamed `propernamesearch.html`
 
 **0.3.1**, *Dec. 1, 2026*: 
 
