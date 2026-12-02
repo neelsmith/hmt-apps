@@ -2,10 +2,39 @@
 title: "Links across apps"
 ---
 
-Beginning with release `0.13.0`, URN references are automatically linked to other apps.
+
+The HMT archive centers on three kinds of data that are uniquely identifiable by URN: text passages, physical artifacts like manuscript pages, and documentary images. In the HMT project's model of a digital scholarly edition, objects in each category are linked to objects in both of the other categories.
 
 
 ```{mermaid}
+%%| fig-cap: "Model of a digital scholarly edition in the HMT archive."
+flowchart LR
+  text["text"]
+  artifact["artifact"]
+  image["image"]
+
+  text <--> artifact
+  text <--> image
+  artifact <--> image
+
+  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05
+  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f
+  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f
+  class text txt
+  class artifact fac
+  class image img
+```
+
+
+
+
+Beginning with release `0.13.0`, URN references are automatically linked to other apps.
+
+
+
+```{mermaid}
+%%| fig-cap: "Automated linking in <code>hmt-apps</code>." 
+
 flowchart LR
   subgraph FAC["Facsimiles"]
     codices["codices"]
@@ -39,6 +68,9 @@ flowchart LR
   class images img
   class isch,edit,allsch,cols txt
 ```
+
+
+## Links from facsimile views
 
 
 ## Links from text displays

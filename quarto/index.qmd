@@ -10,9 +10,9 @@ title: Work with published releases of data from the  Homer Multitext project
 **Functionality**:
 
 
-- browse and search HMT datasets starting from text passages, physical artifact, or documentary image
-- facsimile apps  unite texts, artifacts and images in a single view
+- browse and search HMT datasets starting from text passage, physical artifact, or documentary image
 - URN references are automatically linked to other apps
+- facsimile apps  unite texts, artifacts and images in a single view
 - browsing apps support uniform bookmarking with URNs for `text`, `image`, or `page` 
 - display of text passages organizes edited content by manuscript page, with uniform previous/next navigation by manuscript page
 - image displays support interactive definition of regions of interest citable with CITE2 URNs.
@@ -22,7 +22,7 @@ title: Work with published releases of data from the  Homer Multitext project
 **Flexible usage**:
 
 - all apps can be run from a web server or from a single local HTML file
-- when online, apps load the HMT project's latest published release; drop a saved CEX library on any app to override this, or to run offline
+- when online, apps load the HMT project's latest published release; drop a saved CEX library on any app to override this, or to run offline. Datas carry across links to other apps.
 - link to other apps in the same location, or to the current installation on github pages
 
 
