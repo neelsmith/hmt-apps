@@ -101,6 +101,7 @@ test('unicodeName gives the Unicode name; empty when the table lacks the charact
   assert.ok(Object.keys(UNICODE_NAMES).length > 300);
 });
 
+import { isValidChar, invalidRows, unicodeBlock, textPages } from '../src/charusage.js';
 import { pageScope, dseKeysOnPages, passagesOnScope } from '../src/scope.js';
 
 const CEX2 = `#!ctsdata
@@ -144,4 +145,69 @@ test('passagesOnScope keeps the passages (every exemplar) the DSE puts on the pa
   assert.equal(urns(pageScope(CODICES, 'urn:cite2:hmt:msA.v1:')).length, 5);
   assert.deepEqual(urns(pageScope(CODICES, 'urn:cite2:hmt:msB.v1:')), ['tlg0012.tlg001.msB.diplomatic:1.1']);
   assert.equal(dseKeysOnPages([], new Set(['x'])).size, 0);
+});
+
+test('isValidChar: the characters listed as valid in the Greek texts', () => {
+  for (const cp of [0x20, 0x27, 0x2C, 0x2E, 0x3A, 0x37E, 0x390, 0x3B1, 0x3CE, 0x1F00, 0x1F15, 0x1F59, 0x1FFC, 0x2021, 0x2051, 0x263E, 0x2645, 0x2653]) assert.ok(isValidChar(cp), cp.toString(16));
+  // outside: other ASCII, a combining mark, a range gap, the end of a range, the wrong side of a block
+  for (const cp of [0x41, 0x28, 0x0301, 0x37F, 0x38F, 0x3CF, 0x1F16, 0x1F58, 0x1F5A, 0x1FB5, 0x1FFD, 0x2022, 0x263D, 0x2654, 0x1D200]) assert.ok(!isValidChar(cp), cp.toString(16));
+});
+
+test('invalidRows: rows outside the valid set, with their occurrences', () => {
+  const r = invalidRows([{ cp: 0x3B1, count: 5 }, { cp: 0x41, count: 2 }, { cp: 0x301, count: 3 }]);
+  assert.deepEqual(r.rows.map(x => x.cp), [0x41, 0x301]);
+  assert.equal(r.occurrences, 5);
+});
+
+test('unicodeBlock: the block of a code point', () => {
+  assert.equal(unicodeBlock(0x41), 'Basic Latin');
+  assert.equal(unicodeBlock(0x3B1), 'Greek and Coptic');
+  assert.equal(unicodeBlock(0x1F00), 'Greek Extended');
+  assert.equal(unicodeBlock(0x1FFF), 'Greek Extended');
+  assert.equal(unicodeBlock(0x0301), 'Combining Diacritical Marks');
+  assert.equal(unicodeBlock(0x1D200), 'Ancient Greek Musical Notation');
+  assert.equal(unicodeBlock(0x10FFFF), 'Supplementary Private Use Area-B');
+  assert.equal(unicodeBlock(0x110000), '');
+  // every character the name table knows is in some block
+  assert.ok(Object.keys(UNICODE_NAMES).every(cp => unicodeBlock(Number(cp))));
+});
+
+const CEX3 = `#!ctsdata
+urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.1|a
+urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.2|b
+urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:2.1|c
+urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:10.1|d
+urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:11.1|e
+urn:cts:greekLit:tlg0012.tlg001.msB.diplomatic:1.1|f
+#!citerelationset
+urn|urn:cite2:hmt:hmtdse.v1:all
+label|DSE
+passage|imageroi|surface
+urn:cts:greekLit:tlg0012.tlg001.msA:1.1|urn:cite2:hmt:vaimg.2017a:I1@0,0,1,1|urn:cite2:hmt:msA.v1:1r
+urn:cts:greekLit:tlg0012.tlg001.msA:1.2|urn:cite2:hmt:vaimg.2017a:I1@0,0,1,1|urn:cite2:hmt:msA.v1:1r
+urn:cts:greekLit:tlg0012.tlg001.msA:2.1|urn:cite2:hmt:vaimg.2017a:I2@0,0,1,1|urn:cite2:hmt:msA.v1:1v
+urn:cts:greekLit:tlg0012.tlg001.msA:10.1|urn:cite2:hmt:vaimg.2017a:I3@0,0,1,1|urn:cite2:hmt:msA.v1:2r
+urn:cts:greekLit:tlg0012.tlg001.msA:11.1|urn:cite2:hmt:vaimg.2017a:I4@0,0,1,1|urn:cite2:hmt:msA.v1:2v
+urn:cts:greekLit:tlg0012.tlg001.msB:1.1|urn:cite2:hmt:vaimg.2017a:I5@0,0,1,1|urn:cite2:hmt:msB.v1:1r
+`;
+
+test('textPages: the pages the DSE indexes a work, version or exemplar, with or without a passage, to', () => {
+  const rows = parseRelease(CEX3).relationSets()[0].rows;
+  const pages = u => { const t = textPages(rows, u); return t ? [...t.pages].map(x => x.replace('urn:cite2:hmt:', '')).sort() : null; };
+  const W = 'urn:cts:greekLit:tlg0012.tlg001';
+  assert.deepEqual(pages(`${W}:`), ['msA.v1:1r', 'msA.v1:1v', 'msA.v1:2r', 'msA.v1:2v', 'msB.v1:1r']);   // the whole work: every version
+  assert.deepEqual(pages(`${W}.msA:`), ['msA.v1:1r', 'msA.v1:1v', 'msA.v1:2r', 'msA.v1:2v']);
+  assert.deepEqual(pages(`${W}.msB.diplomatic:`), ['msB.v1:1r']);
+  assert.equal(textPages(rows, `${W}.msA.diplomatic:`).exemplar, 'diplomatic');
+  assert.equal(textPages(rows, `${W}.msA:`).exemplar, null);
+  assert.equal(textPages(rows, `${W}.msA.normalized:1.1`).exemplar, 'normalized');
+  assert.deepEqual(pages(`${W}.msA:1`), ['msA.v1:1r']);          // a book: 1 is not 10 or 11
+  assert.deepEqual(pages(`${W}.msA:10`), ['msA.v1:2r']);
+  assert.deepEqual(pages(`${W}.msA.diplomatic:2.1`), ['msA.v1:1v']);
+  assert.deepEqual(pages(`${W}.msA:1.2-2.1`), ['msA.v1:1r', 'msA.v1:1v']);   // ranges, of passages and of books
+  assert.deepEqual(pages(`${W}.msA:1-2`), ['msA.v1:1r', 'msA.v1:1v']);
+  assert.deepEqual(pages(`${W}.msA:2-10`), ['msA.v1:1v', 'msA.v1:2r']);
+  assert.equal(pages(`${W}.msA:3`), null);                        // no match, or not a CTS URN
+  assert.equal(pages('urn:cite2:hmt:msA.v1:1r'), null);
+  assert.equal(pages(''), null);
 });

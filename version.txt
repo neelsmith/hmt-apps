@@ -25,7 +25,7 @@ commentary-check.html   0.1.0
 dsecheck-paginated.html 0.1.3
 dsecheck-books.html 0.1.2
 dsecheck-viz.html   0.1.1
-charusage.html  0.1.0
+charusage.html  0.2.0
 
 // editing
 hmt-mom.html    0.1.0

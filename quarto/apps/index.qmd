@@ -54,4 +54,4 @@ Utilities to help the HMT team identify and clean up issues in the HMT project's
 
 ## Ongoing editing
 
-1. [Validate and verify editing](../hmt-mom.html)
+1. [Validate and verify your editorial work](../hmt-mom.html) page by page
