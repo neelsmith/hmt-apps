@@ -7,39 +7,18 @@
     "text": "Since these apps are self-contained HTML pages, you can download them and use them on your own computer, or follow the links below to use the current version installed on github pages."
   },
   {
-    "objectID": "apps/index.html#manuscript-facsimiles",
-    "href": "apps/index.html#manuscript-facsimiles",
+    "objectID": "apps/index.html#explore-the-hmt-archive",
+    "href": "apps/index.html#explore-the-hmt-archive",
     "title": "Apps to work with HMT data sets",
-    "section": "Manuscript facsimiles",
-    "text": "Manuscript facsimiles\n\nCodex facsimiles: browse a facsimile of a codex, see indexed images, and overlay texts where HMT editions exist.\nInterwoven text/image: an edition juxtaposing text with documentary images linked to code facsimiles."
+    "section": "Explore the HMT archive",
+    "text": "Explore the HMT archive\n\n1. Manuscript facsimiles\n\nCodex facsimiles: browse a facsimile of a codex, see indexed images, and overlay texts where HMT editions exist.\nInterwoven text/image: an edition juxtaposing text with documentary images linked to code facsimiles.\n\n\n\n2. Browsing images\n\nBrowse images from all HMT image collections.\n\n\n\n3. Browsing texts\n\nIliad + scholia reader: select passage of the Iliad and view any scholia on the selected lines\nCross-manuscript scholia reader: select passage of the Iliad in a given version, and view passage together with scholia from all edited versions\nInterwoven diplomatic/normalized reader: read Iliad and scholia texts in diplomatic transcription with editorial normalizations in parentheses.\nSide-by-side reader: read Iliad and scholia texts in parallel versions across manuscripts.\n\n\n\n4. Searching text contents\n\nSimple text search: search text of Iliad and scholia for strings of text.\nCount results of string search: search text of Iliad and scholia for strings of text, tabulate frequencies, optionally explore individual passages.\nLemmatized text search: search text of Iliad and scholia for text identified by lemma, optionally explore individual passages. Lemmatizations derived using Patrick Burns’ LatinCy language models.\nFind texts by proper names: find occurrences of personal, geographic and ethnic names and see their text in context."
   },
   {
-    "objectID": "apps/index.html#browsing-images",
-    "href": "apps/index.html#browsing-images",
+    "objectID": "apps/index.html#evalute-the-editorial-status-of-the-release",
+    "href": "apps/index.html#evalute-the-editorial-status-of-the-release",
     "title": "Apps to work with HMT data sets",
-    "section": "Browsing images",
-    "text": "Browsing images\n\nBrowse images from all HMT image collections."
-  },
-  {
-    "objectID": "apps/index.html#browsing-texts",
-    "href": "apps/index.html#browsing-texts",
-    "title": "Apps to work with HMT data sets",
-    "section": "Browsing texts",
-    "text": "Browsing texts\n\nIliad + scholia reader: select passage of the Iliad and view any scholia on the selected lines\nCross-manuscript scholia reader: select passage of the Iliad in a given version, and view passage together with scholia from all edited versions\nInterwoven diplomatic/normalized reader: read Iliad and scholia texts in diplomatic transcription with editorial normalizations in parentheses.\nSide-by-side reader: read Iliad and scholia texts in parallel versions across manuscripts."
-  },
-  {
-    "objectID": "apps/index.html#searching-text-contents",
-    "href": "apps/index.html#searching-text-contents",
-    "title": "Apps to work with HMT data sets",
-    "section": "Searching text contents",
-    "text": "Searching text contents\n\nSimple text search: search text of Iliad and scholia for strings of text.\nCount results of string search: search text of Iliad and scholia for strings of text, tabulate frequencies, optionally explore individual passages.\nLemmatized text search: search text of Iliad and scholia for text identified by lemma, optionally explore individual passages. Lemmatizations derived using Patrick Burns’ LatinCy language models.\nFind texts by proper names: find occurrences of personal, geographic and ethnic names and see their text in context."
-  },
-  {
-    "objectID": "apps/index.html#editorial-status-of-the-release",
-    "href": "apps/index.html#editorial-status-of-the-release",
-    "title": "Apps to work with HMT data sets",
-    "section": "Editorial status of the release",
-    "text": "Editorial status of the release\nUtilities to help the HMT team identify and clean up issues in the HMT project’s archival data sets.\n\nSee summaries of editorial work in each manuscript.\nFind referential inconsistencies in editorial indexing.\nBook-by-book summaries of indexing inconsistencies.\nPage-by-page summaries of indexing inconsistencies.\nLight tray image browser of indexing inconsistencies.\nFind referential inconsistencies in indexing of scholia to Iliad\nCheck Unicode character set usage\nSummarize named-entity tagging (proper names)\nApply HMT MOM to the whole HMT archive"
+    "section": "Evalute the editorial status of the release",
+    "text": "Evalute the editorial status of the release\nUtilities to help the HMT team identify and clean up issues in the HMT project’s archival data sets.\n\nSee summaries of editorial work in each manuscript.\nFind referential inconsistencies in editorial indexing.\nBook-by-book summaries of indexing inconsistencies.\nPage-by-page summaries of indexing inconsistencies.\nLight tray image browser of indexing inconsistencies.\nFind referential inconsistencies in indexing of scholia to Iliad\nCheck Unicode character set usage\nSummarize named-entity tagging (proper names)\nApply HMT MOM to pages in a HMT release\nSee a visual overview of HMT MOM results for a whole manuscript"
   },
   {
     "objectID": "apps/index.html#ongoing-editing",
