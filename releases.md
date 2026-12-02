@@ -2,10 +2,15 @@
 
 ## Repository version tag
 
-Current version:  **0.17.0**
+Current version:  **0.18.0**
 
 
-**0.17.0**, *?*:
+**0.18.0**, *Dec. 2, 2026*:
+
+- adds `hmt-mom.htmll` app
+
+
+**0.17.0**, *Dec. 2, 2026*:
 
 - renames `propernames.html` to `propernamesearch.html`
 - adds new `propernames.html` app to set of `editorial` apps

@@ -14,8 +14,8 @@
     { name: 'charusage', label: 'Character set usage', what: 'the code points of the texts on the page' },
     { name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
     { name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
-    { name: 'dsecheck-paginated', label: 'DSE check by page', what: 'scholia the DSE does not index, and DSE records for scholia the editions lack, on the page' },
-    { name: 'dsecheck-viz', label: 'DSE check, light table', what: 'the codex as thumbnails badged with the DSE problems on each page, this page marked' },
+    { name: 'dsecheck-paginated', summary: true, label: 'DSE check by page', what: 'scholia the DSE does not index, and DSE records for scholia the editions lack, on the page' },
+    { name: 'dsecheck-viz', summary: true, label: 'DSE check, light table', what: 'the codex as thumbnails badged with the DSE problems on each page, this page marked' },
     { name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
   ];
 
@@ -95,9 +95,10 @@
     $('s-seq').textContent = String(p.sequence);
     $('s-psg').textContent = n((passagesOn.get(p.urn) ?? new Set()).size);
     $('s-img').textContent = p.image || '(none)';
-    const ul = $('link-list');
-    ul.textContent = '';
+    $('link-list').textContent = '';
+    $('summary-list').textContent = '';
     for (const t of TARGETS) {
+      const ul = $(t.summary ? 'summary-list' : 'link-list');
       const li = document.createElement('li');
       const a = document.createElement('a');
       appLink(a, t.name, { page: p.urn });
