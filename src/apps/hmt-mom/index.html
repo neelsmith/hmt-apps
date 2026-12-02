@@ -43,9 +43,9 @@
   summary { cursor: pointer; }
   ul.warn { margin: .4rem 0; padding-left: 1.2rem; color: var(--err); font-size: .9rem; }
   .ok { color: var(--ok); }
-  #link-list, #summary-list { margin: .25rem 0; padding-left: 1.2rem; }
-  #link-list li, #summary-list li { margin: .2rem 0; }
-  #link-list .what, #summary-list .what { color: var(--muted); font-size: .875rem; margin-left: .4rem; }
+  #validate-list, #verify-list, #summary-list { margin: .25rem 0; padding-left: 1.2rem; }
+  #validate-list li, #verify-list li, #summary-list li { margin: .2rem 0; }
+  #validate-list .what, #verify-list .what, #summary-list .what { color: var(--muted); font-size: .875rem; margin-left: .4rem; }
   footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
 </style>
 </head>
@@ -86,8 +86,10 @@
       <dt>Image</dt><dd><code id="s-img"></code></dd>
     </dl>
     <div id="links" hidden>
-      <h2>Validate/verify this page</h2>
-      <ul id="link-list"></ul>
+      <h2>Validate</h2>
+      <ul id="validate-list"></ul>
+      <h2>Verify</h2>
+      <ul id="verify-list"></ul>
       <h2>Page summaries</h2>
       <ul id="summary-list"></ul>
     </div>
@@ -97,7 +99,7 @@
     This app does not load a release of the HMT archive. It builds one from the repository above it: the CEX files of
     <code>header</code>, <code>dse</code>, <code>codices-catalog</code>, <code>codices-data</code> and <code>images</code>, and
     <code>textconfigs/catalog.cex</code>, followed by a diplomatic and a normalized edition of each text made from the TEI XML files named in
-    <code>textconfigs/citation.cex</code>. When the page is opened from a file, or the web server does not list directories, choose the repository folder instead.
+    <code>textconfigs/citation.cex</code>, and the index of scholia to <i>Iliad</i> passages (<code>urn:cite2:hmt:commentary.v1:all</code>) made from the <code>ref</code> of each scholion in those files. When the page is opened from a file, or the web server does not list directories, choose the repository folder instead.
   </footer>
 </main>
 
@@ -108,6 +110,18 @@
 <!-- @inline src/codices.js -->
 <!-- @inline src/xml-lite.js -->
 <!-- @inline src/mom.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/iliad-scholia.js -->
+<!-- @inline src/dse-check.js -->
+<!-- @inline src/scholia-check.js -->
+<!-- @inline src/page-problems.js -->
+<!-- @inline src/coverage.js -->
+<!-- @inline src/commentary-check.js -->
+<!-- @inline src/unicode-names.js -->
+<!-- @inline src/valid-chars.js -->
+<!-- @inline src/unicode-blocks.js -->
+<!-- @inline src/charusage.js -->
+<!-- @inline src/mom-problems.js -->
 <!-- @inline src/release-share.js -->
 <!-- @inline src/app-links.js -->
 <!-- @inline src/apps/hmt-mom/app.js -->

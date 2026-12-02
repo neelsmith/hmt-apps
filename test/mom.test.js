@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
 import {
   parseCitation, splitCtsUrn, teiText, divLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
-  assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
+  scholiaCommentary, commentaryBlocks, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
 } from '../src/mom.js';
 import { parseRelease } from '../src/hmt-release.js';
 import { codices } from '../src/codices.js';
@@ -268,4 +268,41 @@ test('the real repository assembles into a release with a codex and its pages', 
   assert.equal(cs.length >= 1, true);
   assert.equal(rel.ctsData().length > 1000, true);
   assert.equal(report.editions.length, 12);
+});
+
+test('scholiaCommentary: each scholion (not its lemma or comment) is indexed to the URN in its ref', () => {
+  const row = { urn: 'urn:cts:greekLit:tlg5026.msA.hmt:23', file: 's.xml', scheme: 'TEIThreeDivsGrouped' };
+  const { pairs, warnings } = scholiaCommentary(row, parseXml(SCHOLIA));
+  assert.deepEqual(pairs, [{ scholion: 'urn:cts:greekLit:tlg5026.msA.hmt:23.102', iliad: 'urn:cts:greekLit:tlg0012.tlg001.msA:23.2' }]);
+  assert.deepEqual(warnings, []);
+  // all books: the scholion of book 24 has no ref
+  const all = scholiaCommentary({ ...row, urn: 'urn:cts:greekLit:tlg5026.msA.hmt:' }, parseXml(SCHOLIA));
+  assert.equal(all.pairs.length, 1);
+  assert.match(all.warnings[0], /1 scholion with no ref/);
+  // several URNs, a range, an UNKNOWN passage, trailing punctuation, a ref with no URN, a repeated URN
+  const x = parseXml(`<TEI><text><group n="1"><text n="msA"><body>
+<div n="1" type="scholion"><div n="ref"><p>urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.5, urn:cts:greekLit:tlg0012.tlg001.msA:1.9.</p></div></div>
+<div n="2" type="scholion"><div n="ref"><p>urn:cts:greekLit:tlg0012.tlg001.msA:13.UNKNOWN</p></div></div>
+<div n="3" type="scholion"><div n="ref"><p>UNKNOWN</p></div></div>
+<div n="4" type="scholion"><div n="ref"><p>urn:cts:greekLit:tlg0012.tlg001.msA:2.2 urn:cts:greekLit:tlg0012.tlg001.msA:2.2</p></div></div>
+</body></text></group></text></TEI>`);
+  const r = scholiaCommentary({ ...row, urn: 'urn:cts:greekLit:tlg5026.msA.hmt:' }, x);
+  assert.deepEqual(r.pairs.map(p => `${p.scholion.split(':').pop()} ${p.iliad.split(':').pop()}`), ['1.1 1.1-1.5', '1.1 1.9', '1.2 13.UNKNOWN', '1.4 2.2']);
+  assert.match(r.warnings[0], /1 scholion whose ref has no CTS URN/);
+});
+
+test('assembleRelease: the index of scholia to Iliad passages is built from the refs and read as a commentary index', async () => {
+  const { cex, report } = await assembleRelease(memorySource(FILES));
+  assert.deepEqual(report.commentary, { scholia: 1, records: 1, files: 1 });
+  const rel = parseRelease(cex);
+  const set = rel.relationSets().find(r => r.urn === 'urn:cite2:hmt:commentary.v1:all');
+  assert.deepEqual(set.rows.map(r => [r.scholion, r.iliad]), [['urn:cts:greekLit:tlg5026.msA.hmt:23.102', 'urn:cts:greekLit:tlg0012.tlg001.msA:23.2']]);
+  assert.ok(rel.dataModels().some(m => m.collection === 'urn:cite2:hmt:commentary.v1:all' && m.model === 'urn:cite2:cite:datamodels.v1:commentarymodel'));
+  // a repository that already has this relation set and its model: nothing is added
+  const had = { ...FILES, 'dse/a.cex': FILES['dse/a.cex'] + '#!datamodels\nCollection|Model|Label|Description\nurn:cite2:hmt:commentary.v1:all|urn:cite2:cite:datamodels.v1:commentarymodel|C|d\n#!citerelationset\nurn|urn:cite2:hmt:commentary.v1:all\nlabel|C\nscholion|iliad\nx|y\n' };
+  const again = await assembleRelease(memorySource(had));
+  assert.equal(again.report.commentary, null);
+  assert.ok(again.report.warnings.some(w => /already have this relation set/.test(w)));
+  assert.equal(parseRelease(again.cex).relationSets().filter(r => r.urn === 'urn:cite2:hmt:commentary.v1:all').length, 1);
+  assert.match(commentaryBlocks([{ scholion: 'a', iliad: 'b' }], false), /^#!citerelationset/);
 });

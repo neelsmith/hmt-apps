@@ -48,6 +48,7 @@ import { BOOKS, manuscriptOfScholia } from './coverage.js';
  * @property {number} relations     Index entries read.
  * @property {number} skipped       Index entries that do not name a scholion or an Iliad passage.
  * @property {string[]} manuscripts Manuscripts that have findings, in order of the release.
+ * @property {boolean} scoped       Only the scholia on some pages were checked (the `scope` given).
  */
 
 const SPLIT = /^(urn:cts:[^:]+:[^:]+:)(.*)$/;
@@ -70,9 +71,11 @@ const scholionRef = ref => { const m = /^(\d+)\.([^.]+)(?:\.|$)/.exec(ref); retu
  * Compare the index of scholia to Iliad passages with the editions and the DSE.
  * @param {import('./hmt-release.js').HmtRelease} release
  * @param {Map<string, import('./text-index.js').TextIndex>} textIndex
+ * @param {Set<string> | null} [scope]  Page (surface) URNs to cover: only scholia on them are checked, a scholion being on the pages of its own
+ *   DSE records and of the *Iliad* passages it is indexed to.  Null covers everything.
  * @returns {CommentaryCheck}
  */
-export function checkCommentary(release, textIndex) {
+export function checkCommentary(release, textIndex, scope = null) {
   const pairs = commentaryPairs(release);
   const found = release.relationSets().some(r => r.rows.length && r.header.includes('scholion'));
   const iliad = iliadVersions(release, textIndex);
@@ -107,6 +110,55 @@ export function checkCommentary(release, textIndex) {
     entries.push({ group, ref: sm[2], target: p.target });
   }
 
+  // pages: surfaces of every passage in the DSE
+  /** @type {Map<string, Set<string>>} */
+  const surfaces = new Map();
+  const dse = release.relationSets().find(r => r.urn === DSE_URN);
+  for (const row of dse?.rows ?? []) {
+    const k = dseKey(row.passage ?? '');
+    const s = (row.surface ?? '').trim();
+    if (!k || !s) continue;
+    const set = surfaces.get(k) ?? new Set();
+    set.add(s);
+    surfaces.set(k, set);
+  }
+  /** @type {Map<string, import('./text-index.js').TextIndex | null>} */
+  const ownText = new Map(iliad.map(v => [v.urn, v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null]));
+
+
+  // coverage: with a scope (a set of page URNs), only the scholia on those pages are checked.  A scholion is on the pages
+  // of its own DSE records and, if it is indexed, of the Iliad passages it is indexed to.
+  /** @type {Map<string, {group: string, ref: string, target: string}[]>} */
+  const entriesOf = new Map();
+  for (const e of entries) { const k = e.group + e.ref; const l = entriesOf.get(k) ?? []; l.push(e); entriesOf.set(k, l); }
+  /** @type {Map<object, Set<string> | null>} */
+  const targetCache = new Map();
+  /** Pages of the Iliad passage of an index entry, or null if it cannot be found. @param {{group: string, ref: string, target: string}} e */
+  const targetPages = e => {
+    if (targetCache.has(e)) return targetCache.get(e) ?? null;
+    /** @type {Set<string> | null} */
+    let out = null;
+    const tm = SPLIT.exec(e.target);
+    if (tm) {
+      const version = ctsVersionOf(tm[1]) ?? '';
+      const text = ownText.get(version);
+      const range = text ? resolveRange(text, tm[2], { allowBook: false }) : null;
+      if (text && range && !('error' in range)) {
+        out = new Set();
+        for (let i = range.start; i <= range.end; i++) for (const sf of surfaces.get(version + text.refs[i]) ?? []) out.add(sf);
+      }
+    }
+    targetCache.set(e, out);
+    return out;
+  };
+  /** Is the scholion (`ref` of a group) within the scope? @param {string} group @param {string} ref */
+  const inScope = (group, ref) => {
+    if (!scope) return true;
+    for (const sf of surfaces.get(dseKey(`${group}${ref}`) ?? '') ?? []) if (scope.has(sf)) return true;
+    for (const e of entriesOf.get(group + ref) ?? []) for (const sf of targetPages(e) ?? []) if (scope.has(sf)) return true;
+    return false;
+  };
+
   const order = iliad.map(i => i.urn);
   /** @param {string} group */
   const msOf = group => manuscriptOfScholia(group, iliad);
@@ -123,32 +175,18 @@ export function checkCommentary(release, textIndex) {
   const allGroups = [...new Set([...inEditions.keys(), ...indexed.keys()])];
   allGroups.sort((a, b) => (order.indexOf(msOf(a)?.urn ?? '') + 1 || 99) - (order.indexOf(msOf(b)?.urn ?? '') + 1 || 99) || catalogOrder.indexOf(a) - catalogOrder.indexOf(b) || a.localeCompare(b));
   for (const g of allGroups) {
-    const e = inEditions.get(g) ?? new Set(), i = indexed.get(g) ?? new Set();
+    const e = new Set([...(inEditions.get(g) ?? [])].filter(r => inScope(g, r))), i = new Set([...(indexed.get(g) ?? [])].filter(r => inScope(g, r)));
     const un = [...e].filter(r => !i.has(r)), mi = [...i].filter(r => !e.has(r));
     for (const r of un) unindexed.push(finding(g, r));
     for (const r of mi) missing.push(finding(g, r, { target: entries.filter(x => x.group === g && x.ref === r).map(x => x.target.split(':').pop()).join('; ') }));
     groups.push({ urn: g, label: catalog.get(g) ?? g, manuscript: msOf(g)?.short ?? catalog.get(g) ?? g, editions: e.size, indexed: i.size, unindexed: un.length, missing: mi.length });
   }
 
-  // pages: surfaces of every passage in the DSE
-  /** @type {Map<string, Set<string>>} */
-  const surfaces = new Map();
-  const dse = release.relationSets().find(r => r.urn === DSE_URN);
-  for (const row of dse?.rows ?? []) {
-    const k = dseKey(row.passage ?? '');
-    const s = (row.surface ?? '').trim();
-    if (!k || !s) continue;
-    const set = surfaces.get(k) ?? new Set();
-    set.add(s);
-    surfaces.set(k, set);
-  }
-  /** @type {Map<string, import('./text-index.js').TextIndex | null>} */
-  const ownText = new Map(iliad.map(v => [v.urn, v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null]));
-
   /** @type {Finding[]} */ const unresolved = [];
   /** @type {Finding[]} */ const offPage = [];
   const pages = { checked: 0, noScholionPage: 0, noIliadPage: 0, otherManuscript: 0 };
   for (const e of entries) {
+    if (!inScope(e.group, e.ref)) continue;
     const tm = /** @type {RegExpExecArray} */ (SPLIT.exec(e.target));
     const version = ctsVersionOf(tm[1]) ?? '';
     const text = ownText.get(version);
@@ -173,7 +211,7 @@ export function checkCommentary(release, textIndex) {
   const withFindings = new Set([...unindexed, ...missing, ...unresolved, ...offPage].map(f => f.manuscript));
   const msOrder = allGroups.map(g => msOf(g)?.short ?? catalog.get(g) ?? g);
   return {
-    found, groups, unindexed, missing, unresolved, offPage, pages, relations: pairs.length, skipped,
+    found, groups, unindexed, missing, unresolved, offPage, pages, relations: scope ? entries.filter(e => inScope(e.group, e.ref)).length : pairs.length, skipped, scoped: !!scope,
     manuscripts: [...new Set(msOrder)].filter(m => withFindings.has(m)),
   };
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.1.0">
+<meta name="app-version" content="0.2.0">
 <title>Commentary check</title>
 <style>
   :root {
@@ -32,6 +32,9 @@
   body.dragging #drop { border-color: var(--accent); }
   #problem { color: var(--err); }
   section.chart { margin: 0 0 2rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: .75rem .9rem; }
+  #scope { background: var(--okbg); border-radius: 8px; padding: .5rem .9rem; margin: 0 0 1rem; font-size: .875rem; }
+  #scope .warn { color: var(--err); }
+  #scope button { font: inherit; margin-left: .5rem; }
   .desc { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; }
   .plot { overflow-x: auto; }
   .plot svg { display: block; }
@@ -74,7 +77,7 @@
 <header>
   <h1>Commentary check</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/commentary-check/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/commentary-check/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -83,6 +86,7 @@
 </div>
 
 <main id="report" hidden>
+  <p id="scope" hidden></p>
   <p><button class="btn" id="csv">Download findings as CSV</button></p>
 
   <section class="chart">
@@ -125,6 +129,8 @@
     their own (<code>msAint</code> belongs to <code>msA</code>). Pages are the surfaces of DSE records. A scholion is on the
     same page as its <i>Iliad</i> passage if the two share at least one page; a range of lines is on every page of its lines.
     Entries are compared only where both have DSE records and the <i>Iliad</i> passage is in the same manuscript.
+    With a <code>page</code> or <code>text</code> in the address, only the scholia on the pages named are checked: a scholion is on the pages of its own
+    DSE records and, if it is indexed, of the <i>Iliad</i> passages it is indexed to.
     Findings are warnings only.
   </footer>
 </main>
@@ -845,6 +851,77 @@ function firstPassageKey(textUrn) {
 <script>
 // @ts-check
 /**
+ * What the address of a page can say, shared by the apps that open at a text, a page or an image:
+ * optional query parameters (`?name=value`, never a `#` fragment), each a URN.
+ *
+ *   text   a CTS URN: a passage or range of a text (`urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`),
+ *          in the text apps also a version or one of its texts (`…msA.normalized:`).
+ *   page   a CITE2 URN of a page of a codex (`urn:cite2:hmt:msA.v1:12r`).
+ *   image  a CITE2 URN of an image (`urn:cite2:hmt:vaimg.2017a:VA012RN_0013`); the images app also
+ *          takes the URN of an image collection.
+ *
+ * The functions that read and format are pure.  `setQuery` changes the address of the page without
+ * reloading it, so a copy of the address is a bookmark; where the browser does not allow that (for
+ * some pages opened from a file) it does nothing and returns false.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The names of the parameters that hold a URN. */
+const PARAM_NAMES = /** @type {const} */ (['text', 'page', 'image']);
+
+/**
+ * The values of the named parameters in a query string; null for one that is missing or empty.
+ * @template {string} K
+ * @param {string} search  e.g. `location.search`
+ * @param {readonly K[]} [names]
+ * @returns {Record<K, string | null>}
+ */
+function readParams(search, names = /** @type {readonly K[]} */ (/** @type {unknown} */ (PARAM_NAMES))) {
+  const q = new URLSearchParams((search ?? '').replace(/^\?/, ''));
+  /** @type {Record<string, string | null>} */
+  const out = {};
+  for (const name of names) out[name] = q.get(name)?.trim() || null;
+  return /** @type {Record<K, string | null>} */ (out);
+}
+
+/**
+ * Query string for the given parameters, in the order given, without the empty ones: `?page=urn:cite2:hmt:msA.v1:12r`,
+ * or the empty string when none is left.  URN punctuation (`:` `@` `,`) is left readable.
+ * @param {Record<string, string | number | null | undefined>} params
+ */
+function formatQuery(params) {
+  const parts = [];
+  for (const [name, value] of Object.entries(params)) {
+    if (value === null || value === undefined || value === '') continue;
+    const v = encodeURIComponent(String(value)).replace(/%3A/gi, ':').replace(/%40/g, '@').replace(/%2C/g, ',');
+    parts.push(`${name}=${v}`);
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/**
+ * Put these parameters in the address of the page (and nothing else: no `#`), as a new entry of the
+ * history or, with `replace`, in place of the current one.
+ * @param {Record<string, string | number | null | undefined>} params
+ * @param {boolean} [replace]
+ * @returns {boolean}  False if the browser would not change the address.
+ */
+function setQuery(params, replace = false) {
+  const url = location.pathname + formatQuery(params);
+  if (url === location.pathname + location.search && !location.hash) return true;
+  try {
+    if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+</script>
+<script>
+// @ts-check
+/**
  * Logic for the images app: the image collections of a release, their items,
  * where the pictures are served, paging, and the address of a page or image.
  * Pure functions; no DOM access.
@@ -1171,6 +1248,163 @@ function pageNeighbours(list) {
     c.pages.forEach((p, i) => out.set(p.urn, { prev: i > 0 ? c.pages[i - 1].urn : null, next: i + 1 < c.pages.length ? c.pages[i + 1].urn : null }));
   }
   return out;
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Scope of an app to part of a release, from the `page` and `text` address parameters: the passages the DSE puts on
+ * a page or codex, and the passages of a text, book or passage.  No DOM access.  Convention for inlining (see
+ * scripts/build.js): imports are single-line.
+ */
+
+/**
+ * What a `page` parameter names: a codex (a collection of pages) or one page.
+ * @typedef {Object} PageScope
+ * @property {'codex' | 'page'} kind
+ * @property {string} urn
+ * @property {string} label   Label of the codex, or of the page.
+ * @property {Set<string>} pages   The page URNs (one for a page).
+ */
+
+/**
+ * Resolve the value of a `page` parameter against the codices of a release.
+ * @param {{urn: string, label: string, pages: {urn: string, label: string}[]}[]} codexList  `codices(release)`.
+ * @param {string | null} urn  A collection-level URN (`urn:cite2:hmt:msA.v1:`) or a page URN (`urn:cite2:hmt:msA.v1:12r`).
+ * @returns {PageScope | null}  Null if it names neither a codex nor a page of the release.
+ */
+function pageScope(codexList, urn) {
+  const u = (urn ?? '').trim();
+  if (!u) return null;
+  const coll = u.endsWith(':') ? u : null;
+  for (const c of codexList) {
+    if (coll && c.urn === coll) return { kind: 'codex', urn: u, label: c.label, pages: new Set(c.pages.map(p => p.urn)) };
+    const page = c.pages.find(p => p.urn === u);
+    if (page) return { kind: 'page', urn: u, label: page.label, pages: new Set([page.urn]) };
+  }
+  return null;
+}
+
+/**
+ * The passages the DSE records put on any of some pages, as DSE keys (version URN + reference).
+ * @param {Record<string, string>[]} rows  Rows of the DSE relation set (`passage`, `surface`).
+ * @param {Set<string>} pages
+ * @returns {Set<string>}
+ */
+function dseKeysOnPages(rows, pages) {
+  /** @type {Set<string>} */
+  const keys = new Set();
+  for (const r of rows) {
+    if (!pages.has((r.surface ?? '').trim())) continue;
+    const k = dseKey(r.passage ?? '');
+    if (k) keys.add(k);
+  }
+  return keys;
+}
+
+/**
+ * Keep the passages of the texts that the DSE puts on the pages of a scope.
+ * @param {{urn: string, text: string}[]} passages  `release.ctsData()`.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @param {PageScope} scope
+ */
+function passagesOnScope(passages, release, scope) {
+  const rows = release.relationSets().find(r => r.urn === DSE_URN)?.rows ?? [];
+  const keys = dseKeysOnPages(rows, scope.pages);
+  return passages.filter(p => { const k = dseKey(p.urn); return k !== null && keys.has(k); });
+}
+
+/**
+ * What a `text` parameter names.
+ * @typedef {Object} TextScope
+ * @property {string} urn
+ * @property {(key: string) => boolean} has   Whether a passage key (version URN + reference, see `dseKey`) is in the scope.
+ */
+
+/** Numbers of a dotted reference (`1.5` is [1, 5]); a part that is not a number ends it. @param {string} ref */
+function refNumbers(ref) {
+  /** @type {number[]} */
+  const out = [];
+  for (const part of ref.split('.')) { if (!/^\d+$/.test(part)) break; out.push(Number(part)); }
+  return out;
+}
+
+/** Compare a reference with a bound, on as many numbers as the bound has (a missing number is 0). @param {number[]} r @param {number[]} bound */
+function cmpRef(r, bound) {
+  for (let i = 0; i < bound.length; i++) {
+    const d = (r[i] ?? 0) - bound[i];
+    if (d) return d;
+  }
+  return 0;
+}
+
+/**
+ * Resolve the value of a `text` parameter: a CTS URN naming a group, a work, a version (`urn:cts:greekLit:tlg0012.tlg001.msA:`),
+ * a book (`…msA:1`), a passage (`…msA:1.5`; a scholion's `.lemma` and `.comment` belong to it) or a range of passages (`…msA:1.5-1.8`).
+ * A URN of an exemplar (`….msA.diplomatic:`) names its version.  A work given without a version names all its versions.
+ * @param {string | null} urn
+ * @returns {TextScope | null}  Null if the value is not a CTS URN.
+ */
+function textScope(urn) {
+  const u = (urn ?? '').trim();
+  const m = /^(urn:cts:[^:]+:)([^:]*):(.*)$/.exec(u);
+  if (!m || !m[2]) return null;
+  const ns = m[1];
+  const comps = m[2].split('.');
+  const ref = m[3];
+  const exemplar = comps.length > 3 ? comps.slice(0, 3) : comps;
+  const range = /^([^-]+)-([^-]+)$/.exec(ref);
+  const lo = range ? refNumbers(range[1]) : [];
+  const hi = range ? refNumbers(range[2]) : [];
+  return {
+    urn: u,
+    has(key) {
+      const k = /^(urn:cts:[^:]+:)([^:]+):(.*)$/.exec(key);
+      if (!k || k[1] !== ns) return false;
+      const have = k[2].split('.');
+      if (exemplar.some((c, i) => have[i] !== c)) return false;
+      const r = k[3];
+      if (!ref) return true;
+      if (range) { const n = refNumbers(r); return n.length > 0 && cmpRef(n, lo) >= 0 && cmpRef(n, hi) <= 0; }
+      return r === ref || r.startsWith(ref + '.');
+    },
+  };
+}
+
+/**
+ * The pages that the DSE indexes a text to.
+ * @typedef {Object} TextPages
+ * @property {string} urn
+ * @property {Set<string>} pages        Surfaces of the DSE records that name the text.
+ * @property {'diplomatic' | 'normalized' | null} exemplar   The exemplar the URN names, if it names one.
+ * @property {number} records           DSE records that matched.
+ */
+
+/**
+ * Resolve the value of a `text` parameter against the DSE records: the pages the DSE puts the text on.  The URN is read
+ * as `textScope` reads it: a work (every version of it), a version or an exemplar, with or without a
+ * passage; a passage may be a book (`1`), a passage (`1.5`) or a range (`1.5-2.10`, `1-3`).  A URN that names `diplomatic`
+ * or `normalized` is reported as `exemplar`, so that only that kind is counted.
+ * @param {Record<string, string>[]} rows  Rows of the DSE relation set (`passage`, `surface`).
+ * @param {string | null} urn
+ * @returns {TextPages | null}  Null if the URN is not a CTS URN, or no DSE record matches it.
+ */
+function textPages(rows, urn) {
+  const scope = textScope(urn);
+  if (!scope) return null;
+  const ex = /^urn:cts:[^:]+:[^:]*\.(diplomatic|normalized):/.exec(scope.urn);
+  /** @type {Set<string>} */
+  const pages = new Set();
+  let records = 0;
+  for (const row of rows) {
+    const surface = (row.surface ?? '').trim();
+    const key = dseKey(row.passage ?? '');
+    if (!surface || !key || !scope.has(key)) continue;
+    pages.add(surface);
+    records++;
+  }
+  return pages.size ? { urn: scope.urn, pages, exemplar: ex ? /** @type {'diplomatic' | 'normalized'} */ (ex[1]) : null, records } : null;
 }
 
 </script>
@@ -2062,6 +2296,7 @@ function scholiaByBook(release, textIndex) {
  * @property {number} relations     Index entries read.
  * @property {number} skipped       Index entries that do not name a scholion or an Iliad passage.
  * @property {string[]} manuscripts Manuscripts that have findings, in order of the release.
+ * @property {boolean} scoped       Only the scholia on some pages were checked (the `scope` given).
  */
 
 const SPLIT = /^(urn:cts:[^:]+:[^:]+:)(.*)$/;
@@ -2084,9 +2319,11 @@ const scholionRef = ref => { const m = /^(\d+)\.([^.]+)(?:\.|$)/.exec(ref); retu
  * Compare the index of scholia to Iliad passages with the editions and the DSE.
  * @param {import('./hmt-release.js').HmtRelease} release
  * @param {Map<string, import('./text-index.js').TextIndex>} textIndex
+ * @param {Set<string> | null} [scope]  Page (surface) URNs to cover: only scholia on them are checked, a scholion being on the pages of its own
+ *   DSE records and of the *Iliad* passages it is indexed to.  Null covers everything.
  * @returns {CommentaryCheck}
  */
-function checkCommentary(release, textIndex) {
+function checkCommentary(release, textIndex, scope = null) {
   const pairs = commentaryPairs(release);
   const found = release.relationSets().some(r => r.rows.length && r.header.includes('scholion'));
   const iliad = iliadVersions(release, textIndex);
@@ -2121,6 +2358,55 @@ function checkCommentary(release, textIndex) {
     entries.push({ group, ref: sm[2], target: p.target });
   }
 
+  // pages: surfaces of every passage in the DSE
+  /** @type {Map<string, Set<string>>} */
+  const surfaces = new Map();
+  const dse = release.relationSets().find(r => r.urn === DSE_URN);
+  for (const row of dse?.rows ?? []) {
+    const k = dseKey(row.passage ?? '');
+    const s = (row.surface ?? '').trim();
+    if (!k || !s) continue;
+    const set = surfaces.get(k) ?? new Set();
+    set.add(s);
+    surfaces.set(k, set);
+  }
+  /** @type {Map<string, import('./text-index.js').TextIndex | null>} */
+  const ownText = new Map(iliad.map(v => [v.urn, v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null]));
+
+
+  // coverage: with a scope (a set of page URNs), only the scholia on those pages are checked.  A scholion is on the pages
+  // of its own DSE records and, if it is indexed, of the Iliad passages it is indexed to.
+  /** @type {Map<string, {group: string, ref: string, target: string}[]>} */
+  const entriesOf = new Map();
+  for (const e of entries) { const k = e.group + e.ref; const l = entriesOf.get(k) ?? []; l.push(e); entriesOf.set(k, l); }
+  /** @type {Map<object, Set<string> | null>} */
+  const targetCache = new Map();
+  /** Pages of the Iliad passage of an index entry, or null if it cannot be found. @param {{group: string, ref: string, target: string}} e */
+  const targetPages = e => {
+    if (targetCache.has(e)) return targetCache.get(e) ?? null;
+    /** @type {Set<string> | null} */
+    let out = null;
+    const tm = SPLIT.exec(e.target);
+    if (tm) {
+      const version = ctsVersionOf(tm[1]) ?? '';
+      const text = ownText.get(version);
+      const range = text ? resolveRange(text, tm[2], { allowBook: false }) : null;
+      if (text && range && !('error' in range)) {
+        out = new Set();
+        for (let i = range.start; i <= range.end; i++) for (const sf of surfaces.get(version + text.refs[i]) ?? []) out.add(sf);
+      }
+    }
+    targetCache.set(e, out);
+    return out;
+  };
+  /** Is the scholion (`ref` of a group) within the scope? @param {string} group @param {string} ref */
+  const inScope = (group, ref) => {
+    if (!scope) return true;
+    for (const sf of surfaces.get(dseKey(`${group}${ref}`) ?? '') ?? []) if (scope.has(sf)) return true;
+    for (const e of entriesOf.get(group + ref) ?? []) for (const sf of targetPages(e) ?? []) if (scope.has(sf)) return true;
+    return false;
+  };
+
   const order = iliad.map(i => i.urn);
   /** @param {string} group */
   const msOf = group => manuscriptOfScholia(group, iliad);
@@ -2137,32 +2423,18 @@ function checkCommentary(release, textIndex) {
   const allGroups = [...new Set([...inEditions.keys(), ...indexed.keys()])];
   allGroups.sort((a, b) => (order.indexOf(msOf(a)?.urn ?? '') + 1 || 99) - (order.indexOf(msOf(b)?.urn ?? '') + 1 || 99) || catalogOrder.indexOf(a) - catalogOrder.indexOf(b) || a.localeCompare(b));
   for (const g of allGroups) {
-    const e = inEditions.get(g) ?? new Set(), i = indexed.get(g) ?? new Set();
+    const e = new Set([...(inEditions.get(g) ?? [])].filter(r => inScope(g, r))), i = new Set([...(indexed.get(g) ?? [])].filter(r => inScope(g, r)));
     const un = [...e].filter(r => !i.has(r)), mi = [...i].filter(r => !e.has(r));
     for (const r of un) unindexed.push(finding(g, r));
     for (const r of mi) missing.push(finding(g, r, { target: entries.filter(x => x.group === g && x.ref === r).map(x => x.target.split(':').pop()).join('; ') }));
     groups.push({ urn: g, label: catalog.get(g) ?? g, manuscript: msOf(g)?.short ?? catalog.get(g) ?? g, editions: e.size, indexed: i.size, unindexed: un.length, missing: mi.length });
   }
 
-  // pages: surfaces of every passage in the DSE
-  /** @type {Map<string, Set<string>>} */
-  const surfaces = new Map();
-  const dse = release.relationSets().find(r => r.urn === DSE_URN);
-  for (const row of dse?.rows ?? []) {
-    const k = dseKey(row.passage ?? '');
-    const s = (row.surface ?? '').trim();
-    if (!k || !s) continue;
-    const set = surfaces.get(k) ?? new Set();
-    set.add(s);
-    surfaces.set(k, set);
-  }
-  /** @type {Map<string, import('./text-index.js').TextIndex | null>} */
-  const ownText = new Map(iliad.map(v => [v.urn, v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null]));
-
   /** @type {Finding[]} */ const unresolved = [];
   /** @type {Finding[]} */ const offPage = [];
   const pages = { checked: 0, noScholionPage: 0, noIliadPage: 0, otherManuscript: 0 };
   for (const e of entries) {
+    if (!inScope(e.group, e.ref)) continue;
     const tm = /** @type {RegExpExecArray} */ (SPLIT.exec(e.target));
     const version = ctsVersionOf(tm[1]) ?? '';
     const text = ownText.get(version);
@@ -2187,7 +2459,7 @@ function checkCommentary(release, textIndex) {
   const withFindings = new Set([...unindexed, ...missing, ...unresolved, ...offPage].map(f => f.manuscript));
   const msOrder = allGroups.map(g => msOf(g)?.short ?? catalog.get(g) ?? g);
   return {
-    found, groups, unindexed, missing, unresolved, offPage, pages, relations: pairs.length, skipped,
+    found, groups, unindexed, missing, unresolved, offPage, pages, relations: scope ? entries.filter(e => inScope(e.group, e.ref)).length : pairs.length, skipped, scoped: !!scope,
     manuscripts: [...new Set(msOrder)].filter(m => withFindings.has(m)),
   };
 }
@@ -2230,6 +2502,9 @@ function commentaryCsv(c) {
 // Browser UI for the commentary check: gaps in the index of scholia to Iliad passages, by list and by
 // bar chart, and scholia indexed to an Iliad passage on another page.  Uses the shared sources
 // inlined ahead of this file (see index.html).
+//
+// Address: `?page=<codex or page URN>&text=<CTS URN>`: only the scholia on the pages they name are checked (a codex: every page of
+// it; a page: that page; a work, version, book, passage or range: the pages the DSE puts it on); both together: the pages they share.
 (function () {
   const $ = id => document.getElementById(id);
   const LIMIT = 200;   // items rendered at once in a long list
@@ -2237,6 +2512,8 @@ function commentaryCsv(c) {
   const plural = (x, one, many) => `${n(x)} ${x === 1 ? one : many}`;
 
   /** @type {CommentaryCheck | null} */ let check = null;
+  /** @type {import('./hmt-release.js').HmtRelease | null} */ let rel = null;
+  let pageParam = null, textParam = null;
 
   /** @param {string} tag @param {string} [cls] @param {string} [text] */
   function el(tag, cls, text) {
@@ -2390,15 +2667,54 @@ function commentaryCsv(c) {
     }
   }
 
-  function start(rel) {
-    const c = checkCommentary(rel, buildTextIndex(rel));
-    $('drop').hidden = true;
-    $('report').hidden = false;
+  /** The pages the address asks for, with a line saying which; null for the whole release. */
+  function resolveScope() {
+    const note = $('scope');
+    note.textContent = '';
+    note.hidden = !(pageParam || textParam);
+    if (!(pageParam || textParam)) return null;
+    /** @param {string} msg */
+    const warn = msg => { const w = document.createElement('div'); w.className = 'warn'; w.append(msg); note.appendChild(w); };
+    const rows = rel.relationSets().find(r => r.urn === DSE_URN)?.rows ?? [];
+    const page = pageParam ? pageScope(codices(rel), pageParam) : null;
+    const text = textParam ? textPages(rows, textParam) : null;
+    if (pageParam && !page) warn(`“${pageParam}” is not a codex or a page of this release; it is ignored.`);
+    if (textParam && !text) warn(`No DSE record names a text matching “${textParam}” (it must be a CTS URN of a work, version or exemplar, with or without a passage); it is ignored.`);
+    /** @type {Set<string> | null} */
+    let pages = page ? page.pages : null;
+    if (text) pages = pages ? new Set([...pages].filter(x => text.pages.has(x))) : text.pages;
+    if (pages) {
+      const bits = [];
+      if (page) bits.push(`${page.kind === 'codex' ? 'all the pages of' : 'the page'} ${page.label}`);
+      if (text) bits.push(`${page ? 'those of them ' : ''}the ${text.pages.size === 1 ? 'page' : `${n(text.pages.size)} pages`} the DSE indexes ${text.urn} to`);
+      const d = document.createElement('div');
+      d.append(`Only scholia on ${bits.join(', ')} are checked (${plural(pages.size, 'page', 'pages')}${pages.size ? '' : '; none, so there is nothing to check'}).`);
+      note.appendChild(d);
+    }
+    const x = document.createElement('button');
+    x.type = 'button'; x.textContent = 'Check the whole release';
+    x.addEventListener('click', () => { pageParam = null; textParam = null; setQuery({}, true); run(); });
+    note.appendChild(x);
+    return pages;
+  }
+
+  function run() {
+    const scope = resolveScope();
+    const c = checkCommentary(rel, buildTextIndex(rel), scope);
     render(c);
     const total = c.unindexed.length + c.missing.length + c.offPage.length + c.unresolved.length;
     setStatus(c.found
-      ? `${rel.library.name}: ${total ? plural(total, 'finding', 'findings') : 'no findings'} in ${plural(c.relations, 'index entry', 'index entries')}`
+      ? `${rel.library.name}: ${total ? plural(total, 'finding', 'findings') : 'no findings'} in ${plural(c.relations, 'index entry', 'index entries')}${c.scoped ? ' on the pages covered' : ''}`
       : `${rel.library.name}: no commentary index in this release`);
+  }
+
+  function start(release) {
+    rel = release;
+    const q = readParams(location.search, ['page', 'text']);
+    pageParam = q.page; textParam = q.text;
+    $('drop').hidden = true;
+    $('report').hidden = false;
+    run();
   }
 
   function showProblem(msg) {

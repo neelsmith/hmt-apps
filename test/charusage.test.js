@@ -101,7 +101,8 @@ test('unicodeName gives the Unicode name; empty when the table lacks the charact
   assert.ok(Object.keys(UNICODE_NAMES).length > 300);
 });
 
-import { isValidChar, invalidRows, unicodeBlock, textPages } from '../src/charusage.js';
+import { isValidChar, invalidRows, unicodeBlock } from '../src/charusage.js';
+import { textPages } from '../src/scope.js';
 import { pageScope, dseKeysOnPages, passagesOnScope } from '../src/scope.js';
 
 const CEX2 = `#!ctsdata

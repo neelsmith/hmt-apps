@@ -7,8 +7,6 @@
 import { UNICODE_NAMES } from './unicode-names.js';
 import { VALID_RANGES } from './valid-chars.js';
 import { UNICODE_BLOCKS } from './unicode-blocks.js';
-import { textScope } from './scope.js';
-import { dseKey } from './dse.js';
 
 /** The kinds of text counted. */
 export const CU_KINDS = /** @type {const} */ (['diplomatic', 'normalized']);
@@ -230,39 +228,4 @@ export function parseCodePoint(s) {
  */
 export function unicodeName(cp) {
   return Object.hasOwn(UNICODE_NAMES, cp) ? UNICODE_NAMES[cp] : '';
-}
-
-/**
- * The pages that the DSE indexes a text to.
- * @typedef {Object} TextPages
- * @property {string} urn
- * @property {Set<string>} pages        Surfaces of the DSE records that name the text.
- * @property {'diplomatic' | 'normalized' | null} exemplar   The exemplar the URN names, if it names one.
- * @property {number} records           DSE records that matched.
- */
-
-/**
- * Resolve the value of a `text` parameter against the DSE records: the pages the DSE puts the text on.  The URN is read
- * as `textScope` (in `scope.js`) reads it: a work (every version of it), a version or an exemplar, with or without a
- * passage; a passage may be a book (`1`), a passage (`1.5`) or a range (`1.5-2.10`, `1-3`).  A URN that names `diplomatic`
- * or `normalized` is reported as `exemplar`, so that only that kind is counted.
- * @param {Record<string, string>[]} rows  Rows of the DSE relation set (`passage`, `surface`).
- * @param {string | null} urn
- * @returns {TextPages | null}  Null if the URN is not a CTS URN, or no DSE record matches it.
- */
-export function textPages(rows, urn) {
-  const scope = textScope(urn);
-  if (!scope) return null;
-  const ex = /^urn:cts:[^:]+:[^:]*\.(diplomatic|normalized):/.exec(scope.urn);
-  /** @type {Set<string>} */
-  const pages = new Set();
-  let records = 0;
-  for (const row of rows) {
-    const surface = (row.surface ?? '').trim();
-    const key = dseKey(row.passage ?? '');
-    if (!surface || !key || !scope.has(key)) continue;
-    pages.add(surface);
-    records++;
-  }
-  return pages.size ? { urn: scope.urn, pages, exemplar: ex ? /** @type {'diplomatic' | 'normalized'} */ (ex[1]) : null, records } : null;
 }
