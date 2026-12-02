@@ -280,7 +280,7 @@
     const more = $('more-images');
     const imgs = illustrations.get(page.urn) ?? [];
     more.hidden = imgs.length === 0;
-    if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { urns: imgs.join(',') }); }
+    if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { images: imgs.join(',') }); }
     document.title = `${page.label || page.id} – Codices`;
     const view = pageView(page, regionsOn(page), catalogImages);
     if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') }); }

@@ -101,7 +101,7 @@ test('unicodeName gives the Unicode name; empty when the table lacks the charact
   assert.ok(Object.keys(UNICODE_NAMES).length > 300);
 });
 
-import { pageScope, dseKeysOnPages, passagesOnScope } from '../src/charusage.js';
+import { pageScope, dseKeysOnPages, passagesOnScope } from '../src/scope.js';
 
 const CEX2 = `#!ctsdata
 urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.1|aa

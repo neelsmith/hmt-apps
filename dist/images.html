@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.6.0">
+<meta name="app-version" content="0.6.1">
 <title>Images</title>
 <style>
   :root {
@@ -150,7 +150,7 @@
 <header>
   <h1>Images</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.6.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/images/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.6.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/images/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -1092,7 +1092,7 @@ function parseImageList(text) {
 /**
  * Treat a list of image URNs as a collection: the images of the release that are in the list, in the order of the list.
  * @param {ImageCollection[]} collections
- * @param {string} text  the `urns` parameter
+ * @param {string} text  the `images` parameter
  * @returns {{collection: ImageCollection, rois: Map<string, string>, missing: string[]}}
  *   `rois` holds the region written with an image, `missing` the URNs that are no image of the release.
  */
@@ -2868,7 +2868,7 @@ async function loadRelease() {
 // Address (no `#`): `?image=<collection URN>` is the light box of a collection,
 // `?image=<image URN>` an image (`?image=<image URN>@x,y,w,h` also marks that region of it; Shift-drag marks others); `?page=<page URN>` or `?text=<passage URN>` are turned into an image through the
 // DSE records and the catalog, and the address is rewritten as `?image=…`; so links, bookmarks and the Back button work.
-// `?urns=<image URN>,<image URN>,…` treats the list as a collection: the light box shows just those images, in that order
+// `?images=<image URN>,<image URN>,…` treats the list as a collection: the light box shows just those images, in that order
 // (an entry may carry a region, `…@x,y,w,h`).  Choosing an image adds it as `&image=…`; Back returns to the list.
 (function () {
   const $ = id => document.getElementById(id);
@@ -2882,7 +2882,7 @@ async function loadRelease() {
   let current = -1;           // index of the open image in `coll.items`, or -1
   let currentRoi = '';        // the region highlighted in the open image, as written in the address, or ""
   let tableScroll = 0;
-  let listKey = '';           // the `urns` of the list shown as a collection, or ""
+  let listKey = '';           // the `images` of the list shown as a collection, or ""
   /** @type {ImageCollection | null} */ let listColl = null;
   /** @type {Set<number>} */ const picked = new Set();   // thumbnails selected with Shift (indexes in `coll.items`)
   let dragMode = /** @type {boolean | null} */ (null);   // during a Shift-drag: true selects what it passes over, false unselects
@@ -2948,7 +2948,7 @@ async function loadRelease() {
 
   /** Go to a collection page or an image: update the address and show it at once. */
   function go(where, replace) {
-    setQuery(listKey ? { urns: listKey, ...imageParams(where) } : imageParams(where), replace);   // in a list the address keeps it
+    setQuery(listKey ? { images: listKey, ...imageParams(where) } : imageParams(where), replace);   // in a list the address keeps it
     route();
   }
 
@@ -2960,11 +2960,11 @@ async function loadRelease() {
     if (focusKey) for (const k of ['iliad', 'scholia', 'other']) $(`show-${k}`).checked = false;
   }
 
-  /** The address has `urns`: the list is the collection shown. */
+  /** The address has `images`: the list is the collection shown. */
   function routeList(params) {
-    if (params.urns !== listKey || !listColl) {
-      const l = imageList(collections, params.urns);
-      listKey = params.urns; listColl = l.collection; listRois = l.rois;
+    if (params.images !== listKey || !listColl) {
+      const l = imageList(collections, params.images);
+      listKey = params.images; listColl = l.collection; listRois = l.rois;
       listNote = !l.collection.items.length
         ? 'None of the listed images is in this release.'
         : l.missing.length ? `Not found in this release, so left out: ${l.missing.join(', ')}` : '';
@@ -2982,9 +2982,9 @@ async function loadRelease() {
   }
 
   function route() {
-    const params = readParams(location.search, ['text', 'page', 'image', 'urns']);
+    const params = readParams(location.search, ['text', 'page', 'image', 'images']);
     setFocus(params.text);
-    if (params.urns) { routeList(params); return; }
+    if (params.images) { routeList(params); return; }
     listKey = ''; listColl = null; listRois = new Map();
     const r = resolveImage(locator, params);
     if (r && 'error' in r) { selectCollection(null); showTable(r.error); return; }

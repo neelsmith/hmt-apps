@@ -1032,7 +1032,7 @@ function parseImageList(text) {
 /**
  * Treat a list of image URNs as a collection: the images of the release that are in the list, in the order of the list.
  * @param {ImageCollection[]} collections
- * @param {string} text  the `urns` parameter
+ * @param {string} text  the `images` parameter
  * @returns {{collection: ImageCollection, rois: Map<string, string>, missing: string[]}}
  *   `rois` holds the region written with an image, `missing` the URNs that are no image of the release.
  */
@@ -1830,6 +1830,8 @@ const NAME_KINDS = /** @type {{id: NameKind, label: string, index: string}[]} */
  * @property {Map<string, {kind: NameKind, id: string}[]>} byPassage  Names of each passage.
  * @property {number} unresolved   Index rows naming something that is not in the pers or place collection.
  * @property {number} rows         Index rows read.
+ * @property {{kind: NameKind, id: string, passage: string}[]} occurrences  Every usable index row, in index order: the name (after
+ *   redirects) and the passage as the index writes it, with any `@form` extension (see nameforms.js).
  */
 
 /** Field of a row by header name, ignoring case. */
@@ -1896,6 +1898,8 @@ function readNames(release) {
   const entries = new Map();
   /** @type {Map<string, {kind: NameKind, id: string}[]>} */
   const byPassage = new Map();
+  /** @type {{kind: NameKind, id: string, passage: string}[]} */
+  const occurrences = [];
   let unresolved = 0, rows = 0;
   for (const kind of NAME_KINDS) {
     const set = release.relationSets().find(r => r.urn === kind.index);
@@ -1913,6 +1917,7 @@ function readNames(release) {
         e = { key, kind: kind.id, id, urn: rec.urn, label: rec.label || id, description: rec.description, passages: [] };
         entries.set(key, e);
       }
+      occurrences.push({ kind: kind.id, id, passage: (row[set.header[0]] ?? '').trim() });
       let names = byPassage.get(pk);
       if (!names) { names = []; byPassage.set(pk, names); }
       if (names.some(n => n.kind === kind.id && n.id === id)) continue;     // already indexed
@@ -1924,7 +1929,7 @@ function readNames(release) {
   const byKind = { pers: [], place: [], ethnic: [] };
   for (const e of entries.values()) byKind[e.kind].push(e);
   for (const k of Object.keys(byKind)) byKind[/** @type {NameKind} */ (k)].sort((a, b) => a.label.localeCompare(b.label, 'en') || a.id.localeCompare(b.id, 'en', { numeric: true }));
-  return { entries, byKind, byPassage, unresolved, rows };
+  return { entries, byKind, byPassage, unresolved, rows, occurrences };
 }
 
 /**

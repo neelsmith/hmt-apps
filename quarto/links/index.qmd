@@ -2,8 +2,43 @@
 title: "Links across apps"
 ---
 
-Beginning with release `0.13.0`, URN references are automatically linked to other apps on the project's github pages site.
+Beginning with release `0.13.0`, URN references are automatically linked to other apps.
 
+
+```{mermaid}
+flowchart LR
+  subgraph FAC["Facsimiles"]
+    codices["codices"]
+    isimage["iliad-scholia-image"]
+  end
+  subgraph IMG["Image browsing"]
+    images["images"]
+  end
+  subgraph TXT["Text browsing"]
+    isch["iliad-scholia"]
+    edit["editorial"]
+    allsch["all-scholia"]
+    cols["iliad-scholia-columns"]
+  end
+  style FAC fill:#fff7e8,stroke:#d69e2e,stroke-width:2px
+  style IMG fill:#eef6ff,stroke:#3b82f6,stroke-width:2px
+  style TXT fill:#f1faf1,stroke:#38a169,stroke-width:2px
+
+  isch -- "page, text" --> codices
+  edit -- "page, text" --> codices
+  allsch -- "page, text" --> codices
+  isimage -- "page, text" --> codices
+  cols -- "text" --> codices
+  isimage -- "image" --> images
+  codices -- "images" --> images
+
+  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05
+  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f
+  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f
+  class codices,isimage fac
+  class images img
+  class isch,edit,allsch,cols txt
+```
 
 
 ## Links from text displays

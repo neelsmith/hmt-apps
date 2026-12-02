@@ -6,7 +6,7 @@
 // Address (no `#`): `?image=<collection URN>` is the light box of a collection,
 // `?image=<image URN>` an image (`?image=<image URN>@x,y,w,h` also marks that region of it; Shift-drag marks others); `?page=<page URN>` or `?text=<passage URN>` are turned into an image through the
 // DSE records and the catalog, and the address is rewritten as `?image=…`; so links, bookmarks and the Back button work.
-// `?urns=<image URN>,<image URN>,…` treats the list as a collection: the light box shows just those images, in that order
+// `?images=<image URN>,<image URN>,…` treats the list as a collection: the light box shows just those images, in that order
 // (an entry may carry a region, `…@x,y,w,h`).  Choosing an image adds it as `&image=…`; Back returns to the list.
 (function () {
   const $ = id => document.getElementById(id);
@@ -20,7 +20,7 @@
   let current = -1;           // index of the open image in `coll.items`, or -1
   let currentRoi = '';        // the region highlighted in the open image, as written in the address, or ""
   let tableScroll = 0;
-  let listKey = '';           // the `urns` of the list shown as a collection, or ""
+  let listKey = '';           // the `images` of the list shown as a collection, or ""
   /** @type {ImageCollection | null} */ let listColl = null;
   /** @type {Set<number>} */ const picked = new Set();   // thumbnails selected with Shift (indexes in `coll.items`)
   let dragMode = /** @type {boolean | null} */ (null);   // during a Shift-drag: true selects what it passes over, false unselects
@@ -86,7 +86,7 @@
 
   /** Go to a collection page or an image: update the address and show it at once. */
   function go(where, replace) {
-    setQuery(listKey ? { urns: listKey, ...imageParams(where) } : imageParams(where), replace);   // in a list the address keeps it
+    setQuery(listKey ? { images: listKey, ...imageParams(where) } : imageParams(where), replace);   // in a list the address keeps it
     route();
   }
 
@@ -98,11 +98,11 @@
     if (focusKey) for (const k of ['iliad', 'scholia', 'other']) $(`show-${k}`).checked = false;
   }
 
-  /** The address has `urns`: the list is the collection shown. */
+  /** The address has `images`: the list is the collection shown. */
   function routeList(params) {
-    if (params.urns !== listKey || !listColl) {
-      const l = imageList(collections, params.urns);
-      listKey = params.urns; listColl = l.collection; listRois = l.rois;
+    if (params.images !== listKey || !listColl) {
+      const l = imageList(collections, params.images);
+      listKey = params.images; listColl = l.collection; listRois = l.rois;
       listNote = !l.collection.items.length
         ? 'None of the listed images is in this release.'
         : l.missing.length ? `Not found in this release, so left out: ${l.missing.join(', ')}` : '';
@@ -120,9 +120,9 @@
   }
 
   function route() {
-    const params = readParams(location.search, ['text', 'page', 'image', 'urns']);
+    const params = readParams(location.search, ['text', 'page', 'image', 'images']);
     setFocus(params.text);
-    if (params.urns) { routeList(params); return; }
+    if (params.images) { routeList(params); return; }
     listKey = ''; listColl = null; listRois = new Map();
     const r = resolveImage(locator, params);
     if (r && 'error' in r) { selectCollection(null); showTable(r.error); return; }

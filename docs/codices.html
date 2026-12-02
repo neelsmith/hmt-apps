@@ -1097,7 +1097,7 @@ function parseImageList(text) {
 /**
  * Treat a list of image URNs as a collection: the images of the release that are in the list, in the order of the list.
  * @param {ImageCollection[]} collections
- * @param {string} text  the `urns` parameter
+ * @param {string} text  the `images` parameter
  * @returns {{collection: ImageCollection, rois: Map<string, string>, missing: string[]}}
  *   `rois` holds the region written with an image, `missing` the URNs that are no image of the release.
  */
@@ -1175,12 +1175,12 @@ function illustrationsOf(release) {
 }
 
 /**
- * Address of the images app showing a list of images (`images.html?urns=…`).
+ * Address of the images app showing a list of images (`images.html?images=…`).
  * @param {string[]} urns
  * @param {string} base  e.g. `https://neelsmith.github.io/hmt-apps/images.html`
  */
 function imagesListUrl(urns, base) {
-  return `${base}?urns=${urns.join(',')}`;
+  return `${base}?images=${urns.join(',')}`;
 }
 
 </script>
@@ -3108,7 +3108,7 @@ if (typeof document !== 'undefined') {
     const more = $('more-images');
     const imgs = illustrations.get(page.urn) ?? [];
     more.hidden = imgs.length === 0;
-    if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { urns: imgs.join(',') }); }
+    if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { images: imgs.join(',') }); }
     document.title = `${page.label || page.id} – Codices`;
     const view = pageView(page, regionsOn(page), catalogImages);
     if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') }); }

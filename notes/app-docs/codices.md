@@ -60,5 +60,5 @@ Query-string parameters (`?name=value`), never `#` tags.
 
 ## Links
 
-- **Other images of the page:** the **N images** link opens `images.html?urns=URN1,URN2,…` in a new tab, which shows just those images in a light box.
+- **Other images of the page:** the **N images** link opens `images.html?images=URN1,URN2,…` in a new tab, which shows just those images in a light box.
 - **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.

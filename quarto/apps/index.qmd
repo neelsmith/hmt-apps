@@ -49,4 +49,5 @@ Utilities to help the HMT team identify and clean up issues in the HMT project's
 1. [Light tray image browser](../dsecheck-paginated.html) of indexing inconsistencies.
 1. Find [referential inconsistencies](../commentary-check.html) in indexing of *scholia* to *Iliad*
 1. Check [Unicode character set usage](../charusage.html)
+1. Summarize [named-entity tagging](../propernames.html) (proper names)
 

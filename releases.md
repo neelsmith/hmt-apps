@@ -8,7 +8,8 @@ Current version:  **0.17.0**
 **0.17.0**, *?*:
 
 - renames `propernames.html` to `propernamesearch.html`
-
+- adds new `propernames.html` app to set of `editorial` apps
+- in `images.html`, renames `urns` parameter to `images`
 
 **0.16.0**, *Dec. 1, 2026*:
 
@@ -148,6 +149,11 @@ Current version:  **0.17.0**
 ## Apps starting from  images
 
 ### `images.html`
+
+**0.6.1**, *Dec. 2, 2026*: 
+
+- renames `urns` parameter to `images`
+
 
 **0.6.0**, *Nov. 26, 2026*: 
 

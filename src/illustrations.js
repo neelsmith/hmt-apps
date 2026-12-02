@@ -35,10 +35,10 @@ export function illustrationsOf(release) {
 }
 
 /**
- * Address of the images app showing a list of images (`images.html?urns=…`).
+ * Address of the images app showing a list of images (`images.html?images=…`).
  * @param {string[]} urns
  * @param {string} base  e.g. `https://neelsmith.github.io/hmt-apps/images.html`
  */
 export function imagesListUrl(urns, base) {
-  return `${base}?urns=${urns.join(',')}`;
+  return `${base}?images=${urns.join(',')}`;
 }

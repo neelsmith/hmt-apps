@@ -71,3 +71,4 @@ website:
           - docs/dsecheck-books/index.qmd
           - docs/dsecheck-viz/index.qmd
           - docs/charusage/index.qmd
+          - docs/propernames/index.html
