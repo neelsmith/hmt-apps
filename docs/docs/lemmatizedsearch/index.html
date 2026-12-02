@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-23">
+<meta name="dcterms.date" content="2026-12-01">
 
 <title>lemmatizedsearch – hmt-apps</title>
 <style>
@@ -226,8 +226,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../docs/propernames/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><code>propernames</code></span></a>
+  <a href="../../docs/propernamesearch/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>propernamesearch</code></span></a>
   </div>
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
@@ -250,21 +250,50 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-paginated/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-paginated/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-paginated</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-books/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-books/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-books</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-viz/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-viz/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-viz</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/charusage/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>charusage</code></span></a>
+  </div>
+</li>
     </ul>
     </div>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#lemmatizedsearch.html-lemmatized-search" id="toc-lemmatizedsearch.html-lemmatized-search" class="nav-link active" data-scroll-target="#lemmatizedsearch.html-lemmatized-search">lemmatizedsearch.html — Lemmatized search</a>
+  <ul class="collapse">
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#user-options-and-display" id="toc-user-options-and-display" class="nav-link" data-scroll-target="#user-options-and-display">User options and display</a></li>
+  <li><a href="#optional-url-parameters" id="toc-optional-url-parameters" class="nav-link" data-scroll-target="#optional-url-parameters">Optional URL parameters</a></li>
+  <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources">Data sources</a></li>
+  <li><a href="#output-options" id="toc-output-options" class="nav-link" data-scroll-target="#output-options">Output options</a></li>
+  <li><a href="#links" id="toc-links" class="nav-link" data-scroll-target="#links">Links</a></li>
+  </ul></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
@@ -282,7 +311,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 23, 2026</p>
+      <p class="date">December 1, 2026</p>
     </div>
   </div>
   
@@ -294,9 +323,62 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><em>App-specific docs not yet available</em></p>
+<p><em>Human-written docs not yet available.</em></p>
+<section id="lemmatizedsearch.html-lemmatized-search" class="level1">
+<h1>lemmatizedsearch.html — Lemmatized search</h1>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>Search the lemmata of the lemmatization data set, and see the tokens of a lemma on their manuscript pages.</p>
+</section>
+<section id="user-options-and-display" class="level2">
+<h2 class="anchored" data-anchor-id="user-options-and-display">User options and display</h2>
+<ul>
+<li>Type a lemma or part of one (at least two letters; accents, breathings and capitals do not matter) and press <strong>Search</strong>.</li>
+<li>Matching lemmata are listed as a folding list (accordion), 200 at a time, each with its number of tokens; <strong>Expand all</strong> (the first 30 if there are more) and <strong>Collapse all</strong> buttons.</li>
+<li>The tokens under a lemma are listed 60 at a time; choosing one shows the manuscript page of its passage (normalized text) with the token marked.</li>
+<li>Every manuscript page in the page view has <strong>‹ Previous page</strong> and <strong>Next page ›</strong> buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.</li>
+<li>Progress is shown while each data file downloads (the lemmatization file is large).</li>
+<li><strong>Code spans:</strong> text that a release marks with backticks (Markdown <code>`like this`</code>) is shown in <code>&lt;code&gt;</code> elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.</li>
+</ul>
+</section>
+<section id="optional-url-parameters" class="level2">
+<h2 class="anchored" data-anchor-id="optional-url-parameters">Optional URL parameters</h2>
+<p>This app keeps its state in a <code>#</code> hash, not in query-string parameters; the address follows the search, so bookmarks and Back and Forward work.</p>
+<ul>
+<li><code>#q=&lt;string&gt;[&amp;l=&lt;lemma&gt;][&amp;o=&lt;token URN without urn:cts:&gt;]</code>, e.g.&nbsp;<code>#q=μηνις&amp;l=μῆνις</code> — the search string; one lemma opened (<code>l</code>); and a token selected (<code>o</code>: a token URN such as <code>…msA.normalized-tokens:1.1.t1</code>, mapped to its passage <code>…msA.normalized:1.1</code>).</li>
+</ul>
+</section>
+<section id="data-sources" class="level2">
+<h2 class="anchored" data-anchor-id="data-sources">Data sources</h2>
+<ul>
+<li>From the release: <code>#!ctscatalog</code> and <code>#!ctsdata</code> (the texts).</li>
+<li>For the page view of a chosen passage: <code>#!citerelationset</code> (the DSE <code>urn:cite2:hmt:hmtdse.v1:all</code> and the commentary index <code>urn:cite2:hmt:commentary.v1:all</code>, found through <code>#!datamodels</code>), <code>#!datamodels</code>, <code>#!citecollections</code> and <code>#!citedata</code> (codex pages and their labels); <code>#!citelibrary</code> (release name in the status line).</li>
+<li>Not part of the release: two files from <code>https://shot.holycross.edu/hmt/lemmatization/</code>:
+<ul>
+<li><code>lemmata-current.cex</code> (<code>token|passage|type|lemma|pos</code>; punctuation ignored);</li>
+<li><code>lemmata-releases.cex</code> (<code>release|date|archive|llm</code>): its <code>lemmata-current</code> row names the archive release the lemmatization was made from, which the app compares with the release loaded, with a warning if they differ.</li>
+</ul></li>
+<li>The release (<code>hmt-current.cex</code>) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker. Saved copies of the release and of either lemmatization file can be dropped on the page or chosen with the file picker (several at once).</li>
+<li><strong>Dropped release:</strong> a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as <em>Release: name</em>. Plain clicks only; see <code>notes/links.md</code>.</li>
+<li>Only the release is carried over to other apps; the lemmatization files are not (they are only used here).</li>
+</ul>
+</section>
+<section id="output-options" class="level2">
+<h2 class="anchored" data-anchor-id="output-options">Output options</h2>
+<p>None.</p>
+</section>
+<section id="links" class="level2">
+<h2 class="anchored" data-anchor-id="links">Links</h2>
+<ul>
+<li><strong>Page URN:</strong> the page URN under each page heading links to <code>codices.html?page=&lt;page URN&gt;</code>, in a new tab (so your place here is kept).</li>
+<li><strong>Passage links:</strong> in the page view, each <em>Iliad</em> line number (and the number of any other text passage) and each scholion heading (“Scholion 1.13 (main) on 1.9”) links to <code>codices.html?text=&lt;passage URN&gt;</code>, in a new tab. The passage lists (the buttons you choose a passage from) are not links.</li>
+<li><strong>Passage links in the list:</strong> the reference at the top of each passage in the list (for example <code>1.1</code>) links to <code>codices.html?text=&lt;passage URN&gt;</code> (new tab). Clicking elsewhere on the row chooses the passage; Tab to a row and press Enter does the same.</li>
+<li><strong>Relative links:</strong> the addresses above are relative (<code>codices.html?…</code>), so the target is found in the same folder or on the same site. The header checkbox <strong>Relative links</strong> (on by default) makes them go to <code>https://neelsmith.github.io/hmt-apps/…</code> instead. See <code>notes/links.md</code>.</li>
+</ul>
 
 
+</section>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -706,7 +788,7 @@ ul.task-list li input[type="checkbox"] {
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.16.0</strong>, website last updated November 23, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.17.0</strong>, website last updated December 1, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-25">
+<meta name="dcterms.date" content="2026-12-02">
 
 <title>Links across apps – hmt-apps</title>
 <style>
@@ -71,6 +71,9 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
 
 </head>
@@ -168,7 +171,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 25, 2026</p>
+      <p class="date">December 2, 2026</p>
     </div>
   </div>
   
@@ -180,7 +183,50 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Beginning with release <code>0.13.0</code>, URN references are automatically linked to other apps on the project’s github pages site.</p>
+<p>Beginning with release <code>0.13.0</code>, URN references are automatically linked to other apps.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+  subgraph FAC["Facsimiles"]
+    codices["codices"]
+    isimage["iliad-scholia-image"]
+  end
+  subgraph IMG["Image browsing"]
+    images["images"]
+  end
+  subgraph TXT["Text browsing"]
+    isch["iliad-scholia"]
+    edit["editorial"]
+    allsch["all-scholia"]
+    cols["iliad-scholia-columns"]
+  end
+  style FAC fill:#fff7e8,stroke:#d69e2e,stroke-width:2px
+  style IMG fill:#eef6ff,stroke:#3b82f6,stroke-width:2px
+  style TXT fill:#f1faf1,stroke:#38a169,stroke-width:2px
+
+  isch -- "page, text" --&gt; codices
+  edit -- "page, text" --&gt; codices
+  allsch -- "page, text" --&gt; codices
+  isimage -- "page, text" --&gt; codices
+  cols -- "text" --&gt; codices
+  isimage -- "image" --&gt; images
+  codices -- "images" --&gt; images
+
+  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05
+  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f
+  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f
+  class codices,isimage fac
+  class images img
+  class isch,edit,allsch,cols txt
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <section id="links-from-text-displays" class="level2">
 <h2 class="anchored" data-anchor-id="links-from-text-displays">Links from text displays</h2>
 <p>In all text browsing and text searching apps, text displays are organized by manuscript page. Each page label is linked to a full display of the page in <code>codices.html</code>. Each passage reference (<em>Iliad</em> line, <em>scholion</em> identifier) is linked to <code>codices.html</code> with the region of interest for that specific passage highlighted.</p>
@@ -602,7 +648,7 @@ image displays load all RoIs.</p>
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.16.0</strong>, website last updated November 25, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.17.0</strong>, website last updated December 2, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-23">
+<meta name="dcterms.date" content="2026-12-01">
 
 <title>coverage – hmt-apps</title>
 <style>
@@ -226,8 +226,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../docs/propernames/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><code>propernames</code></span></a>
+  <a href="../../docs/propernamesearch/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>propernamesearch</code></span></a>
   </div>
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
@@ -250,21 +250,50 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-paginated/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-paginated/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-paginated</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-books/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-books/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-books</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
- <span class="menu-text">docs/dsecheck-viz/index.html</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/dsecheck-viz/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>dsecheck-viz</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/charusage/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>charusage</code></span></a>
+  </div>
+</li>
     </ul>
     </div>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#coverage.html-editorial-coverage" id="toc-coverage.html-editorial-coverage" class="nav-link active" data-scroll-target="#coverage.html-editorial-coverage">coverage.html — Editorial coverage</a>
+  <ul class="collapse">
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#user-options-and-display" id="toc-user-options-and-display" class="nav-link" data-scroll-target="#user-options-and-display">User options and display</a></li>
+  <li><a href="#optional-url-parameters" id="toc-optional-url-parameters" class="nav-link" data-scroll-target="#optional-url-parameters">Optional URL parameters</a></li>
+  <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources">Data sources</a></li>
+  <li><a href="#output-options" id="toc-output-options" class="nav-link" data-scroll-target="#output-options">Output options</a></li>
+  <li><a href="#links" id="toc-links" class="nav-link" data-scroll-target="#links">Links</a></li>
+  </ul></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
@@ -282,7 +311,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 23, 2026</p>
+      <p class="date">December 1, 2026</p>
     </div>
   </div>
   
@@ -294,9 +323,48 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><em>App-specific docs not yet available</em></p>
+<p><em>Human-written docs not yet available.</em></p>
+<section id="coverage.html-editorial-coverage" class="level1">
+<h1>coverage.html — Editorial coverage</h1>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>Bar charts and a table of how much of the <em>Iliad</em>, the scholia and the manuscript pages the HMT has edited. Findings are warnings only.</p>
+</section>
+<section id="user-options-and-display" class="level2">
+<h2 class="anchored" data-anchor-id="user-options-and-display">User options and display</h2>
+<ul>
+<li>No controls. A table, then four charts.</li>
+<li>The table has a row for each book (1–24) and a column for each manuscript with edited <em>Iliad</em> lines; a cell gives the first and last page (in codex order) holding edited lines of that book, e.g.&nbsp;<code>12r–24r</code>, <code>—</code> when the book has no edited lines, and <code>no page</code> when it has lines but no DSE record puts them on a page of the codex (Venetus B). Hover a cell for the number of pages, gaps inside the range, and lines with no DSE page.</li>
+<li>The charts: edited <em>Iliad</em> lines per book (a series for each manuscript with lines); edited scholia per book (all groups of scholia of a manuscript added together); pages with DSE records per manuscript (count); and the same as a percentage of the codex’s pages. Manuscripts with nothing to show are left out.</li>
+<li>Hover a bar for its value; charts redraw when the window is resized and scroll sideways on narrow screens.</li>
+<li>Warnings above the charts: skipped DSE records, DSE pages not in a codex’s page list, and passages not counted.</li>
+</ul>
+</section>
+<section id="optional-url-parameters" class="level2">
+<h2 class="anchored" data-anchor-id="optional-url-parameters">Optional URL parameters</h2>
+<p>None.</p>
+</section>
+<section id="data-sources" class="level2">
+<h2 class="anchored" data-anchor-id="data-sources">Data sources</h2>
+<ul>
+<li><code>#!ctscatalog</code> and <code>#!ctsdata</code>: edited lines of the <em>Iliad</em> and scholia by book, for each manuscript with text.</li>
+<li><code>#!citerelationset</code>: the DSE (<code>urn:cite2:hmt:hmtdse.v1:all</code>), for the pages with records and for the page of each edited line.</li>
+<li><code>#!datamodels</code>, <code>#!citecollections</code> and <code>#!citedata</code>: the codices and their page totals.</li>
+<li><code>#!citelibrary</code>: the release name in the status line.</li>
+<li>The release (<code>hmt-current.cex</code>) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.</li>
+</ul>
+</section>
+<section id="output-options" class="level2">
+<h2 class="anchored" data-anchor-id="output-options">Output options</h2>
+<p>None. Each chart’s numbers are available in a fold-out data table.</p>
+</section>
+<section id="links" class="level2">
+<h2 class="anchored" data-anchor-id="links">Links</h2>
+<p>None: the app builds no links to other apps.</p>
 
 
+</section>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -706,7 +774,7 @@ ul.task-list li input[type="checkbox"] {
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.16.0</strong>, website last updated November 23, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.17.0</strong>, website last updated December 1, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;
