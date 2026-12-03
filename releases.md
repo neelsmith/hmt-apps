@@ -4,7 +4,7 @@
 
 Current version:  **0.19.1**
 
-**0.19.1**, *Dec. 2, 2026*:
+**0.19.1**, *Dec. 3, 2026*:
 
 - account for updates to list of valid code points.
 - `hmt-mom` rejects back ticks in XML source.
