@@ -12,24 +12,28 @@ Each app displays an individual version number. Github release numbers refer to 
 
 :::
 
-## Manuscript facsimiles
+
+
+## Explore the HMT archive
+
+### 1. Manuscript facsimiles
 
 1. [Codex facsimiles](../codices.html): browse a facsimile of a codex, see indexed images, and overlay texts where HMT editions exist.
 1. [Interwoven text/image](../iliad-scholia-text.html): an  edition juxtaposing text with documentary images linked to code facsimiles.
 
-## Browsing images
+### 2. Browsing images
 
 1. [Browse images](../images.html) from all HMT image collections.
 
 
-## Browsing texts
+### 3. Browsing texts
 
 1. [*Iliad* + *scholia* reader](../iliad-scholia.html): select passage of the *Iliad* and view any *scholia* on the selected lines
 1. [Cross-manuscript *scholia* reader](../all-scholia.html): select passage of the *Iliad* in a given version, and view passage together with *scholia* from *all* edited versions
 1. [Interwoven diplomatic/normalized reader](../editorial.html): read *Iliad* and *scholia* texts in diplomatic transcription with editorial normalizations in parentheses.
 1. [Side-by-side reader](../iliad-scholia-columns.html): read *Iliad* and *scholia* texts in parallel versions across manuscripts.
 
-## Searching text contents
+### 4. Searching text contents
 
 1. [Simple text search](../stringsearch.html): search text of *Iliad* and *scholia* for strings of text.
 1. [Count results of string search](../stringcounter.html): search text of *Iliad* and *scholia* for strings of text, tabulate frequencies, optionally explore individual passages.
@@ -38,7 +42,9 @@ Each app displays an individual version number. Github release numbers refer to 
 
 
 
-## Editorial status of the release
+
+
+## Evalute the editorial status of the release
 
 Utilities to help the HMT team identify and clean up issues in the HMT project's archival data sets.
 
@@ -50,4 +56,10 @@ Utilities to help the HMT team identify and clean up issues in the HMT project's
 1. Find [referential inconsistencies](../commentary-check.html) in indexing of *scholia* to *Iliad*
 1. Check [Unicode character set usage](../charusage.html)
 1. Summarize [named-entity tagging](../propernames.html) (proper names)
+1. Apply [HMT MOM](../hmt-archive-mom.html) to pages in a HMT release
+1. See a visual overview of [HMT MOM results for a whole manuscript](../hmt-mom-viz.html)
 
+
+## Ongoing editing
+
+1. [Validate and verify your editorial work](../hmt-mom.html) page by page

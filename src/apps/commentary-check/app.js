@@ -1,6 +1,9 @@
 // Browser UI for the commentary check: gaps in the index of scholia to Iliad passages, by list and by
 // bar chart, and scholia indexed to an Iliad passage on another page.  Uses the shared sources
 // inlined ahead of this file (see index.html).
+//
+// Address: `?page=<codex or page URN>&text=<CTS URN>`: only the scholia on the pages they name are checked (a codex: every page of
+// it; a page: that page; a work, version, book, passage or range: the pages the DSE puts it on); both together: the pages they share.
 (function () {
   const $ = id => document.getElementById(id);
   const LIMIT = 200;   // items rendered at once in a long list
@@ -8,6 +11,8 @@
   const plural = (x, one, many) => `${n(x)} ${x === 1 ? one : many}`;
 
   /** @type {CommentaryCheck | null} */ let check = null;
+  /** @type {import('./hmt-release.js').HmtRelease | null} */ let rel = null;
+  let pageParam = null, textParam = null;
 
   /** @param {string} tag @param {string} [cls] @param {string} [text] */
   function el(tag, cls, text) {
@@ -161,15 +166,54 @@
     }
   }
 
-  function start(rel) {
-    const c = checkCommentary(rel, buildTextIndex(rel));
-    $('drop').hidden = true;
-    $('report').hidden = false;
+  /** The pages the address asks for, with a line saying which; null for the whole release. */
+  function resolveScope() {
+    const note = $('scope');
+    note.textContent = '';
+    note.hidden = !(pageParam || textParam);
+    if (!(pageParam || textParam)) return null;
+    /** @param {string} msg */
+    const warn = msg => { const w = document.createElement('div'); w.className = 'warn'; w.append(msg); note.appendChild(w); };
+    const rows = rel.relationSets().find(r => r.urn === DSE_URN)?.rows ?? [];
+    const page = pageParam ? pageScope(codices(rel), pageParam) : null;
+    const text = textParam ? textPages(rows, textParam) : null;
+    if (pageParam && !page) warn(`“${pageParam}” is not a codex or a page of this release; it is ignored.`);
+    if (textParam && !text) warn(`No DSE record names a text matching “${textParam}” (it must be a CTS URN of a work, version or exemplar, with or without a passage); it is ignored.`);
+    /** @type {Set<string> | null} */
+    let pages = page ? page.pages : null;
+    if (text) pages = pages ? new Set([...pages].filter(x => text.pages.has(x))) : text.pages;
+    if (pages) {
+      const bits = [];
+      if (page) bits.push(`${page.kind === 'codex' ? 'all the pages of' : 'the page'} ${page.label}`);
+      if (text) bits.push(`${page ? 'those of them ' : ''}the ${text.pages.size === 1 ? 'page' : `${n(text.pages.size)} pages`} the DSE indexes ${text.urn} to`);
+      const d = document.createElement('div');
+      d.append(`Only scholia on ${bits.join(', ')} are checked (${plural(pages.size, 'page', 'pages')}${pages.size ? '' : '; none, so there is nothing to check'}).`);
+      note.appendChild(d);
+    }
+    const x = document.createElement('button');
+    x.type = 'button'; x.textContent = 'Check the whole release';
+    x.addEventListener('click', () => { pageParam = null; textParam = null; setQuery({}, true); run(); });
+    note.appendChild(x);
+    return pages;
+  }
+
+  function run() {
+    const scope = resolveScope();
+    const c = checkCommentary(rel, buildTextIndex(rel), scope);
     render(c);
     const total = c.unindexed.length + c.missing.length + c.offPage.length + c.unresolved.length;
     setStatus(c.found
-      ? `${rel.library.name}: ${total ? plural(total, 'finding', 'findings') : 'no findings'} in ${plural(c.relations, 'index entry', 'index entries')}`
+      ? `${rel.library.name}: ${total ? plural(total, 'finding', 'findings') : 'no findings'} in ${plural(c.relations, 'index entry', 'index entries')}${c.scoped ? ' on the pages covered' : ''}`
       : `${rel.library.name}: no commentary index in this release`);
+  }
+
+  function start(release) {
+    rel = release;
+    const q = readParams(location.search, ['page', 'text']);
+    pageParam = q.page; textParam = q.text;
+    $('drop').hidden = true;
+    $('report').hidden = false;
+    run();
   }
 
   function showProblem(msg) {

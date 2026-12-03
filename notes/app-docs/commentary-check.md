@@ -12,7 +12,10 @@ Gaps between the commentary index, the editions of the scholia and the DSE. Find
 
 ## Optional URL parameters
 
-None.
+- `page`: a CITE2 URN. A collection URN (e.g. `urn:cite2:hmt:msA.v1:`) covers every page of that manuscript; a page URN covers only that page.
+- `text`: a CTS URN. A work or version URN (no passage) covers every page with text of that document; a book covers only the pages of that book; a range covers the pages from the start through the end of the range; a single passage covers the page of that passage. Pages are those of the DSE records for the passages.
+- Both together: only pages in both sets are covered.
+- With either, a scholion is checked if one of its own DSE pages, or the page of an *Iliad* passage it is indexed to, is covered. A note above the report says what is covered, with a button to check the whole release. Unusable values are ignored with a warning.
 
 ## Data sources
 

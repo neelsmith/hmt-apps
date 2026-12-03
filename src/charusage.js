@@ -5,6 +5,8 @@
  */
 
 import { UNICODE_NAMES } from './unicode-names.js';
+import { VALID_RANGES } from './valid-chars.js';
+import { UNICODE_BLOCKS } from './unicode-blocks.js';
 
 /** The kinds of text counted. */
 export const CU_KINDS = /** @type {const} */ (['diplomatic', 'normalized']);
@@ -98,6 +100,45 @@ export function displayOf(cp) {
   if (/^\p{M}$/u.test(ch)) return { text: '◌' + ch, plain: true };
   if (/^[\p{Z}\p{C}]$/u.test(ch)) return { text: '∅', plain: false };
   return { text: ch, plain: true };
+}
+
+/**
+ * The Unicode block a code point belongs to (`Greek Extended`), from the table in `unicode-blocks.js`.
+ * @param {number} cp
+ * @returns {string}  Empty if the code point is in no block of the table (unassigned ranges between blocks, or a later Unicode version).
+ */
+export function unicodeBlock(cp) {
+  let lo = 0, hi = UNICODE_BLOCKS.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const [first, last, name] = UNICODE_BLOCKS[mid];
+    if (cp < first) hi = mid - 1; else if (cp > last) lo = mid + 1; else return name;
+  }
+  return '';
+}
+
+/**
+ * Is a code point one of those valid in the HMT Greek texts (`valid-chars.js`)?
+ * @param {number} cp
+ */
+export function isValidChar(cp) {
+  let lo = 0, hi = VALID_RANGES.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const [first, last] = VALID_RANGES[mid];
+    if (cp < first) hi = mid - 1; else if (cp > last) lo = mid + 1; else return true;
+  }
+  return false;
+}
+
+/**
+ * The rows whose code point is not valid, and their number of occurrences.
+ * @param {{cp: number, count: number}[]} rows
+ * @returns {{rows: {cp: number, count: number}[], occurrences: number}}
+ */
+export function invalidRows(rows) {
+  const bad = rows.filter(r => !isValidChar(r.cp));
+  return { rows: bad, occurrences: bad.reduce((s, r) => s + r.count, 0) };
 }
 
 /** Total occurrences in rows. @param {{count: number}[]} rows */

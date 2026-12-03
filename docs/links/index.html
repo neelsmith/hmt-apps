@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.33">
+<meta name="generator" content="quarto-1.9.38">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -40,7 +40,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6d4e4c6c342646cac9792aff734a6985.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="../site_libs/bootstrap/bootstrap-8c38fd85d21bfe44b50360969156fb14.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
@@ -115,6 +115,10 @@ ul.task-list li input[type="checkbox"] {
     <a class="nav-link active" href="../links/index.html" aria-current="page"> 
 <span class="menu-text">Links</span></a>
   </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../editing/index.html"> 
+<span class="menu-text">New editing</span></a>
+  </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item dropdown ">
@@ -150,7 +154,10 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#links-from-text-displays" id="toc-links-from-text-displays" class="nav-link active" data-scroll-target="#links-from-text-displays">Links from text displays</a></li>
+  <li><a href="#relations-of-citable-content" id="toc-relations-of-citable-content" class="nav-link active" data-scroll-target="#relations-of-citable-content">Relations of citable content</a></li>
+  <li><a href="#inter-app-linking" id="toc-inter-app-linking" class="nav-link" data-scroll-target="#inter-app-linking">Inter-app linking</a></li>
+  <li><a href="#links-from-facsimile-views" id="toc-links-from-facsimile-views" class="nav-link" data-scroll-target="#links-from-facsimile-views">Links from facsimile views</a></li>
+  <li><a href="#links-from-text-displays" id="toc-links-from-text-displays" class="nav-link" data-scroll-target="#links-from-text-displays">Links from text displays</a></li>
   <li><a href="#linked-information-in-image-displays" id="toc-linked-information-in-image-displays" class="nav-link" data-scroll-target="#linked-information-in-image-displays">Linked information in image displays</a></li>
   </ul>
 </nav>
@@ -183,6 +190,38 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
+<section id="relations-of-citable-content" class="level2">
+<h2 class="anchored" data-anchor-id="relations-of-citable-content">Relations of citable content</h2>
+<p>The HMT archive centers on three kinds of data that are uniquely identifiable by URN: text passages, physical artifacts like manuscript pages, and documentary images. In the HMT project’s model of a digital scholarly edition, objects in each category are linked to objects in both of the other categories.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+  text["text"]
+  artifact["artifact"]
+  image["image"]
+
+  text &lt;--&gt; artifact
+  text &lt;--&gt; image
+  artifact &lt;--&gt; image
+
+  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05
+  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f
+  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f
+  class text txt
+  class artifact fac
+  class image img
+</pre>
+</div>
+<p></p><figcaption> Model of a digital scholarly edition in the HMT archive.</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="inter-app-linking" class="level2">
+<h2 class="anchored" data-anchor-id="inter-app-linking">Inter-app linking</h2>
 <p>Beginning with release <code>0.13.0</code>, URN references are automatically linked to other apps.</p>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
@@ -223,19 +262,28 @@ ul.task-list li input[type="checkbox"] {
   class isch,edit,allsch,cols txt
 </pre>
 </div>
-<p></p></figure><p></p>
+<p></p><figcaption> Automated linking in <code>hmt-apps</code>.</figcaption> </figure><p></p>
 </div>
 </div>
 </div>
+</section>
+<section id="links-from-facsimile-views" class="level2">
+<h2 class="anchored" data-anchor-id="links-from-facsimile-views">Links from facsimile views</h2>
+<ul>
+<li>more images</li>
+</ul>
+</section>
 <section id="links-from-text-displays" class="level2">
 <h2 class="anchored" data-anchor-id="links-from-text-displays">Links from text displays</h2>
 <p>In all text browsing and text searching apps, text displays are organized by manuscript page. Each page label is linked to a full display of the page in <code>codices.html</code>. Each passage reference (<em>Iliad</em> line, <em>scholion</em> identifier) is linked to <code>codices.html</code> with the region of interest for that specific passage highlighted.</p>
 </section>
 <section id="linked-information-in-image-displays" class="level2">
 <h2 class="anchored" data-anchor-id="linked-information-in-image-displays">Linked information in image displays</h2>
-<p>Light table views of image collections show badges<br>
-image displays load all RoIs.</p>
-<p>Single-image views load all RoI information.</p>
+<ul>
+<li>Light table views of image collections show badges<br>
+</li>
+<li>Single-image views load all RoI information, with further info</li>
+</ul>
 
 
 </section>
@@ -648,7 +696,7 @@ image displays load all RoIs.</p>
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.17.0</strong>, website last updated December 2, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.19.0</strong>, website last updated December 2, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

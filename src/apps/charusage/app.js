@@ -1,11 +1,11 @@
 // Browser UI for the character usage table: every code point of the diplomatic and normalized texts, with its count,
 // sortable by code point number or by count.  Uses the shared sources inlined ahead of this file (see index.html).
-// Address: `?kind=<both|diplomatic|normalized>&sort=<code|count>&order=<asc|desc>&char=<U+hex>&page=<codex or page URN>`.
+// Address: `?kind=<both|diplomatic|normalized>&sort=<code|count>&order=<asc|desc>&char=<U+hex>&page=<codex or page URN>&text=<CTS URN>`.
 (function () {
   const $ = id => document.getElementById(id);
   const n = x => x.toLocaleString('en');
   const KINDS = ['both', 'diplomatic', 'normalized'];
-  const PARAMS = ['kind', 'sort', 'order', 'char', 'page'];
+  const PARAMS = ['kind', 'sort', 'order', 'char', 'page', 'text', 'invalid'];
   const PAGE = 60;
 
   /** @type {CharCounts | null} */ let counts = null;
@@ -16,8 +16,11 @@
   /** @type {Map<string, string>} */ let titles = new Map();
   /** @type {{urn: string, text: string}[]} */ let passages = [];
   /** @type {import('./hmt-release.js').HmtRelease | null} */ let rel = null;
+  let onlyInvalid = false;
+  /** @type {string | null} */ let textParam = null;
   /** @type {string | null} */ let pageParam = null;
   /** @type {PageScope | null} */ let scope = null;
+  /** @type {TextPages | null} */ let tscope = null;
   /** @type {CharPassage[]} */ let found = [];
   let shown = 0;
 
@@ -30,6 +33,8 @@
     sortBy = q.sort === 'count' ? 'count' : 'code';
     selected = parseCodePoint(q.char);
     pageParam = q.page;
+    textParam = q.text;
+    onlyInvalid = q.invalid === '1' || q.invalid === 'true';
     order = q.order === 'desc' ? 'desc' : q.order === 'asc' ? 'asc' : (sortBy === 'count' ? 'desc' : 'asc');
   }
 
@@ -40,13 +45,28 @@
       order: order === (sortBy === 'count' ? 'desc' : 'asc') ? null : order,
       char: selected === null ? null : formatCodePoint(selected),
       page: pageParam,
+      text: textParam,
+      invalid: onlyInvalid ? '1' : null,
     }, true);
   }
 
   function draw() {
     if (!counts) return;
     for (const r of document.querySelectorAll('input[name=kind]')) r.checked = r.value === kind;
-    const rows = sortUsage(usageRows(counts, kind), sortBy, order);
+    const all = usageRows(counts, kind);
+    const bad = invalidRows(all);
+    const rows = sortUsage(onlyInvalid ? bad.rows : all, sortBy, order);
+    $('only-invalid').checked = onlyInvalid;
+    const banner = $('invalid');
+    banner.hidden = false;
+    banner.className = bad.rows.length ? '' : 'ok';
+    banner.textContent = '';
+    if (bad.rows.length) {
+      banner.append(`⚠ ${n(bad.rows.length)} invalid code ${bad.rows.length === 1 ? 'point' : 'points'}: ${n(bad.occurrences)} ${bad.occurrences === 1 ? 'occurrence' : 'occurrences'} of characters outside the valid set. `);
+      const d = document.createElement('span'); d.className = 'detail';
+      d.textContent = bad.rows.slice().sort((a, b) => a.cp - b.cp).slice(0, 12).map(r => formatCodePoint(r.cp)).join(', ') + (bad.rows.length > 12 ? ', …' : '');
+      banner.appendChild(d);
+    } else banner.textContent = '✓ Every code point counted is in the valid set.';
     const used = kind === 'both' ? ['diplomatic', 'normalized'] : [kind];
     const passages = used.reduce((s, k) => s + counts.passages[k], 0);
     $('summary').textContent = `${n(rows.length)} distinct code points, ${n(totalCount(rows))} in all, in ${n(passages)} passages of ${used.map(k => `${n(counts.texts[k])} ${k}`).join(' and ')} texts.`;
@@ -64,8 +84,10 @@
       tr.tabIndex = 0;
       tr.dataset.cp = String(cp);
       tr.setAttribute('aria-selected', cp === selected ? 'true' : 'false');
+      const valid = isValidChar(cp);
+      if (!valid) tr.className = 'invalid';
       const a = document.createElement('td'); a.className = 'cp'; a.textContent = formatCodePoint(cp);
-      a.title = `${cp} decimal`;
+      a.title = `${cp} decimal${unicodeBlock(cp) ? ` · ${unicodeBlock(cp)}` : ''}${valid ? '' : ' — NOT in the set of valid characters'}`;
       const nm = document.createElement('td');
       const name = unicodeName(cp);
       nm.className = 'name' + (name ? '' : ' none');
@@ -99,6 +121,7 @@
     const d = displayOf(selected);
     $('p-char').textContent = d.text;
     $('p-code').textContent = formatCodePoint(selected);
+    $('p-code').title = `${selected} decimal${unicodeBlock(selected) ? ` · ${unicodeBlock(selected)}` : ''}`;
     $('p-name').textContent = unicodeName(selected);
     const total = found.reduce((s, p) => s + p.count, 0);
     $('p-sub').textContent = `${n(total)} ${total === 1 ? 'occurrence' : 'occurrences'} in ${n(found.length)} ${found.length === 1 ? 'passage' : 'passages'}.`;
@@ -175,32 +198,51 @@
     draw();
   }
 
-  /** Count what the address asks for: all texts, or the passages on a page or codex (`page`). */
+  /** Count what the address asks for: all texts, or the passages on the pages the address picks (`page`, `text`). */
   function applyScope() {
     const all = rel.ctsData();
+    const rows = rel.relationSets().find(r => r.urn === DSE_URN)?.rows ?? [];
     scope = pageParam ? pageScope(codices(rel), pageParam) : null;
-    passages = scope ? passagesOnScope(all, rel, scope) : all;
+    tscope = textParam ? textPages(rows, textParam) : null;
+    /** @type {Set<string> | null} pages to count: those of `page`, and of `text`, or both */
+    let pages = null;
+    if (scope) pages = scope.pages;
+    if (tscope) pages = pages ? new Set([...pages].filter(x => /** @type {TextPages} */ (tscope).pages.has(x))) : tscope.pages;
+    passages = pages ? passagesOnScope(all, rel, { kind: 'page', urn: '', label: '', pages }) : all;
+    if (tscope?.exemplar) {
+      const ex = tscope.exemplar;
+      passages = passages.filter(p => (p.urn.split(':')[3] ?? '').endsWith(`.${ex}`));
+    }
     counts = countCodePoints(passages);
     const note = $('scope');
     note.className = '';
     note.textContent = '';
-    note.hidden = !pageParam;
-    if (pageParam) {
-      if (!scope) {
-        note.className = 'warn';
-        note.append(`“${pageParam}” is not a codex or a page of this release; all texts are counted.`);
-      } else {
-        note.append(`Only passages the DSE records put on ${scope.kind === 'codex' ? 'a page of' : 'the page'} `);
-        const b = document.createElement('b'); b.textContent = scope.label;
-        note.append(b, ` (${n(passages.length)} passages).`);
+    const asked = !!(pageParam || textParam);
+    note.hidden = !asked;
+    if (asked) {
+      /** @param {string} msg */
+      const warn = msg => { const w = document.createElement('div'); w.className = 'warn'; w.append(msg); note.appendChild(w); };
+      if (pageParam && !scope) warn(`“${pageParam}” is not a codex or a page of this release; it is ignored.`);
+      if (textParam && !tscope) warn(`No DSE record names a text matching “${textParam}” (it must be a CTS URN of a work, version or exemplar, with or without a passage); it is ignored.`);
+      if (pages) {
+        const d = document.createElement('div');
+        const bits = [];
+        if (scope) bits.push(`${scope.kind === 'codex' ? 'a page of' : 'the page'} ${scope.label}`);
+        if (tscope) bits.push(`${scope ? 'of those, ' : ''}the ${tscope.pages.size === 1 ? 'page' : `${n(tscope.pages.size)} pages`} the DSE indexes ${tscope.urn} to`);
+        d.append(`Only passages the DSE records put on ${bits.join(': ')}`);
+        if (tscope?.exemplar) d.append(`; ${tscope.exemplar} texts only`);
+        d.append(` (${n(passages.length)} passages).`);
+        note.appendChild(d);
       }
-      const x = document.createElement('button');
-      x.type = 'button'; x.textContent = 'Count all texts';
-      x.addEventListener('click', () => { pageParam = null; selected = null; writeAddress(); applyScope(); draw(); });
-      note.appendChild(x);
+      if (pages || note.firstChild) {
+        const x = document.createElement('button');
+        x.type = 'button'; x.textContent = 'Count all texts';
+        x.addEventListener('click', () => { pageParam = null; textParam = null; selected = null; writeAddress(); applyScope(); draw(); });
+        note.appendChild(x);
+      }
     }
     const total = counts.passages.diplomatic + counts.passages.normalized;
-    setStatus(total ? `${rel.library.name}: ${n(total)} passages counted` : scope ? 'No diplomatic or normalized passage is on that page in the DSE records.' : 'This release has no diplomatic or normalized texts.');
+    setStatus(total ? `${rel.library.name}: ${n(total)} passages counted` : pages ? 'No diplomatic or normalized passage is on those pages in the DSE records.' : 'This release has no diplomatic or normalized texts.');
   }
 
   function start(release) {
@@ -237,6 +279,7 @@
   $('plist').addEventListener('focusout', hideTip);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
   $('more').addEventListener('click', more);
+  $('only-invalid').addEventListener('change', () => { onlyInvalid = $('only-invalid').checked; writeAddress(); draw(); });
   $('sort-code').addEventListener('click', () => sort('code'));
   $('sort-count').addEventListener('click', () => sort('count'));
   for (const r of document.querySelectorAll('input[name=kind]')) {

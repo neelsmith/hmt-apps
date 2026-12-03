@@ -1,0 +1,16 @@
+---
+title: "Apps for new editorial work"
+---
+
+
+- hmt-mom: validate and verify work by MS page
+- works from any install of `hmt-apps`
+
+
+point app at root of editorial repository
+
+repository expected to follow layout conventions
+
+editors work on DSE and TEI XML.
+
+Select a page, and use the linked apps to evaluate your work.   
