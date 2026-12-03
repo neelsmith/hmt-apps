@@ -454,7 +454,6 @@ Current version:  **0.19.1**
 
 ## Editing new content
 
-
 ### `hmt-mom.html`
 
 **0.2.1**, *Dec. 3, 2026*: 
