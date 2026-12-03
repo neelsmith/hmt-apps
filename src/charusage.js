@@ -118,10 +118,17 @@ export function unicodeBlock(cp) {
 }
 
 /**
- * Is a code point one of those valid in the HMT Greek texts (`valid-chars.js`)?
+ * Code points valid in the texts of a release but not in the XML editions, so not in the editors' list (`validchars.md`):
+ * the grave accent (back tick), which marks content of `rs` elements tagged as a word as word.
+ */
+export const RELEASE_ONLY_VALID = [0x60];
+
+/**
+ * Is a code point one of those valid in the HMT Greek texts of a release (`valid-chars.js`, and `RELEASE_ONLY_VALID`)?
  * @param {number} cp
  */
 export function isValidChar(cp) {
+  if (RELEASE_ONLY_VALID.includes(cp)) return true;
   let lo = 0, hi = VALID_RANGES.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;

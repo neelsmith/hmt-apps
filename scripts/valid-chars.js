@@ -13,7 +13,7 @@ const ranges = [];
 for (const line of readFileSync(path, 'utf8').split('\n')) {
   if (!line.startsWith('|')) continue;
   const first = line.split('|')[1] ?? '';
-  for (const m of first.matchAll(/U\+([0-9A-Fa-f]{4,6})(?:\s*[-–—]\s*U\+([0-9A-Fa-f]{4,6}))?/g)) {
+  for (const m of first.matchAll(/U\+([0-9A-Fa-f]{3,6})(?:\s*[-–—]\s*U\+([0-9A-Fa-f]{3,6}))?/g)) {
     const lo = parseInt(m[1], 16), hi = m[2] ? parseInt(m[2], 16) : lo;
     if (hi < lo) { console.error(`range runs backwards: ${m[0]}`); process.exit(1); }
     ranges.push([lo, hi]);

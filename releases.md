@@ -2,7 +2,12 @@
 
 ## Repository version tag
 
-Current version:  **0.19.0**
+Current version:  **0.19.1**
+
+**0.19.1**, *Dec. 2, 2026*:
+
+- account for updates to list of valid code points.
+- `hmt-mom` rejects back ticks in XML source.
 
 **0.19.0**, *Dec. 2, 2026*:
 
@@ -420,6 +425,10 @@ Current version:  **0.19.0**
 
 ### `charusage.html`
 
+**0.2.1**, *Dec. 3, 2026*: 
+
+- account for updates to list of valid code points
+
 **0.2.0**, *Dec. 2, 2026*: 
 
 - add highlighting of invalid code points.
@@ -447,6 +456,10 @@ Current version:  **0.19.0**
 
 
 ### `hmt-mom.html`
+
+**0.2.1**, *Dec. 3, 2026*: 
+
+- separatrely rejects backticks in XML source when building editions.
 
 **0.2.0**, *Dec. 2, 2026*: 
 

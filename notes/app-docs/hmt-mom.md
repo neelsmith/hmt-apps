@@ -36,6 +36,8 @@ The exemplar URNs add `.diplomatic` or `.normalized` to the version (`urn:cts:gr
 
 Runs of white space become one space and the ends are trimmed; the content of a `p` is set off by spaces. A passage with no text is left out, a repeated reference is made once (the first), and a `|` in a text becomes a space; each is a warning. A file that is not well-formed XML is a warning naming the line, and its texts are skipped.
 
+A back tick (U+0060) in the text of the XML source is not valid there. It cannot be flagged later, because in a release the back tick is also the mark of `rs type="waw"` content (and `charusage.html` accepts it for that reason), so the build reports each text with a back tick in a source passage as a warning, naming the passages.
+
 ### Indexing scholia to *Iliad* passages
 
 For each text of `TEIThreeDivsGrouped` (scholia) a record is made for every scholion, in the relation set `urn:cite2:hmt:commentary.v1:all` (header `scholion|iliad`, the commentary model of the HMT release):

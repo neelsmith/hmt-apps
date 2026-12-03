@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
 import {
   parseCitation, splitCtsUrn, teiText, divLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
-  scholiaCommentary, commentaryBlocks, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
+  scholiaCommentary, commentaryBlocks, hasSourceBackTick, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
 } from '../src/mom.js';
 import { parseRelease } from '../src/hmt-release.js';
 import { codices } from '../src/codices.js';
@@ -95,6 +95,15 @@ not-a-urn|f|x
 `);
   assert.deepEqual(rows, [{ urn: 'urn:cts:greekLit:tlg0012.tlg001.msA:23', file: 'editions/i.xml', scheme: 'TEIDivLine' }]);
   assert.equal(warnings.length, 2);
+});
+
+test('a back tick in the XML source is warned about (it is only valid in a release, as the mark of rs type="waw")', () => {
+  assert.ok(hasSourceBackTick(el('a <rs type="waw">b`c</rs>')));
+  assert.ok(!hasSourceBackTick(el('δια τοῦ <rs type="waw">κ</rs>')));
+  const xml = ILIAD.replace('κατα πτόλιν', 'κατα `πτόλιν');
+  const { warnings } = makeEditions({ urn: 'urn:cts:greekLit:tlg0012.tlg001.msA:23', file: 'i.xml', scheme: 'TEIDivLine' }, parseXml(xml));
+  assert.equal(warnings.filter(w => w.includes('back tick')).length, 1);
+  assert.match(warnings.find(w => w.includes('back tick')), /1 passage with a back tick .* \(23\.1\)/);
 });
 
 test('makeEditions: URNs of the exemplars, only the cited book, the ctsdata block', () => {

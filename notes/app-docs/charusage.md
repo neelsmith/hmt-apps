@@ -17,7 +17,7 @@ How often each Unicode code point occurs in the diplomatic and normalized texts 
 
 ## Valid characters
 
-The code points valid in the Greek texts of the project are listed in `scratch/validchars.md` (a table per Unicode block, each row a code point or a range). `node scripts/valid-chars.js scratch/validchars.md > src/valid-chars.js` turns that list into the table the app uses; run it again whenever the list changes. Any code point counted that is not in the list is flagged:
+The code points valid in the Greek texts of the project are listed in `scratch/validchars.md` (a table per Unicode block, each row a code point or a range). `node scripts/valid-chars.js scratch/validchars.md > src/valid-chars.js` turns that list into the table the app uses; run it again whenever the list changes. One code point is allowed in addition: the grave accent (U+0060), which is not valid in the XML editions (so not in the editors' list) but marks `rs` content tagged as a word as word in releases (`RELEASE_ONLY_VALID` in `src/charusage.js`). Any code point counted that is not in the list is flagged:
 
 - a banner above the table, in the same pink background and red text as the invalid rows, counts the invalid code points and their occurrences (and names the first twelve), or confirms in green that all are valid;
 - each invalid row has a red bar, a pink background and bold red character, count and code point (hovering the code point also says it is not in the valid set);

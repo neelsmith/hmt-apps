@@ -119,6 +119,17 @@ export function teiText(el, kind) {
 }
 
 /**
+ * Does the XML of an element have a back tick (U+0060) in its text?  The grave accent is not valid in the XML editions: in a
+ * release it marks the content of `rs type="waw"` (see `teiText`), which makes a back tick in the source ambiguous there.
+ * @param {import('./xml-lite.js').XmlElement} el
+ * @returns {boolean}
+ */
+export function hasSourceBackTick(el) {
+  for (const c of el.children) if (typeof c === 'string' ? c.includes('`') : hasSourceBackTick(c)) return true;
+  return false;
+}
+
+/**
  * A citable node of a TEI file with its reference.
  * @typedef {Object} TeiPassage
  * @property {string} ref
@@ -273,16 +284,19 @@ export function makeEditions(row, root) {
     /** @type {{ref: string, text: string}[]} */
     const passages = [];
     let empty = 0, bar = 0;
+    /** @type {string[]} */ const ticks = [];
     for (const p of found) {
       if (seen.has(p.ref)) { if (kind === 'diplomatic') warnings.push(`${row.urn}: ${p.ref} occurs more than once in ${row.file} (the first is kept)`); continue; }
       seen.add(p.ref);
       const text = teiText(p.el, kind);
+      if (kind === 'diplomatic' && hasSourceBackTick(p.el)) ticks.push(p.ref);
       if (!text) { empty++; continue; }
       if (text.includes('|')) bar++;
       passages.push({ ref: p.ref, text: text.replace(/\|/g, ' ') });
     }
     if (kind === 'diplomatic' && empty) warnings.push(`${row.urn}: ${empty} passage${empty === 1 ? '' : 's'} with no text left out`);
     if (kind === 'diplomatic' && bar) warnings.push(`${row.urn}: ${bar} passage${bar === 1 ? '' : 's'} with a "|" in the text (replaced by a space)`);
+    if (ticks.length) warnings.push(`${row.urn}: ${ticks.length} passage${ticks.length === 1 ? '' : 's'} with a back tick (\`) in the XML source, which is not valid there (${ticks.slice(0, 8).join(', ')}${ticks.length > 8 ? ', …' : ''}); it cannot be told apart from the marks of rs type="waw" in the release`);
     editions.push({ urn: `${version.slice(0, -1)}.${kind}:`, kind, passages, file: row.file });
   }
   return { editions, warnings };
