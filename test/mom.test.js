@@ -44,6 +44,9 @@ test('teiText: waw in backticks, choice by edition in either order, white space 
   assert.equal(teiText(el('<choice>\n <expan>E</expan>\n <abbr>A</abbr>\n</choice>'), 'diplomatic'), 'A');   // order does not matter
   assert.equal(teiText(el('  a\n   <q> b </q>\n c  '), 'diplomatic'), 'a b c');
   assert.equal(teiText(el('<p>a</p><p>b</p>'), 'diplomatic'), 'a b');
+  assert.equal(teiText(el('<p>ἐν <title><ref type="urn" n="u">Ὀδυσσείᾳ</ref></title> καί</p>'), 'normalized'), 'ἐν καί');   // `ref` content is left out
+  assert.equal(teiText(el('<cit><ref type="urn">urn:cts:x:1.1</ref><q>λόγος</q></cit>'), 'diplomatic'), 'λόγος');
+  assert.equal(teiText(el('<rs type="waw">a<ref>X</ref>b</rs>'), 'normalized'), '`ab`');
   assert.equal(teiText(el('<rs type="waw"> <choice><abbr>A</abbr><expan>E</expan></choice> </rs>'), 'normalized'), '`E`');
 });
 

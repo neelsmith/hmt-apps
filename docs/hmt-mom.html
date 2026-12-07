@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.2.0">
+<meta name="app-version" content="0.2.1">
 <title>HMT MOM</title>
 <style>
   :root {
@@ -53,7 +53,7 @@
 <header>
   <h1>HMT MOM</h1>
   <span id="status" role="status">Looking for the repository above this page…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
 </header>
 
 <main>
@@ -90,6 +90,8 @@
       <ul id="validate-list"></ul>
       <h2>Verify</h2>
       <ul id="verify-list"></ul>
+    </div>
+    <div id="summaries" hidden>
       <h2>Page summaries</h2>
       <ul id="summary-list"></ul>
     </div>
@@ -1340,7 +1342,7 @@ const NORMALIZED_ONLY = new Set(['expan', 'corr', 'reg']);
 
 /**
  * The text of an element in one of the editions: the text of every node, except that the text of `rs type="waw"` (word as
- * word) is put in backticks, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
+ * word) is put in backticks, that the content of every `ref` element (a citation such as `<ref type="urn">`) is left out, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
  * `orig` are diplomatic; `expan`, `corr` and `reg` normalized; in any order).  Runs of white space become one space, and
  * the ends are trimmed.
  * @param {import('./xml-lite.js').XmlElement} el
@@ -1353,6 +1355,7 @@ function teiText(el, kind) {
   /** @param {import('./xml-lite.js').XmlElement} e @param {string[]} into */
   const walk = (e, into) => {
     const name = localName(e);
+    if (name === 'ref') return;
     if (name === 'rs' && e.attrs.type === 'waw') {
       /** @type {string[]} */
       const inner = [];
@@ -1375,6 +1378,17 @@ function teiText(el, kind) {
   };
   walk(el, out);
   return out.join('').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Does the XML of an element have a back tick (U+0060) in its text?  The grave accent is not valid in the XML editions: in a
+ * release it marks the content of `rs type="waw"` (see `teiText`), which makes a back tick in the source ambiguous there.
+ * @param {import('./xml-lite.js').XmlElement} el
+ * @returns {boolean}
+ */
+function hasSourceBackTick(el) {
+  for (const c of el.children) if (typeof c === 'string' ? c.includes('`') : hasSourceBackTick(c)) return true;
+  return false;
 }
 
 /**
@@ -1532,16 +1546,19 @@ function makeEditions(row, root) {
     /** @type {{ref: string, text: string}[]} */
     const passages = [];
     let empty = 0, bar = 0;
+    /** @type {string[]} */ const ticks = [];
     for (const p of found) {
       if (seen.has(p.ref)) { if (kind === 'diplomatic') warnings.push(`${row.urn}: ${p.ref} occurs more than once in ${row.file} (the first is kept)`); continue; }
       seen.add(p.ref);
       const text = teiText(p.el, kind);
+      if (kind === 'diplomatic' && hasSourceBackTick(p.el)) ticks.push(p.ref);
       if (!text) { empty++; continue; }
       if (text.includes('|')) bar++;
       passages.push({ ref: p.ref, text: text.replace(/\|/g, ' ') });
     }
     if (kind === 'diplomatic' && empty) warnings.push(`${row.urn}: ${empty} passage${empty === 1 ? '' : 's'} with no text left out`);
     if (kind === 'diplomatic' && bar) warnings.push(`${row.urn}: ${bar} passage${bar === 1 ? '' : 's'} with a "|" in the text (replaced by a space)`);
+    if (ticks.length) warnings.push(`${row.urn}: ${ticks.length} passage${ticks.length === 1 ? '' : 's'} with a back tick (\`) in the XML source, which is not valid there (${ticks.slice(0, 8).join(', ')}${ticks.length > 8 ? ', …' : ''}); it cannot be told apart from the marks of rs type="waw" in the release`);
     editions.push({ urn: `${version.slice(0, -1)}.${kind}:`, kind, passages, file: row.file });
   }
   return { editions, warnings };
@@ -3971,11 +3988,13 @@ const UNICODE_NAMES = {
 const VALID_RANGES = [
   [0x0020, 0x0020],
   [0x0027, 0x0027],
+  [0x002B, 0x002B],
   [0x002C, 0x002C],
   [0x002E, 0x002E],
   [0x003A, 0x003A],
   [0x037E, 0x037E],
-  [0x0390, 0x03CE],
+  [0x0390, 0x03A1],
+  [0x03A3, 0x03CE],
   [0x1F00, 0x1F15],
   [0x1F18, 0x1F1D],
   [0x1F20, 0x1F45],
@@ -3997,6 +4016,7 @@ const VALID_RANGES = [
   [0x2021, 0x2021],
   [0x2051, 0x2051],
   [0x263E, 0x2653],
+  [0x2E0C, 0x2E0C],
 ];
 
 </script>
@@ -4438,10 +4458,17 @@ function unicodeBlock(cp) {
 }
 
 /**
- * Is a code point one of those valid in the HMT Greek texts (`valid-chars.js`)?
+ * Code points valid in the texts of a release but not in the XML editions, so not in the editors' list (`validchars.md`):
+ * the grave accent (back tick), which marks content of `rs` elements tagged as a word as word.
+ */
+const RELEASE_ONLY_VALID = [0x60];
+
+/**
+ * Is a code point one of those valid in the HMT Greek texts of a release (`valid-chars.js`, and `RELEASE_ONLY_VALID`)?
  * @param {number} cp
  */
 function isValidChar(cp) {
+  if (RELEASE_ONLY_VALID.includes(cp)) return true;
   let lo = 0, hi = VALID_RANGES.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
@@ -4948,7 +4975,6 @@ if (typeof document !== 'undefined') {
     { list: 'verify-list', name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
     { list: 'verify-list', name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
     { list: 'verify-list', name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
-    { list: 'summary-list', name: 'hmt-mom-viz', count: 'total', label: 'MOM light table', what: 'the codex as thumbnails badged with the problems on each page, this page marked' },
   ];
 
   /** @type {import('./hmt-release.js').HmtRelease | null} */ let current = null;
@@ -5025,6 +5051,48 @@ if (typeof document !== 'undefined') {
     if (pi >= 0) { $('page').value = String(pi); showSelection(); }
   }
 
+  /** The Page summaries: the light table of the chosen codex, with the chosen page (if any) marked. */
+  function showSummary() {
+    const c = cx[Number($('codex').value)];
+    const p = c && $('page').value !== '' ? c.pages[Number($('page').value)] : null;
+    $('summaries').hidden = !c;
+    const ul = $('summary-list');
+    ul.textContent = '';
+    if (!c) return;
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    appLink(a, 'hmt-mom-viz', p ? { page: p.urn } : { codex: c.urn });
+    a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'MOM light table';
+    li.append(a);
+    const found = p ? [problemsOf(p.urn)] : c.pages.map(q => problemsOf(q.urn));
+    if (found.every(Boolean)) {
+      const k = document.createElement('span'); k.className = 'count';
+      k.textContent = ` (${n(found.reduce((t, f) => t + /** @type {number} */ (f.get('total')), 0))})`;
+      li.append(k);
+    }
+    const what = document.createElement('span'); what.className = 'what';
+    what.textContent = p ? 'the codex as thumbnails badged with the problems on each page, this page marked' : 'the codex as thumbnails badged with the problems on each page';
+    li.append(what);
+    ul.appendChild(li);
+    // The characters of the whole codex: `page` is the collection-level URN, never the chosen page.
+    const cu = document.createElement('li');
+    const ca = document.createElement('a');
+    appLink(ca, 'charusage', { page: c.urn });
+    ca.target = '_blank'; ca.rel = 'noopener';
+    ca.textContent = 'Character set usage';
+    cu.append(ca);
+    const all = c.pages.map(q => problemsOf(q.urn));
+    if (all.every(Boolean)) {
+      const k = document.createElement('span'); k.className = 'count';
+      k.textContent = ` (${n(all.reduce((t, f) => t + /** @type {number} */ (f.get('invalidChars')), 0))})`;
+      cu.append(k);
+    }
+    const cw = document.createElement('span'); cw.className = 'what'; cw.textContent = 'the code points of the texts on all the pages of the codex';
+    cu.append(cw);
+    ul.appendChild(cu);
+  }
+
   /** Menu of the pages of the chosen codex. */
   function showPages() {
     const sel = $('page');
@@ -5033,6 +5101,7 @@ if (typeof document !== 'undefined') {
     $('links').hidden = true;
     const c = cx[Number($('codex').value)];
     $('page-box').hidden = !c;
+    showSummary();
     if (!c) return;
     sel.appendChild(new Option('Choose a page…', ''));
     c.pages.forEach((p, i) => { const o = new Option(p.short, String(i)); o.title = p.label; sel.appendChild(o); });
@@ -5044,6 +5113,7 @@ if (typeof document !== 'undefined') {
     const p = c && $('page').value !== '' ? c.pages[Number($('page').value)] : null;
     $('selection').hidden = !p;
     $('links').hidden = !p;
+    showSummary();
     if (!p) return;
     $('s-codex').textContent = `${c.label} (${c.urn})`;
     $('s-page').textContent = p.label;
@@ -5051,7 +5121,7 @@ if (typeof document !== 'undefined') {
     $('s-seq').textContent = String(p.sequence);
     $('s-psg').textContent = n((passagesOn.get(p.urn) ?? new Set()).size);
     $('s-img').textContent = p.image || '(none)';
-    for (const id of ['validate-list', 'verify-list', 'summary-list']) $(id).textContent = '';
+    for (const id of ['validate-list', 'verify-list']) $(id).textContent = '';
     const found = problemsOf(p.urn);
     for (const t of TARGETS) {
       const ul = $(t.list);

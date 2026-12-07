@@ -4,10 +4,10 @@
 
 Current version:  **0.19.1**
 
-**0.19.1**, *Dec. 3, 2026*:
+**0.19.1**, *Dec. 6, 2026*:
 
 - account for updates to list of valid code points.
-- `hmt-mom` rejects back ticks in XML source.
+- numerous mods to `hmt-mom`.
 
 **0.19.0**, *Dec. 2, 2026*:
 
@@ -456,9 +456,12 @@ Current version:  **0.19.1**
 
 ### `hmt-mom.html`
 
-**0.2.1**, *Dec. 3, 2026*: 
+**0.2.1**, *Dec. 6, 2026*: 
 
-- separatrely rejects backticks in XML source when building editions.
+- separately rejects backticks in XML source when building editions.
+- omits content of TEI `ref` elements from editions.
+- adds light-table display on selection of a MS.
+- adds summary of character usage for entire data set on selection of a MS
 
 **0.2.0**, *Dec. 2, 2026*: 
 

@@ -81,7 +81,7 @@ const NORMALIZED_ONLY = new Set(['expan', 'corr', 'reg']);
 
 /**
  * The text of an element in one of the editions: the text of every node, except that the text of `rs type="waw"` (word as
- * word) is put in backticks, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
+ * word) is put in backticks, that the content of every `ref` element (a citation such as `<ref type="urn">`) is left out, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
  * `orig` are diplomatic; `expan`, `corr` and `reg` normalized; in any order).  Runs of white space become one space, and
  * the ends are trimmed.
  * @param {import('./xml-lite.js').XmlElement} el
@@ -94,6 +94,7 @@ export function teiText(el, kind) {
   /** @param {import('./xml-lite.js').XmlElement} e @param {string[]} into */
   const walk = (e, into) => {
     const name = localName(e);
+    if (name === 'ref') return;
     if (name === 'rs' && e.attrs.type === 'waw') {
       /** @type {string[]} */
       const inner = [];

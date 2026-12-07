@@ -32,6 +32,7 @@ Only `.cex` files are used; files whose names begin with a dot are ignored. `#!c
 The exemplar URNs add `.diplomatic` or `.normalized` to the version (`urn:cts:greekLit:tlg5026.msAint.hmt.normalized:23.102.comment`). The text of a passage is the text of all its nodes, except:
 
 - the text of `rs type="waw"` (word as word) is put in backticks (``δια τοῦ `κ`: ξεινοδόκος``);
+- the content of every `ref` element (a citation such as `<ref type="urn">`) is left out, so the editions do not carry the cited URN or the text of a linked title;
 - in a `choice`, `abbr`, `sic` and `orig` belong to the diplomatic edition only, `expan`, `corr` and `reg` to the normalized, in whichever order they come.
 
 Runs of white space become one space and the ends are trimmed; the content of a `p` is set off by spaces. A passage with no text is left out, a repeated reference is made once (the first), and a `|` in a text becomes a space; each is a warning. A file that is not well-formed XML is a warning naming the line, and its texts are skipped.
@@ -67,7 +68,10 @@ None.
 - **Links for the chosen page**, in three lists, each opening an app in a new tab with the release in use and the URN of the page as its `page` parameter (plain clicks carry the release along; see `notes/links.md`):
   - **Validate**, each with the number of problems on the page in parentheses: **Character set usage** (`charusage.html`; invalid characters in the page's texts), **DSE check by page** (`dsecheck-paginated.html`; DSE inconsistencies) and **Commentary check** (`commentary-check.html`; scholia not in the commentary index, or indexed to an *Iliad* passage on another page).
   - **Verify**: **DSE completeness** (`codices.html`), **DSE accuracy** (`iliad-scholia-image.html`) and **Named entity tagging** (`propernames.html`).
-  - **Page summaries**: **MOM light table** (`hmt-mom-viz.html`), with the total of the three Validate counts in parentheses.
-  The counts are those of `hmt-mom-viz.html` (see `notes/app-docs/hmt-mom-viz.md`), found when the first page is chosen. The address's `page` parameter (a page or codex URN) chooses the page when the app opens.
+  - **Page summaries**, shown as soon as a codex is chosen (before any page): **MOM light table** (`hmt-mom-viz.html?codex=<codex URN>`), with the codex's total of the three Validate counts in parentheses. Once a page is chosen, the link passes `page=<page URN>` (the table marks that page) and the count is that page's.
+
+  Also there, for the whole codex whatever page is chosen: **Character set usage** (`charusage.html?page=<codex URN>`, such as `urn:cite2:hmt:msA.v1:`), with the codex's invalid-character count in parentheses.
+
+The counts are those of `hmt-mom-viz.html` (see `notes/app-docs/hmt-mom-viz.md`), found when the first page is chosen. The address's `page` parameter (a page or codex URN) chooses the page when the app opens.
 - **The release goes along:** the assembled release is treated as a dropped release (see `notes/links.md`): its name, *built from the repository*, shows in the header, and a plain click on a link opens the app with it, so the app does not fetch the default release. A middle-click, modifier-click or "open in a new tab" from the menu opens the plain link, without the release. The opening tab must stay open while the new tab loads.
 - **Relative links:** the addresses are relative (`charusage.html?…`), so the apps are found in the same folder as `hmt-mom.html`; the header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead.
