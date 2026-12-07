@@ -4,7 +4,7 @@
 
 Current version:  **0.19.1**
 
-**0.19.1**, *Dec. 6, 2026*:
+**0.19.1**, *?*:
 
 - account for updates to list of valid code points.
 - numerous mods to `hmt-mom`.
@@ -456,7 +456,7 @@ Current version:  **0.19.1**
 
 ### `hmt-mom.html`
 
-**0.2.1**, *Dec. 6, 2026*: 
+**0.2.1**, *Dec. 7, 2026*: 
 
 - separately rejects backticks in XML source when building editions.
 - omits content of TEI `ref` elements from editions.
