@@ -57,8 +57,8 @@
     }
   }
 
-  /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings */
-  function showReport(report, parseWarnings) {
+  /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings @param {Record<string, string[]>} [parseDetails] */
+  function showReport(report, parseWarnings, parseDetails = {}) {
     const passages = report.editions.reduce((s, e) => s + e.passages, 0);
     $('built-sum').textContent = `${plural(report.files.length, 'CEX file', 'CEX files')} concatenated, then ${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML${report.commentary ? `, and an index of ${plural(report.commentary.scholia, 'scholion', 'scholia')} to Iliad passages (${plural(report.commentary.records, 'record', 'records')})` : ''}: ${n(cex.split('\n').length)} lines in all.${report.merged.length ? ' ' + report.merged.map(m => `${plural(m.blocks, 'block', 'blocks')} of the relation set ${m.urn} were merged into one.`).join(' ') : ''}`;
     $('files-sum').textContent = `CEX files (${report.files.length})`;
@@ -66,11 +66,24 @@
     $('eds-sum').textContent = `Editions made from XML (${report.editions.length})`;
     fillTable('eds', report.editions.map(e => [e.urn, e.file, e.passages]));
     const warns = [...report.warnings, ...parseWarnings.map(w => `release: ${w}`)];
+    const details = { ...report.details };
+    for (const [w, d] of Object.entries(parseDetails)) details[`release: ${w}`] = d;
     $('warn-box').hidden = warns.length === 0;
     $('warn-sum').textContent = `${plural(warns.length, 'warning', 'warnings')}`;
     const ul = $('warn');
     ul.textContent = '';
-    for (const w of warns) { const li = document.createElement('li'); li.textContent = w; ul.appendChild(li); }
+    for (const w of warns) {
+      const li = document.createElement('li');
+      const list = details[w];
+      if (list?.length) {     // a warning about passages unfolds to list them
+        const d = document.createElement('details');
+        const sm = document.createElement('summary'); sm.textContent = w;
+        const inner = document.createElement('ul'); inner.className = 'passages';
+        for (const u of list) { const x = document.createElement('li'); const c = document.createElement('code'); c.textContent = u.length > 400 ? u.slice(0, 400) + '…' : u; x.appendChild(c); inner.appendChild(x); }
+        d.append(sm, inner); li.appendChild(d);
+      } else li.textContent = w;
+      ul.appendChild(li);
+    }
     $('built').hidden = false;
   }
 
@@ -212,7 +225,7 @@
     $('source').hidden = true;
     current = release; problemsByPage = null;
     passagesOn = indexedPassages(release);
-    showReport(report, release.validate());
+    showReport(report, release.validate(), release.warningDetails());
     showCodices(release);
     setStatus(`${release.library.name}: ${plural(release.ctsData().length, 'passage', 'passages')} of text, ${plural(cx.reduce((s, c) => s + c.pages.length, 0), 'page', 'pages')}`);
     applyAddress();

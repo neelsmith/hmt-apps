@@ -100,6 +100,25 @@ not-a-urn|f|x
   assert.equal(warnings.length, 2);
 });
 
+test('makeEditions: a warning about passages carries the passages, by the warning text', () => {
+  const { warnings, details } = makeEditions({ urn: 'urn:cts:greekLit:tlg0012.tlg001.msA:23', file: 'i.xml', scheme: 'TEIDivLine' }, parseXml(ILIAD));
+  const w = warnings.find(x => x.includes('no text left out'));
+  assert.ok(w);
+  assert.deepEqual(details[w], ['urn:cts:greekLit:tlg0012.tlg001.msA:23.3']);
+});
+
+test('makeEditions: an empty scholion lemma is left out without a warning, an empty comment is warned about', () => {
+  const xml = `<TEI><text><group n="23"><text n="msA"><body>
+<div n="1" type="scholion"><div n="lemma"><p> </p></div><div n="ref"><p>urn:cts:greekLit:tlg0012.tlg001.msA:23.1</p></div><div n="comment"><p>x</p></div></div>
+<div n="2" type="scholion"><div n="lemma"><p>y</p></div><div n="ref"><p>urn:cts:greekLit:tlg0012.tlg001.msA:23.2</p></div><div n="comment"></div></div>
+</body></text></group></text></TEI>`;
+  const { editions, warnings, details } = makeEditions({ urn: 'urn:cts:greekLit:tlg5026.msA.hmt:23', file: 's.xml', scheme: 'TEIThreeDivsGrouped' }, parseXml(xml));
+  const w = warnings.filter(x => x.includes('no text left out'));
+  assert.equal(w.length, 1);
+  assert.deepEqual(details[w[0]], ['urn:cts:greekLit:tlg5026.msA.hmt:23.2.comment']);
+  assert.deepEqual(editions[0].passages.map(p => p.ref), ['23.1.comment', '23.2.lemma']);
+});
+
 test('a back tick in the XML source is warned about (it is only valid in a release, as the mark of rs type="waw")', () => {
   assert.ok(hasSourceBackTick(el('a <rs type="waw">b`c</rs>')));
   assert.ok(!hasSourceBackTick(el('δια τοῦ <rs type="waw">κ</rs>')));

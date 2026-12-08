@@ -180,3 +180,20 @@ test('real release: shape and counts (2024c)', { skip: !existsSync(REAL) }, () =
   assert.ok(warnings.length < 100, `unexpectedly many warnings: ${warnings.length}`);
   assert.ok(Date.now() - t0 < 5000, 'parsing should take well under 5 s');
 });
+
+test('validate: the rows that do not have the right number of values are given as details of the warning', () => {
+  const r = parseRelease(`#!cexversion
+3.0.2
+
+#!citerelationset
+urn|urn:cite2:x:y.v1:all
+label|test
+a|b|c
+1|2|3
+4|5|6|
+7|8|9
+`);
+  const w = r.validate().find(x => x.includes('do not have 3 values'));
+  assert.ok(w);
+  assert.deepEqual(r.warningDetails()[w], ['row 2: 4|5|6|']);
+});
