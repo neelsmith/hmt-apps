@@ -3,7 +3,7 @@
  * `hmt-mom`: build a CEX release from a repository where editors are working.  The repository has
  *
  *   header/            files of CEX (library metadata and data models), concatenated in file-name order
- *   dse/               DSE indexing in CEX
+ *   dse/               DSE indexing in CEX: `dse-header.cex` declares the relation set, the other files are rows of data
  *   codices-catalog/   catalog of the collections of manuscript pages, in CEX
  *   codices-data/      the pages of the manuscripts, in CEX
  *   images/            image collections, in CEX
@@ -26,6 +26,8 @@ import { parseXml, localName, childrenNamed, descendantsNamed } from './xml-lite
 
 /** Directories of CEX files, in the order they are concatenated. */
 export const MOM_DIRS = ['header', 'dse', 'codices-catalog', 'codices-data', 'images'];
+/** In `dse/`: the declaration of the DSE relation set; the other files there are data rows, concatenated after it. */
+export const MOM_DSE_HEADER = 'dse-header.cex';
 export const MOM_CATALOG = 'textconfigs/catalog.cex';
 export const MOM_CITATION = 'textconfigs/citation.cex';
 /** The two ways of citing a TEI file that are understood. */
@@ -397,14 +399,22 @@ export async function assembleRelease(source) {
   /** @type {MomReport} */
   const report = { files: [], merged: [], editions: [], commentary: null, warnings: [], details: {} };
   const parts = [];
-  const add = (/** @type {string} */ path, /** @type {string} */ text) => {
-    parts.push(chunk(text));
+  /** @param {string} path @param {string} text @param {boolean} [glue]  Continue the block of the part before (no empty line between). */
+  const add = (path, text, glue = false) => {
+    if (glue && parts.length) parts.push(chunk(parts.pop().replace(/\s+$/, '') + '\n' + text.replace(/\s+$/, '')));
+    else parts.push(chunk(text));
     report.files.push({ path, lines: text.replace(/\s+$/, '').split('\n').length });
   };
   for (const dir of MOM_DIRS) {
-    const names = cexNames(await source.list(dir));
+    let names = cexNames(await source.list(dir));
     if (!names.length) report.warnings.push(`${dir}/: no CEX files found`);
-    for (const name of names) add(`${dir}/${name}`, await source.read(`${dir}/${name}`));
+    if (dir === 'dse' && names.includes(MOM_DSE_HEADER)) names = [MOM_DSE_HEADER, ...names.filter(n => n !== MOM_DSE_HEADER)];
+    for (const name of names) {
+      const text = await source.read(`${dir}/${name}`);
+      // In `dse/`, `dse-header.cex` declares the relation set and every other file after it is pure data (no `#!` line): the rows follow the header directly.
+      const data = dir === 'dse' && names[0] === MOM_DSE_HEADER && name !== MOM_DSE_HEADER && !/^\s*(#!|\/\/)/.test(text);
+      add(`${dir}/${name}`, text, data);
+    }
   }
   const catalog = await source.read(MOM_CATALOG).catch(() => { throw new Error(`Could not read ${MOM_CATALOG}`); });
   add(MOM_CATALOG, catalog);

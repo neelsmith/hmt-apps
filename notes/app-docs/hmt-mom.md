@@ -20,6 +20,8 @@ The release is the following concatenated, each file followed by an empty line:
 2. a `#!ctsdata` block for each diplomatic and each normalized edition made from XML.
 3. the index of scholia to *Iliad* passages, made from the `ref` of each scholion (see below).
 
+In `dse/`, a file `dse-header.cex` declares the one DSE relation set (`#!citerelationset`, `urn|…`, `label|…` and the column header line); it is concatenated first, and every other `.cex` file there that does not begin with a `#!` or `//` line is taken as pure data, its rows following the header directly (no empty line between). Files in `dse/` that declare their own `#!citerelationset` still work, and blocks with the same URN and header are merged, as below.
+
 Only `.cex` files are used; files whose names begin with a dot are ignored. `#!citerelationset` blocks with the same `urn` and the same header line (the DSE of the *Iliad* and of the scholia, kept in two files, both `urn:cite2:hmt:hmtdse.v1:all`) are merged into the first, whose `label` is kept, because readers of a release take one block for a relation set; the summary says so. Blocks with the same `urn` but a different header are left apart, with a warning.
 
 ### Making the editions

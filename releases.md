@@ -2,7 +2,10 @@
 
 ## Repository version tag
 
-Current version:  **0.19.1**
+Current version:  **0.19.2**
+
+**0.19.2**, *?*:
+
 
 **0.19.1**, *Dec. 8, 2026*:
 
@@ -455,6 +458,10 @@ Current version:  **0.19.1**
 ## Editing new content
 
 ### `hmt-mom.html`
+
+**0.3.1**, *Dec. 8, 2026*: 
+
+- in building CEX release, use a single DSE header for all data files in `dse` directory
 
 **0.3.0**, *Dec. 7, 2026*: 
 

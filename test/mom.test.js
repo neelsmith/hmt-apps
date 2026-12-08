@@ -245,6 +245,24 @@ test('assembleRelease merges the DSE files that share a relation set', async () 
   assert.deepEqual(sets[0].rows.map(r => r.passage), ['p1', 'p2']);
 });
 
+test('assembleRelease: dse/dse-header.cex comes first and the other DSE files are rows catted onto it', async () => {
+  const { 'dse/a.cex': _drop, ...rest } = FILES;
+  const f = {
+    ...rest,
+    'dse/dse-header.cex': '#!citerelationset\nurn|urn:cite2:hmt:hmtdse.v1:all\nlabel|DSE\npassage|imageroi|surface\n',
+    'dse/dse-a.cex': 'p1|i1@0.1,0.1,0.1,0.1|s1\np2|i2@0.1,0.1,0.1,0.1|s2\n',
+    'dse/aaa-b.cex': 'p3|i3@0.1,0.1,0.1,0.1|s3',     // sorts before dse-header.cex, still goes after it
+  };
+  const { cex, report } = await assembleRelease(memorySource(f));
+  assert.deepEqual(report.files.map(x => x.path).filter(x => x.startsWith('dse/')), ['dse/dse-header.cex', 'dse/aaa-b.cex', 'dse/dse-a.cex']);
+  assert.deepEqual(report.merged, []);
+  const rel = parseRelease(cex);
+  const sets = rel.relationSets().filter(x => x.urn === 'urn:cite2:hmt:hmtdse.v1:all');
+  assert.equal(sets.length, 1);
+  assert.deepEqual(sets[0].rows.map(r => r.passage), ['p3', 'p1', 'p2']);
+  assert.deepEqual(rel.validate().filter(w => w.startsWith('citerelationset') && w.includes('do not have')), []);
+});
+
 test('assembleRelease fails clearly without the text configuration', async () => {
   const f = { ...FILES }; delete f['textconfigs/citation.cex'];
   await assert.rejects(assembleRelease(memorySource(f)), /Could not read textconfigs\/citation\.cex/);
