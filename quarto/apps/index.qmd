@@ -19,7 +19,7 @@ Each app displays an individual version number. Github release numbers refer to 
 ### 1. Manuscript facsimiles
 
 1. [Codex facsimiles](../codices.html): browse a facsimile of a codex, see indexed images, and overlay texts where HMT editions exist.
-1. [Interwoven text/image](../iliad-scholia-text.html): an  edition juxtaposing text with documentary images linked to code facsimiles.
+1. [Interwoven text/image](../iliad-scholia-image.html): an  edition juxtaposing text with documentary images linked to code facsimiles.
 
 ### 2. Browsing images
 
