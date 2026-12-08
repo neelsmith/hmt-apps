@@ -1,0 +1,12 @@
+All-scholia, editorial, Iliad-scholia: urn
+
+Codices: urn
+
+Images: urn
+
+String search: q,a,t,p,
+lemmatizedsearch: q, l, o
+stringcounter: q,s,t,v,b,o,m,p
+Proper names: k, i, p
+
+Va fans: page, text, image

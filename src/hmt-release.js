@@ -125,18 +125,21 @@ export function ctsVersionOf(urn) {
  * reported through `warn` as one summary message per table.
  * @param {string[]} lines
  * @param {string[]} fields
- * @param {(msg: string) => void} warn
+ * @param {(msg: string, details?: string[]) => void} warn  Given the lines (`row N: text`) of the malformed rows as `details`.
  * @param {string} label  used in warnings
  * @returns {Record<string, string>[]}
  */
 function rowsToObjects(lines, fields, warn, label) {
   let ragged = 0;
   let firstBad = 0;
+  /** @type {string[]} */
+  const bad = [];
   const out = lines.map((line, i) => {
     const vals = line.split('|');
     if (vals.length !== fields.length) {
       if (!ragged) firstBad = i + 1;
       ragged++;
+      bad.push(`row ${i + 1}: ${line}`);
     }
     /** @type {Record<string, string>} */
     const obj = {};
@@ -144,7 +147,7 @@ function rowsToObjects(lines, fields, warn, label) {
     return obj;
   });
   if (ragged) {
-    warn(`${label}: ${ragged} of ${lines.length} rows do not have ${fields.length} values (first: row ${firstBad})`);
+    warn(`${label}: ${ragged} of ${lines.length} rows do not have ${fields.length} values (first: row ${firstBad})`, bad);
   }
   return out;
 }
@@ -157,12 +160,20 @@ export class HmtRelease {
     this.blocks = blocks;
     /** @type {string[]} */
     this._warnings = [...warnings];
+    /** @type {Record<string, string[]>} */
+    this._details = {};
     /** @type {Map<string, any>} */
     this._cache = new Map();
   }
 
-  /** @param {string} msg */
-  _warn(msg) { if (!this._warnings.includes(msg)) this._warnings.push(msg); }
+  /** @param {string} msg @param {string[]} [details]  The lines behind the warning, if it has any. */
+  _warn(msg, details) {
+    if (!this._warnings.includes(msg)) this._warnings.push(msg);
+    if (details?.length) this._details[msg] = details;
+  }
+
+  /** The lines behind some of the warnings of `validate()`, by the warning's text (call `validate()` first). */
+  warningDetails() { return this._details; }
 
   /**
    * @template T
@@ -250,7 +261,7 @@ export class HmtRelease {
       const [, ...rows] = this.getBlock('citecollections');
       return /** @type {any} */ (rowsToObjects(rows,
         ['urn', 'description', 'labellingProperty', 'orderingProperty', 'license'],
-        m => this._warn(m), 'citecollections'));
+        (m, d) => this._warn(m, d), 'citecollections'));
     });
   }
 
@@ -259,7 +270,7 @@ export class HmtRelease {
     return this._memo('properties', () => {
       const [, ...rows] = this.getBlock('citeproperties');
       return /** @type {any} */ (rowsToObjects(rows,
-        ['urn', 'label', 'type', 'authorityList'], m => this._warn(m), 'citeproperties'));
+        ['urn', 'label', 'type', 'authorityList'], (m, d) => this._warn(m, d), 'citeproperties'));
     });
   }
 
@@ -268,7 +279,7 @@ export class HmtRelease {
     return this._memo('datamodels', () => {
       const [, ...rows] = this.getBlock('datamodels');
       return /** @type {any} */ (rowsToObjects(rows,
-        ['collection', 'model', 'label', 'description'], m => this._warn(m), 'datamodels'));
+        ['collection', 'model', 'label', 'description'], (m, d) => this._warn(m, d), 'datamodels'));
     });
   }
 
@@ -278,7 +289,7 @@ export class HmtRelease {
       const [, ...rows] = this.getBlock('ctscatalog');
       return rowsToObjects(rows,
         ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
-        m => this._warn(m), 'ctscatalog');
+        (m, d) => this._warn(m, d), 'ctscatalog');
     });
   }
 
@@ -308,7 +319,7 @@ export class HmtRelease {
   citeData() {
     return this._memo('citedata', () => this.blocks.filter(b => b.type === 'citedata').map(b => {
       const header = (b.lines[0] ?? '').split('|');
-      const rows = rowsToObjects(b.lines.slice(1), header, m => this._warn(m), `citedata (line ${b.startLine})`);
+      const rows = rowsToObjects(b.lines.slice(1), header, (m, d) => this._warn(m, d), `citedata (line ${b.startLine})`);
       const cols = new Set();
       const urnField = header.find(h => h.toLowerCase() === 'urn');
       if (urnField !== undefined) {
@@ -340,7 +351,7 @@ export class HmtRelease {
       }
       if (!urn) this._warn(`citerelationset (line ${b.startLine}): no urn`);
       const header = (b.lines[i] ?? '').split('|');
-      const rows = rowsToObjects(b.lines.slice(i + 1), header, m => this._warn(m), `citerelationset ${urn || b.startLine}`);
+      const rows = rowsToObjects(b.lines.slice(i + 1), header, (m, d) => this._warn(m, d), `citerelationset ${urn || b.startLine}`);
       return { urn, label, header, rows, startLine: b.startLine };
     }));
   }

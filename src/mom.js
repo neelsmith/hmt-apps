@@ -81,7 +81,7 @@ const NORMALIZED_ONLY = new Set(['expan', 'corr', 'reg']);
 
 /**
  * The text of an element in one of the editions: the text of every node, except that the text of `rs type="waw"` (word as
- * word) is put in backticks, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
+ * word) is put in backticks, that the content of every `ref` element (a citation such as `<ref type="urn">`) is left out, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
  * `orig` are diplomatic; `expan`, `corr` and `reg` normalized; in any order).  Runs of white space become one space, and
  * the ends are trimmed.
  * @param {import('./xml-lite.js').XmlElement} el
@@ -94,6 +94,7 @@ export function teiText(el, kind) {
   /** @param {import('./xml-lite.js').XmlElement} e @param {string[]} into */
   const walk = (e, into) => {
     const name = localName(e);
+    if (name === 'ref') return;
     if (name === 'rs' && e.attrs.type === 'waw') {
       /** @type {string[]} */
       const inner = [];
@@ -116,6 +117,17 @@ export function teiText(el, kind) {
   };
   walk(el, out);
   return out.join('').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Does the XML of an element have a back tick (U+0060) in its text?  The grave accent is not valid in the XML editions: in a
+ * release it marks the content of `rs type="waw"` (see `teiText`), which makes a back tick in the source ambiguous there.
+ * @param {import('./xml-lite.js').XmlElement} el
+ * @returns {boolean}
+ */
+export function hasSourceBackTick(el) {
+  for (const c of el.children) if (typeof c === 'string' ? c.includes('`') : hasSourceBackTick(c)) return true;
+  return false;
 }
 
 /**
@@ -203,23 +215,25 @@ export const MOM_COMMENTARY_MODEL = 'urn:cite2:cite:datamodels.v1:commentarymode
  * A scholion with no `ref`, or one with no CTS URN in it, is left out, with a warning.
  * @param {CitationRow} row  A row of `TEIThreeDivsGrouped`.
  * @param {import('./xml-lite.js').XmlElement} root
- * @returns {{pairs: {scholion: string, iliad: string}[], warnings: string[]}}
+ * @returns {{pairs: {scholion: string, iliad: string}[], warnings: string[], details: Record<string, string[]>}}  `details` lists the scholia of each warning, by the warning's text.
  */
 export function scholiaCommentary(row, root) {
   /** @type {{scholion: string, iliad: string}[]} */
   const pairs = [];
   /** @type {string[]} */
   const warnings = [];
+  /** @type {Record<string, string[]>} */
+  const details = {};
   const { version, work, passage } = splitCtsUrn(row.urn);
   const seen = new Set();
-  let noRef = 0, noUrn = 0;
+  /** @type {string[]} */ const noRefs = [], noUrns = [];
   for (const { book, n, el } of scholionDivs(root, work, passage)) {
     const scholion = `${version}${book}.${n}`;
     const ref = childrenNamed(el, 'div').find(d => d.attrs.n === 'ref');
     const text = ref ? teiText(ref, 'normalized') : '';
-    if (!text) { noRef++; continue; }
+    if (!text) { noRefs.push(scholion); continue; }
     const urns = [...text.matchAll(/urn:cts:[^\s|,;]+/g)].map(m => m[0].replace(/[.)\]]+$/, ''));
-    if (!urns.length) { noUrn++; continue; }
+    if (!urns.length) { noUrns.push(scholion); continue; }
     for (const iliad of urns) {
       const key = `${scholion}|${iliad}`;
       if (seen.has(key)) continue;
@@ -227,9 +241,10 @@ export function scholiaCommentary(row, root) {
       pairs.push({ scholion, iliad });
     }
   }
-  if (noRef) warnings.push(`${row.urn}: ${noRef} scholi${noRef === 1 ? 'on' : 'a'} with no ref (not indexed to an Iliad passage)`);
-  if (noUrn) warnings.push(`${row.urn}: ${noUrn} scholi${noUrn === 1 ? 'on' : 'a'} whose ref has no CTS URN (not indexed to an Iliad passage)`);
-  return { pairs, warnings };
+  const noRef = noRefs.length, noUrn = noUrns.length;
+  if (noRef) { const w = `${row.urn}: ${noRef} scholi${noRef === 1 ? 'on' : 'a'} with no ref (not indexed to an Iliad passage)`; warnings.push(w); details[w] = noRefs; }
+  if (noUrn) { const w = `${row.urn}: ${noUrn} scholi${noUrn === 1 ? 'on' : 'a'} whose ref has no CTS URN (not indexed to an Iliad passage)`; warnings.push(w); details[w] = noUrns; }
+  return { pairs, warnings, details };
 }
 
 /**
@@ -258,11 +273,13 @@ export function commentaryBlocks(pairs, withModel = true) {
  * Make the diplomatic and normalized editions of a text from its XML.
  * @param {CitationRow} row
  * @param {import('./xml-lite.js').XmlElement} root
- * @returns {{editions: Edition[], warnings: string[]}}
+ * @returns {{editions: Edition[], warnings: string[], details: Record<string, string[]>}}  `details` lists the passages of each warning that is about passages, by the warning's text.
  */
 export function makeEditions(row, root) {
   /** @type {string[]} */
   const warnings = [];
+  /** @type {Record<string, string[]>} */
+  const details = {};
   const { version, work, passage } = splitCtsUrn(row.urn);
   const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage) : scholiaPassages(root, work, passage);
   if (!found.length) warnings.push(`${row.urn}: no passages found in ${row.file}`);
@@ -272,20 +289,24 @@ export function makeEditions(row, root) {
     const seen = new Set();
     /** @type {{ref: string, text: string}[]} */
     const passages = [];
-    let empty = 0, bar = 0;
+    /** @type {string[]} */ const empties = [], bars = [];
+    /** @type {string[]} */ const ticks = [];
     for (const p of found) {
       if (seen.has(p.ref)) { if (kind === 'diplomatic') warnings.push(`${row.urn}: ${p.ref} occurs more than once in ${row.file} (the first is kept)`); continue; }
       seen.add(p.ref);
       const text = teiText(p.el, kind);
-      if (!text) { empty++; continue; }
-      if (text.includes('|')) bar++;
+      if (kind === 'diplomatic' && hasSourceBackTick(p.el)) ticks.push(p.ref);
+      if (!text) { if (!(row.scheme === 'TEIThreeDivsGrouped' && p.ref.endsWith('.lemma'))) empties.push(`${version}${p.ref}`); continue; }   // an empty scholion lemma is left out without a warning
+      if (text.includes('|')) bars.push(`${version}${p.ref}`);
       passages.push({ ref: p.ref, text: text.replace(/\|/g, ' ') });
     }
-    if (kind === 'diplomatic' && empty) warnings.push(`${row.urn}: ${empty} passage${empty === 1 ? '' : 's'} with no text left out`);
-    if (kind === 'diplomatic' && bar) warnings.push(`${row.urn}: ${bar} passage${bar === 1 ? '' : 's'} with a "|" in the text (replaced by a space)`);
+    const empty = empties.length, bar = bars.length;
+    if (kind === 'diplomatic' && empty) { const w = `${row.urn}: ${empty} passage${empty === 1 ? '' : 's'} with no text left out`; warnings.push(w); details[w] = empties; }
+    if (kind === 'diplomatic' && bar) { const w = `${row.urn}: ${bar} passage${bar === 1 ? '' : 's'} with a "|" in the text (replaced by a space)`; warnings.push(w); details[w] = bars; }
+    if (ticks.length) warnings.push(`${row.urn}: ${ticks.length} passage${ticks.length === 1 ? '' : 's'} with a back tick (\`) in the XML source, which is not valid there (${ticks.slice(0, 8).join(', ')}${ticks.length > 8 ? ', …' : ''}); it cannot be told apart from the marks of rs type="waw" in the release`);
     editions.push({ urn: `${version.slice(0, -1)}.${kind}:`, kind, passages, file: row.file });
   }
-  return { editions, warnings };
+  return { editions, warnings, details };
 }
 
 /**
@@ -355,6 +376,7 @@ export function mergeRelationSets(cex) {
  * @property {{urn: string, kind: string, file: string, passages: number}[]} editions
  * @property {{scholia: number, records: number, files: number} | null} commentary  The index of scholia to *Iliad* passages made from the XML (null if none was made).
  * @property {string[]} warnings
+ * @property {Record<string, string[]>} details  The passages (or scholia) behind a warning, by the warning's text; only some warnings have any.
  */
 
 /** A file's text ending in a newline, followed by an empty line.  @param {string} t */
@@ -373,7 +395,7 @@ export function cexNames(names) {
  */
 export async function assembleRelease(source) {
   /** @type {MomReport} */
-  const report = { files: [], merged: [], editions: [], commentary: null, warnings: [] };
+  const report = { files: [], merged: [], editions: [], commentary: null, warnings: [], details: {} };
   const parts = [];
   const add = (/** @type {string} */ path, /** @type {string} */ text) => {
     parts.push(chunk(text));
@@ -412,9 +434,11 @@ export async function assembleRelease(source) {
     if (root instanceof Error) { report.warnings.push(`${row.urn}: ${row.file}: ${root.message}`); continue; }
     const made = makeEditions(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
     report.warnings.push(...made.warnings);
+    Object.assign(report.details, made.details);
     if (row.scheme === 'TEIThreeDivsGrouped') {
       const c = scholiaCommentary(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
       report.warnings.push(...c.warnings);
+      Object.assign(report.details, c.details);
       for (const p of c.pairs) { const k = `${p.scholion}|${p.iliad}`; if (!indexed.has(k)) { indexed.add(k); index.push(p); } }
     }
     for (const e of made.editions) {

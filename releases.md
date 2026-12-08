@@ -2,7 +2,12 @@
 
 ## Repository version tag
 
-Current version:  **0.19.0**
+Current version:  **0.19.1**
+
+**0.19.1**, *Dec. 8, 2026*:
+
+- account for updates to list of valid code points.
+- numerous mods to `hmt-mom`.
 
 **0.19.0**, *Dec. 2, 2026*:
 
@@ -420,6 +425,10 @@ Current version:  **0.19.0**
 
 ### `charusage.html`
 
+**0.2.1**, *Dec. 3, 2026*: 
+
+- account for updates to list of valid code points
+
 **0.2.0**, *Dec. 2, 2026*: 
 
 - add highlighting of invalid code points.
@@ -445,8 +454,15 @@ Current version:  **0.19.0**
 
 ## Editing new content
 
-
 ### `hmt-mom.html`
+
+**0.3.0**, *Dec. 7, 2026*: 
+
+- separately rejects backticks in XML source when building editions.
+- omits content of TEI `ref` elements from editions.
+- adds light-table display on selection of a MS.
+- adds summary of character usage for entire data set on selection of a MS
+- adds fuller testing of empty text in XML source and malformed DSE records
 
 **0.2.0**, *Dec. 2, 2026*: 
 

@@ -7,7 +7,7 @@ Builds a CEX release from a repository where editors are working, instead of loa
 ## User options and display
 
 - **Where the repository is:** the page is expected to sit in a directory directly under the repository root, so that its parent directory is the root. Served over `http(s)`, it reads the repository from there; this needs a server that lists directories (as `python3 -m http.server` does). Opened from a file, or from a server that does not list directories, the browser does not allow that, and the page asks you to **choose the repository folder** (a folder picker; nothing is uploaded). **Build again** goes back to the start.
-- **Release built from the repository:** a summary (CEX files concatenated, editions made, lines in all), and three fold-outs: the CEX files in the order they were concatenated, with their line counts; the editions made from XML, with source file and passage count; and warnings (from assembling the release and from checking it as a release).
+- **Release built from the repository:** a summary (CEX files concatenated, editions made, lines in all), and three fold-outs: the CEX files in the order they were concatenated, with their line counts; the editions made from XML, with source file and passage count; and warnings (from assembling the release and from checking it as a release). A warning about passages (passages with no text left out, passages with a `|` in the text, scholia with no `ref` or no CTS URN in it) unfolds, by clicking it, to a list of those passages or scholia, as CTS URNs. So does the release warning that a block's rows do not have the right number of values (such as the rows of a `#!citerelationset` with a stray `|`): it lists the rows as `row N: <the line>`, where N counts the rows after the block's header.
 - **Download the CEX release** saves the assembled text as `hmt-mom.cex`.
 - **Codex** menu, built from the parsed release (every collection following the codex model, `urn:cite2:hmt:datamodels.v1:codexmodel`); with one codex it is chosen already. **Page** menu: the codex's pages in codex order. Choosing a page lists the codex (label and URN), the page (label, URN, sequence number) and its image URN and the number of text passages the DSE indexes to it, and the links described under Links.
 - The status line gives the library name, the number of passages of text and of pages.
@@ -32,9 +32,12 @@ Only `.cex` files are used; files whose names begin with a dot are ignored. `#!c
 The exemplar URNs add `.diplomatic` or `.normalized` to the version (`urn:cts:greekLit:tlg5026.msAint.hmt.normalized:23.102.comment`). The text of a passage is the text of all its nodes, except:
 
 - the text of `rs type="waw"` (word as word) is put in backticks (``δια τοῦ `κ`: ξεινοδόκος``);
+- the content of every `ref` element (a citation such as `<ref type="urn">`) is left out, so the editions do not carry the cited URN or the text of a linked title;
 - in a `choice`, `abbr`, `sic` and `orig` belong to the diplomatic edition only, `expan`, `corr` and `reg` to the normalized, in whichever order they come.
 
-Runs of white space become one space and the ends are trimmed; the content of a `p` is set off by spaces. A passage with no text is left out, a repeated reference is made once (the first), and a `|` in a text becomes a space; each is a warning. A file that is not well-formed XML is a warning naming the line, and its texts are skipped.
+Runs of white space become one space and the ends are trimmed; the content of a `p` is set off by spaces. A passage with no text is left out (with a warning, except for the empty `lemma` of a scholion, which is left out silently; an empty `comment` or `ref` is warned about), a repeated reference is made once (the first), and a `|` in a text becomes a space; each is a warning. A file that is not well-formed XML is a warning naming the line, and its texts are skipped.
+
+A back tick (U+0060) in the text of the XML source is not valid there. It cannot be flagged later, because in a release the back tick is also the mark of `rs type="waw"` content (and `charusage.html` accepts it for that reason), so the build reports each text with a back tick in a source passage as a warning, naming the passages.
 
 ### Indexing scholia to *Iliad* passages
 
@@ -65,7 +68,10 @@ None.
 - **Links for the chosen page**, in three lists, each opening an app in a new tab with the release in use and the URN of the page as its `page` parameter (plain clicks carry the release along; see `notes/links.md`):
   - **Validate**, each with the number of problems on the page in parentheses: **Character set usage** (`charusage.html`; invalid characters in the page's texts), **DSE check by page** (`dsecheck-paginated.html`; DSE inconsistencies) and **Commentary check** (`commentary-check.html`; scholia not in the commentary index, or indexed to an *Iliad* passage on another page).
   - **Verify**: **DSE completeness** (`codices.html`), **DSE accuracy** (`iliad-scholia-image.html`) and **Named entity tagging** (`propernames.html`).
-  - **Page summaries**: **MOM light table** (`hmt-mom-viz.html`), with the total of the three Validate counts in parentheses.
-  The counts are those of `hmt-mom-viz.html` (see `notes/app-docs/hmt-mom-viz.md`), found when the first page is chosen. The address's `page` parameter (a page or codex URN) chooses the page when the app opens.
+  - **Page summaries**, shown as soon as a codex is chosen (before any page): **MOM light table** (`hmt-mom-viz.html?codex=<codex URN>`), with the codex's total of the three Validate counts in parentheses. Once a page is chosen, the link passes `page=<page URN>` (the table marks that page) and the count is that page's.
+
+  Also there, for the whole codex whatever page is chosen: **Character set usage** (`charusage.html?page=<codex URN>`, such as `urn:cite2:hmt:msA.v1:`), with the codex's invalid-character count in parentheses.
+
+The counts are those of `hmt-mom-viz.html` (see `notes/app-docs/hmt-mom-viz.md`), found when the first page is chosen. The address's `page` parameter (a page or codex URN) chooses the page when the app opens.
 - **The release goes along:** the assembled release is treated as a dropped release (see `notes/links.md`): its name, *built from the repository*, shows in the header, and a plain click on a link opens the app with it, so the app does not fetch the default release. A middle-click, modifier-click or "open in a new tab" from the menu opens the plain link, without the release. The opening tab must stay open while the new tab loads.
 - **Relative links:** the addresses are relative (`charusage.html?…`), so the apps are found in the same folder as `hmt-mom.html`; the header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead.

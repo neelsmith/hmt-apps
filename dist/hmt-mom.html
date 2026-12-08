@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.2.0">
+<meta name="app-version" content="0.3.0">
 <title>HMT MOM</title>
 <style>
   :root {
@@ -42,6 +42,8 @@
   details { margin: .5rem 0; }
   summary { cursor: pointer; }
   ul.warn { margin: .4rem 0; padding-left: 1.2rem; color: var(--err); font-size: .9rem; }
+  ul.warn summary { cursor: pointer; }
+  ul.warn ul.passages { margin: .2rem 0 .4rem; padding-left: 1.2rem; max-height: 16rem; overflow: auto; color: var(--fg, inherit); font-size: .85rem; }
   .ok { color: var(--ok); }
   #validate-list, #verify-list, #summary-list { margin: .25rem 0; padding-left: 1.2rem; }
   #validate-list li, #verify-list li, #summary-list li { margin: .2rem 0; }
@@ -53,7 +55,7 @@
 <header>
   <h1>HMT MOM</h1>
   <span id="status" role="status">Looking for the repository above this page…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.3.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
 </header>
 
 <main>
@@ -90,6 +92,8 @@
       <ul id="validate-list"></ul>
       <h2>Verify</h2>
       <ul id="verify-list"></ul>
+    </div>
+    <div id="summaries" hidden>
       <h2>Page summaries</h2>
       <ul id="summary-list"></ul>
     </div>
@@ -231,18 +235,21 @@ function ctsVersionOf(urn) {
  * reported through `warn` as one summary message per table.
  * @param {string[]} lines
  * @param {string[]} fields
- * @param {(msg: string) => void} warn
+ * @param {(msg: string, details?: string[]) => void} warn  Given the lines (`row N: text`) of the malformed rows as `details`.
  * @param {string} label  used in warnings
  * @returns {Record<string, string>[]}
  */
 function rowsToObjects(lines, fields, warn, label) {
   let ragged = 0;
   let firstBad = 0;
+  /** @type {string[]} */
+  const bad = [];
   const out = lines.map((line, i) => {
     const vals = line.split('|');
     if (vals.length !== fields.length) {
       if (!ragged) firstBad = i + 1;
       ragged++;
+      bad.push(`row ${i + 1}: ${line}`);
     }
     /** @type {Record<string, string>} */
     const obj = {};
@@ -250,7 +257,7 @@ function rowsToObjects(lines, fields, warn, label) {
     return obj;
   });
   if (ragged) {
-    warn(`${label}: ${ragged} of ${lines.length} rows do not have ${fields.length} values (first: row ${firstBad})`);
+    warn(`${label}: ${ragged} of ${lines.length} rows do not have ${fields.length} values (first: row ${firstBad})`, bad);
   }
   return out;
 }
@@ -263,12 +270,20 @@ class HmtRelease {
     this.blocks = blocks;
     /** @type {string[]} */
     this._warnings = [...warnings];
+    /** @type {Record<string, string[]>} */
+    this._details = {};
     /** @type {Map<string, any>} */
     this._cache = new Map();
   }
 
-  /** @param {string} msg */
-  _warn(msg) { if (!this._warnings.includes(msg)) this._warnings.push(msg); }
+  /** @param {string} msg @param {string[]} [details]  The lines behind the warning, if it has any. */
+  _warn(msg, details) {
+    if (!this._warnings.includes(msg)) this._warnings.push(msg);
+    if (details?.length) this._details[msg] = details;
+  }
+
+  /** The lines behind some of the warnings of `validate()`, by the warning's text (call `validate()` first). */
+  warningDetails() { return this._details; }
 
   /**
    * @template T
@@ -356,7 +371,7 @@ class HmtRelease {
       const [, ...rows] = this.getBlock('citecollections');
       return /** @type {any} */ (rowsToObjects(rows,
         ['urn', 'description', 'labellingProperty', 'orderingProperty', 'license'],
-        m => this._warn(m), 'citecollections'));
+        (m, d) => this._warn(m, d), 'citecollections'));
     });
   }
 
@@ -365,7 +380,7 @@ class HmtRelease {
     return this._memo('properties', () => {
       const [, ...rows] = this.getBlock('citeproperties');
       return /** @type {any} */ (rowsToObjects(rows,
-        ['urn', 'label', 'type', 'authorityList'], m => this._warn(m), 'citeproperties'));
+        ['urn', 'label', 'type', 'authorityList'], (m, d) => this._warn(m, d), 'citeproperties'));
     });
   }
 
@@ -374,7 +389,7 @@ class HmtRelease {
     return this._memo('datamodels', () => {
       const [, ...rows] = this.getBlock('datamodels');
       return /** @type {any} */ (rowsToObjects(rows,
-        ['collection', 'model', 'label', 'description'], m => this._warn(m), 'datamodels'));
+        ['collection', 'model', 'label', 'description'], (m, d) => this._warn(m, d), 'datamodels'));
     });
   }
 
@@ -384,7 +399,7 @@ class HmtRelease {
       const [, ...rows] = this.getBlock('ctscatalog');
       return rowsToObjects(rows,
         ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
-        m => this._warn(m), 'ctscatalog');
+        (m, d) => this._warn(m, d), 'ctscatalog');
     });
   }
 
@@ -414,7 +429,7 @@ class HmtRelease {
   citeData() {
     return this._memo('citedata', () => this.blocks.filter(b => b.type === 'citedata').map(b => {
       const header = (b.lines[0] ?? '').split('|');
-      const rows = rowsToObjects(b.lines.slice(1), header, m => this._warn(m), `citedata (line ${b.startLine})`);
+      const rows = rowsToObjects(b.lines.slice(1), header, (m, d) => this._warn(m, d), `citedata (line ${b.startLine})`);
       const cols = new Set();
       const urnField = header.find(h => h.toLowerCase() === 'urn');
       if (urnField !== undefined) {
@@ -446,7 +461,7 @@ class HmtRelease {
       }
       if (!urn) this._warn(`citerelationset (line ${b.startLine}): no urn`);
       const header = (b.lines[i] ?? '').split('|');
-      const rows = rowsToObjects(b.lines.slice(i + 1), header, m => this._warn(m), `citerelationset ${urn || b.startLine}`);
+      const rows = rowsToObjects(b.lines.slice(i + 1), header, (m, d) => this._warn(m, d), `citerelationset ${urn || b.startLine}`);
       return { urn, label, header, rows, startLine: b.startLine };
     }));
   }
@@ -1340,7 +1355,7 @@ const NORMALIZED_ONLY = new Set(['expan', 'corr', 'reg']);
 
 /**
  * The text of an element in one of the editions: the text of every node, except that the text of `rs type="waw"` (word as
- * word) is put in backticks, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
+ * word) is put in backticks, that the content of every `ref` element (a citation such as `<ref type="urn">`) is left out, and that of each `choice` only has the member that belongs to the edition (`abbr`, `sic` and
  * `orig` are diplomatic; `expan`, `corr` and `reg` normalized; in any order).  Runs of white space become one space, and
  * the ends are trimmed.
  * @param {import('./xml-lite.js').XmlElement} el
@@ -1353,6 +1368,7 @@ function teiText(el, kind) {
   /** @param {import('./xml-lite.js').XmlElement} e @param {string[]} into */
   const walk = (e, into) => {
     const name = localName(e);
+    if (name === 'ref') return;
     if (name === 'rs' && e.attrs.type === 'waw') {
       /** @type {string[]} */
       const inner = [];
@@ -1375,6 +1391,17 @@ function teiText(el, kind) {
   };
   walk(el, out);
   return out.join('').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Does the XML of an element have a back tick (U+0060) in its text?  The grave accent is not valid in the XML editions: in a
+ * release it marks the content of `rs type="waw"` (see `teiText`), which makes a back tick in the source ambiguous there.
+ * @param {import('./xml-lite.js').XmlElement} el
+ * @returns {boolean}
+ */
+function hasSourceBackTick(el) {
+  for (const c of el.children) if (typeof c === 'string' ? c.includes('`') : hasSourceBackTick(c)) return true;
+  return false;
 }
 
 /**
@@ -1462,23 +1489,25 @@ const MOM_COMMENTARY_MODEL = 'urn:cite2:cite:datamodels.v1:commentarymodel';
  * A scholion with no `ref`, or one with no CTS URN in it, is left out, with a warning.
  * @param {CitationRow} row  A row of `TEIThreeDivsGrouped`.
  * @param {import('./xml-lite.js').XmlElement} root
- * @returns {{pairs: {scholion: string, iliad: string}[], warnings: string[]}}
+ * @returns {{pairs: {scholion: string, iliad: string}[], warnings: string[], details: Record<string, string[]>}}  `details` lists the scholia of each warning, by the warning's text.
  */
 function scholiaCommentary(row, root) {
   /** @type {{scholion: string, iliad: string}[]} */
   const pairs = [];
   /** @type {string[]} */
   const warnings = [];
+  /** @type {Record<string, string[]>} */
+  const details = {};
   const { version, work, passage } = splitCtsUrn(row.urn);
   const seen = new Set();
-  let noRef = 0, noUrn = 0;
+  /** @type {string[]} */ const noRefs = [], noUrns = [];
   for (const { book, n, el } of scholionDivs(root, work, passage)) {
     const scholion = `${version}${book}.${n}`;
     const ref = childrenNamed(el, 'div').find(d => d.attrs.n === 'ref');
     const text = ref ? teiText(ref, 'normalized') : '';
-    if (!text) { noRef++; continue; }
+    if (!text) { noRefs.push(scholion); continue; }
     const urns = [...text.matchAll(/urn:cts:[^\s|,;]+/g)].map(m => m[0].replace(/[.)\]]+$/, ''));
-    if (!urns.length) { noUrn++; continue; }
+    if (!urns.length) { noUrns.push(scholion); continue; }
     for (const iliad of urns) {
       const key = `${scholion}|${iliad}`;
       if (seen.has(key)) continue;
@@ -1486,9 +1515,10 @@ function scholiaCommentary(row, root) {
       pairs.push({ scholion, iliad });
     }
   }
-  if (noRef) warnings.push(`${row.urn}: ${noRef} scholi${noRef === 1 ? 'on' : 'a'} with no ref (not indexed to an Iliad passage)`);
-  if (noUrn) warnings.push(`${row.urn}: ${noUrn} scholi${noUrn === 1 ? 'on' : 'a'} whose ref has no CTS URN (not indexed to an Iliad passage)`);
-  return { pairs, warnings };
+  const noRef = noRefs.length, noUrn = noUrns.length;
+  if (noRef) { const w = `${row.urn}: ${noRef} scholi${noRef === 1 ? 'on' : 'a'} with no ref (not indexed to an Iliad passage)`; warnings.push(w); details[w] = noRefs; }
+  if (noUrn) { const w = `${row.urn}: ${noUrn} scholi${noUrn === 1 ? 'on' : 'a'} whose ref has no CTS URN (not indexed to an Iliad passage)`; warnings.push(w); details[w] = noUrns; }
+  return { pairs, warnings, details };
 }
 
 /**
@@ -1517,11 +1547,13 @@ function commentaryBlocks(pairs, withModel = true) {
  * Make the diplomatic and normalized editions of a text from its XML.
  * @param {CitationRow} row
  * @param {import('./xml-lite.js').XmlElement} root
- * @returns {{editions: Edition[], warnings: string[]}}
+ * @returns {{editions: Edition[], warnings: string[], details: Record<string, string[]>}}  `details` lists the passages of each warning that is about passages, by the warning's text.
  */
 function makeEditions(row, root) {
   /** @type {string[]} */
   const warnings = [];
+  /** @type {Record<string, string[]>} */
+  const details = {};
   const { version, work, passage } = splitCtsUrn(row.urn);
   const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage) : scholiaPassages(root, work, passage);
   if (!found.length) warnings.push(`${row.urn}: no passages found in ${row.file}`);
@@ -1531,20 +1563,24 @@ function makeEditions(row, root) {
     const seen = new Set();
     /** @type {{ref: string, text: string}[]} */
     const passages = [];
-    let empty = 0, bar = 0;
+    /** @type {string[]} */ const empties = [], bars = [];
+    /** @type {string[]} */ const ticks = [];
     for (const p of found) {
       if (seen.has(p.ref)) { if (kind === 'diplomatic') warnings.push(`${row.urn}: ${p.ref} occurs more than once in ${row.file} (the first is kept)`); continue; }
       seen.add(p.ref);
       const text = teiText(p.el, kind);
-      if (!text) { empty++; continue; }
-      if (text.includes('|')) bar++;
+      if (kind === 'diplomatic' && hasSourceBackTick(p.el)) ticks.push(p.ref);
+      if (!text) { if (!(row.scheme === 'TEIThreeDivsGrouped' && p.ref.endsWith('.lemma'))) empties.push(`${version}${p.ref}`); continue; }   // an empty scholion lemma is left out without a warning
+      if (text.includes('|')) bars.push(`${version}${p.ref}`);
       passages.push({ ref: p.ref, text: text.replace(/\|/g, ' ') });
     }
-    if (kind === 'diplomatic' && empty) warnings.push(`${row.urn}: ${empty} passage${empty === 1 ? '' : 's'} with no text left out`);
-    if (kind === 'diplomatic' && bar) warnings.push(`${row.urn}: ${bar} passage${bar === 1 ? '' : 's'} with a "|" in the text (replaced by a space)`);
+    const empty = empties.length, bar = bars.length;
+    if (kind === 'diplomatic' && empty) { const w = `${row.urn}: ${empty} passage${empty === 1 ? '' : 's'} with no text left out`; warnings.push(w); details[w] = empties; }
+    if (kind === 'diplomatic' && bar) { const w = `${row.urn}: ${bar} passage${bar === 1 ? '' : 's'} with a "|" in the text (replaced by a space)`; warnings.push(w); details[w] = bars; }
+    if (ticks.length) warnings.push(`${row.urn}: ${ticks.length} passage${ticks.length === 1 ? '' : 's'} with a back tick (\`) in the XML source, which is not valid there (${ticks.slice(0, 8).join(', ')}${ticks.length > 8 ? ', …' : ''}); it cannot be told apart from the marks of rs type="waw" in the release`);
     editions.push({ urn: `${version.slice(0, -1)}.${kind}:`, kind, passages, file: row.file });
   }
-  return { editions, warnings };
+  return { editions, warnings, details };
 }
 
 /**
@@ -1614,6 +1650,7 @@ function mergeRelationSets(cex) {
  * @property {{urn: string, kind: string, file: string, passages: number}[]} editions
  * @property {{scholia: number, records: number, files: number} | null} commentary  The index of scholia to *Iliad* passages made from the XML (null if none was made).
  * @property {string[]} warnings
+ * @property {Record<string, string[]>} details  The passages (or scholia) behind a warning, by the warning's text; only some warnings have any.
  */
 
 /** A file's text ending in a newline, followed by an empty line.  @param {string} t */
@@ -1632,7 +1669,7 @@ function cexNames(names) {
  */
 async function assembleRelease(source) {
   /** @type {MomReport} */
-  const report = { files: [], merged: [], editions: [], commentary: null, warnings: [] };
+  const report = { files: [], merged: [], editions: [], commentary: null, warnings: [], details: {} };
   const parts = [];
   const add = (/** @type {string} */ path, /** @type {string} */ text) => {
     parts.push(chunk(text));
@@ -1671,9 +1708,11 @@ async function assembleRelease(source) {
     if (root instanceof Error) { report.warnings.push(`${row.urn}: ${row.file}: ${root.message}`); continue; }
     const made = makeEditions(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
     report.warnings.push(...made.warnings);
+    Object.assign(report.details, made.details);
     if (row.scheme === 'TEIThreeDivsGrouped') {
       const c = scholiaCommentary(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
       report.warnings.push(...c.warnings);
+      Object.assign(report.details, c.details);
       for (const p of c.pairs) { const k = `${p.scholion}|${p.iliad}`; if (!indexed.has(k)) { indexed.add(k); index.push(p); } }
     }
     for (const e of made.editions) {
@@ -3971,11 +4010,17 @@ const UNICODE_NAMES = {
 const VALID_RANGES = [
   [0x0020, 0x0020],
   [0x0027, 0x0027],
+  [0x002B, 0x002B],
   [0x002C, 0x002C],
   [0x002E, 0x002E],
   [0x003A, 0x003A],
+  [0x005F, 0x005F],
   [0x037E, 0x037E],
-  [0x0390, 0x03CE],
+  [0x0386, 0x0386],
+  [0x0388, 0x038A],
+  [0x038C, 0x038C],
+  [0x038E, 0x03A1],
+  [0x03A3, 0x03CE],
   [0x1F00, 0x1F15],
   [0x1F18, 0x1F1D],
   [0x1F20, 0x1F45],
@@ -3997,6 +4042,7 @@ const VALID_RANGES = [
   [0x2021, 0x2021],
   [0x2051, 0x2051],
   [0x263E, 0x2653],
+  [0x2E0C, 0x2E0C],
 ];
 
 </script>
@@ -4438,10 +4484,17 @@ function unicodeBlock(cp) {
 }
 
 /**
- * Is a code point one of those valid in the HMT Greek texts (`valid-chars.js`)?
+ * Code points valid in the texts of a release but not in the XML editions, so not in the editors' list (`validchars.md`):
+ * the grave accent (back tick), which marks content of `rs` elements tagged as a word as word.
+ */
+const RELEASE_ONLY_VALID = [0x60];
+
+/**
+ * Is a code point one of those valid in the HMT Greek texts of a release (`valid-chars.js`, and `RELEASE_ONLY_VALID`)?
  * @param {number} cp
  */
 function isValidChar(cp) {
+  if (RELEASE_ONLY_VALID.includes(cp)) return true;
   let lo = 0, hi = VALID_RANGES.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
@@ -4948,7 +5001,6 @@ if (typeof document !== 'undefined') {
     { list: 'verify-list', name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
     { list: 'verify-list', name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
     { list: 'verify-list', name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
-    { list: 'summary-list', name: 'hmt-mom-viz', count: 'total', label: 'MOM light table', what: 'the codex as thumbnails badged with the problems on each page, this page marked' },
   ];
 
   /** @type {import('./hmt-release.js').HmtRelease | null} */ let current = null;
@@ -4981,8 +5033,8 @@ if (typeof document !== 'undefined') {
     }
   }
 
-  /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings */
-  function showReport(report, parseWarnings) {
+  /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings @param {Record<string, string[]>} [parseDetails] */
+  function showReport(report, parseWarnings, parseDetails = {}) {
     const passages = report.editions.reduce((s, e) => s + e.passages, 0);
     $('built-sum').textContent = `${plural(report.files.length, 'CEX file', 'CEX files')} concatenated, then ${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML${report.commentary ? `, and an index of ${plural(report.commentary.scholia, 'scholion', 'scholia')} to Iliad passages (${plural(report.commentary.records, 'record', 'records')})` : ''}: ${n(cex.split('\n').length)} lines in all.${report.merged.length ? ' ' + report.merged.map(m => `${plural(m.blocks, 'block', 'blocks')} of the relation set ${m.urn} were merged into one.`).join(' ') : ''}`;
     $('files-sum').textContent = `CEX files (${report.files.length})`;
@@ -4990,11 +5042,24 @@ if (typeof document !== 'undefined') {
     $('eds-sum').textContent = `Editions made from XML (${report.editions.length})`;
     fillTable('eds', report.editions.map(e => [e.urn, e.file, e.passages]));
     const warns = [...report.warnings, ...parseWarnings.map(w => `release: ${w}`)];
+    const details = { ...report.details };
+    for (const [w, d] of Object.entries(parseDetails)) details[`release: ${w}`] = d;
     $('warn-box').hidden = warns.length === 0;
     $('warn-sum').textContent = `${plural(warns.length, 'warning', 'warnings')}`;
     const ul = $('warn');
     ul.textContent = '';
-    for (const w of warns) { const li = document.createElement('li'); li.textContent = w; ul.appendChild(li); }
+    for (const w of warns) {
+      const li = document.createElement('li');
+      const list = details[w];
+      if (list?.length) {     // a warning about passages unfolds to list them
+        const d = document.createElement('details');
+        const sm = document.createElement('summary'); sm.textContent = w;
+        const inner = document.createElement('ul'); inner.className = 'passages';
+        for (const u of list) { const x = document.createElement('li'); const c = document.createElement('code'); c.textContent = u.length > 400 ? u.slice(0, 400) + '…' : u; x.appendChild(c); inner.appendChild(x); }
+        d.append(sm, inner); li.appendChild(d);
+      } else li.textContent = w;
+      ul.appendChild(li);
+    }
     $('built').hidden = false;
   }
 
@@ -5025,6 +5090,48 @@ if (typeof document !== 'undefined') {
     if (pi >= 0) { $('page').value = String(pi); showSelection(); }
   }
 
+  /** The Page summaries: the light table of the chosen codex, with the chosen page (if any) marked. */
+  function showSummary() {
+    const c = cx[Number($('codex').value)];
+    const p = c && $('page').value !== '' ? c.pages[Number($('page').value)] : null;
+    $('summaries').hidden = !c;
+    const ul = $('summary-list');
+    ul.textContent = '';
+    if (!c) return;
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    appLink(a, 'hmt-mom-viz', p ? { page: p.urn } : { codex: c.urn });
+    a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'MOM light table';
+    li.append(a);
+    const found = p ? [problemsOf(p.urn)] : c.pages.map(q => problemsOf(q.urn));
+    if (found.every(Boolean)) {
+      const k = document.createElement('span'); k.className = 'count';
+      k.textContent = ` (${n(found.reduce((t, f) => t + /** @type {number} */ (f.get('total')), 0))})`;
+      li.append(k);
+    }
+    const what = document.createElement('span'); what.className = 'what';
+    what.textContent = p ? 'the codex as thumbnails badged with the problems on each page, this page marked' : 'the codex as thumbnails badged with the problems on each page';
+    li.append(what);
+    ul.appendChild(li);
+    // The characters of the whole codex: `page` is the collection-level URN, never the chosen page.
+    const cu = document.createElement('li');
+    const ca = document.createElement('a');
+    appLink(ca, 'charusage', { page: c.urn });
+    ca.target = '_blank'; ca.rel = 'noopener';
+    ca.textContent = 'Character set usage';
+    cu.append(ca);
+    const all = c.pages.map(q => problemsOf(q.urn));
+    if (all.every(Boolean)) {
+      const k = document.createElement('span'); k.className = 'count';
+      k.textContent = ` (${n(all.reduce((t, f) => t + /** @type {number} */ (f.get('invalidChars')), 0))})`;
+      cu.append(k);
+    }
+    const cw = document.createElement('span'); cw.className = 'what'; cw.textContent = 'the code points of the texts on all the pages of the codex';
+    cu.append(cw);
+    ul.appendChild(cu);
+  }
+
   /** Menu of the pages of the chosen codex. */
   function showPages() {
     const sel = $('page');
@@ -5033,6 +5140,7 @@ if (typeof document !== 'undefined') {
     $('links').hidden = true;
     const c = cx[Number($('codex').value)];
     $('page-box').hidden = !c;
+    showSummary();
     if (!c) return;
     sel.appendChild(new Option('Choose a page…', ''));
     c.pages.forEach((p, i) => { const o = new Option(p.short, String(i)); o.title = p.label; sel.appendChild(o); });
@@ -5044,6 +5152,7 @@ if (typeof document !== 'undefined') {
     const p = c && $('page').value !== '' ? c.pages[Number($('page').value)] : null;
     $('selection').hidden = !p;
     $('links').hidden = !p;
+    showSummary();
     if (!p) return;
     $('s-codex').textContent = `${c.label} (${c.urn})`;
     $('s-page').textContent = p.label;
@@ -5051,7 +5160,7 @@ if (typeof document !== 'undefined') {
     $('s-seq').textContent = String(p.sequence);
     $('s-psg').textContent = n((passagesOn.get(p.urn) ?? new Set()).size);
     $('s-img').textContent = p.image || '(none)';
-    for (const id of ['validate-list', 'verify-list', 'summary-list']) $(id).textContent = '';
+    for (const id of ['validate-list', 'verify-list']) $(id).textContent = '';
     const found = problemsOf(p.urn);
     for (const t of TARGETS) {
       const ul = $(t.list);
@@ -5092,7 +5201,7 @@ if (typeof document !== 'undefined') {
     $('source').hidden = true;
     current = release; problemsByPage = null;
     passagesOn = indexedPassages(release);
-    showReport(report, release.validate());
+    showReport(report, release.validate(), release.warningDetails());
     showCodices(release);
     setStatus(`${release.library.name}: ${plural(release.ctsData().length, 'passage', 'passages')} of text, ${plural(cx.reduce((s, c) => s + c.pages.length, 0), 'page', 'pages')}`);
     applyAddress();

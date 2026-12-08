@@ -25,7 +25,6 @@
     { list: 'verify-list', name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
     { list: 'verify-list', name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
     { list: 'verify-list', name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
-    { list: 'summary-list', name: 'hmt-mom-viz', count: 'total', label: 'MOM light table', what: 'the codex as thumbnails badged with the problems on each page, this page marked' },
   ];
 
   /** @type {import('./hmt-release.js').HmtRelease | null} */ let current = null;
@@ -58,8 +57,8 @@
     }
   }
 
-  /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings */
-  function showReport(report, parseWarnings) {
+  /** Show what was put together. @param {MomReport} report @param {string[]} parseWarnings @param {Record<string, string[]>} [parseDetails] */
+  function showReport(report, parseWarnings, parseDetails = {}) {
     const passages = report.editions.reduce((s, e) => s + e.passages, 0);
     $('built-sum').textContent = `${plural(report.files.length, 'CEX file', 'CEX files')} concatenated, then ${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML${report.commentary ? `, and an index of ${plural(report.commentary.scholia, 'scholion', 'scholia')} to Iliad passages (${plural(report.commentary.records, 'record', 'records')})` : ''}: ${n(cex.split('\n').length)} lines in all.${report.merged.length ? ' ' + report.merged.map(m => `${plural(m.blocks, 'block', 'blocks')} of the relation set ${m.urn} were merged into one.`).join(' ') : ''}`;
     $('files-sum').textContent = `CEX files (${report.files.length})`;
@@ -67,11 +66,24 @@
     $('eds-sum').textContent = `Editions made from XML (${report.editions.length})`;
     fillTable('eds', report.editions.map(e => [e.urn, e.file, e.passages]));
     const warns = [...report.warnings, ...parseWarnings.map(w => `release: ${w}`)];
+    const details = { ...report.details };
+    for (const [w, d] of Object.entries(parseDetails)) details[`release: ${w}`] = d;
     $('warn-box').hidden = warns.length === 0;
     $('warn-sum').textContent = `${plural(warns.length, 'warning', 'warnings')}`;
     const ul = $('warn');
     ul.textContent = '';
-    for (const w of warns) { const li = document.createElement('li'); li.textContent = w; ul.appendChild(li); }
+    for (const w of warns) {
+      const li = document.createElement('li');
+      const list = details[w];
+      if (list?.length) {     // a warning about passages unfolds to list them
+        const d = document.createElement('details');
+        const sm = document.createElement('summary'); sm.textContent = w;
+        const inner = document.createElement('ul'); inner.className = 'passages';
+        for (const u of list) { const x = document.createElement('li'); const c = document.createElement('code'); c.textContent = u.length > 400 ? u.slice(0, 400) + '…' : u; x.appendChild(c); inner.appendChild(x); }
+        d.append(sm, inner); li.appendChild(d);
+      } else li.textContent = w;
+      ul.appendChild(li);
+    }
     $('built').hidden = false;
   }
 
@@ -102,6 +114,48 @@
     if (pi >= 0) { $('page').value = String(pi); showSelection(); }
   }
 
+  /** The Page summaries: the light table of the chosen codex, with the chosen page (if any) marked. */
+  function showSummary() {
+    const c = cx[Number($('codex').value)];
+    const p = c && $('page').value !== '' ? c.pages[Number($('page').value)] : null;
+    $('summaries').hidden = !c;
+    const ul = $('summary-list');
+    ul.textContent = '';
+    if (!c) return;
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    appLink(a, 'hmt-mom-viz', p ? { page: p.urn } : { codex: c.urn });
+    a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'MOM light table';
+    li.append(a);
+    const found = p ? [problemsOf(p.urn)] : c.pages.map(q => problemsOf(q.urn));
+    if (found.every(Boolean)) {
+      const k = document.createElement('span'); k.className = 'count';
+      k.textContent = ` (${n(found.reduce((t, f) => t + /** @type {number} */ (f.get('total')), 0))})`;
+      li.append(k);
+    }
+    const what = document.createElement('span'); what.className = 'what';
+    what.textContent = p ? 'the codex as thumbnails badged with the problems on each page, this page marked' : 'the codex as thumbnails badged with the problems on each page';
+    li.append(what);
+    ul.appendChild(li);
+    // The characters of the whole codex: `page` is the collection-level URN, never the chosen page.
+    const cu = document.createElement('li');
+    const ca = document.createElement('a');
+    appLink(ca, 'charusage', { page: c.urn });
+    ca.target = '_blank'; ca.rel = 'noopener';
+    ca.textContent = 'Character set usage';
+    cu.append(ca);
+    const all = c.pages.map(q => problemsOf(q.urn));
+    if (all.every(Boolean)) {
+      const k = document.createElement('span'); k.className = 'count';
+      k.textContent = ` (${n(all.reduce((t, f) => t + /** @type {number} */ (f.get('invalidChars')), 0))})`;
+      cu.append(k);
+    }
+    const cw = document.createElement('span'); cw.className = 'what'; cw.textContent = 'the code points of the texts on all the pages of the codex';
+    cu.append(cw);
+    ul.appendChild(cu);
+  }
+
   /** Menu of the pages of the chosen codex. */
   function showPages() {
     const sel = $('page');
@@ -110,6 +164,7 @@
     $('links').hidden = true;
     const c = cx[Number($('codex').value)];
     $('page-box').hidden = !c;
+    showSummary();
     if (!c) return;
     sel.appendChild(new Option('Choose a page…', ''));
     c.pages.forEach((p, i) => { const o = new Option(p.short, String(i)); o.title = p.label; sel.appendChild(o); });
@@ -121,6 +176,7 @@
     const p = c && $('page').value !== '' ? c.pages[Number($('page').value)] : null;
     $('selection').hidden = !p;
     $('links').hidden = !p;
+    showSummary();
     if (!p) return;
     $('s-codex').textContent = `${c.label} (${c.urn})`;
     $('s-page').textContent = p.label;
@@ -128,7 +184,7 @@
     $('s-seq').textContent = String(p.sequence);
     $('s-psg').textContent = n((passagesOn.get(p.urn) ?? new Set()).size);
     $('s-img').textContent = p.image || '(none)';
-    for (const id of ['validate-list', 'verify-list', 'summary-list']) $(id).textContent = '';
+    for (const id of ['validate-list', 'verify-list']) $(id).textContent = '';
     const found = problemsOf(p.urn);
     for (const t of TARGETS) {
       const ul = $(t.list);
@@ -169,7 +225,7 @@
     $('source').hidden = true;
     current = release; problemsByPage = null;
     passagesOn = indexedPassages(release);
-    showReport(report, release.validate());
+    showReport(report, release.validate(), release.warningDetails());
     showCodices(release);
     setStatus(`${release.library.name}: ${plural(release.ctsData().length, 'passage', 'passages')} of text, ${plural(cx.reduce((s, c) => s + c.pages.length, 0), 'page', 'pages')}`);
     applyAddress();
