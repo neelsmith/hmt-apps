@@ -25,7 +25,7 @@
     "href": "apps/index.html#ongoing-editing",
     "title": "Apps to work with HMT data sets",
     "section": "Ongoing editing",
-    "text": "Ongoing editing\n\nValidate and verify your editorial work page by page"
+    "text": "Ongoing editing\n\nValidate and verify your editorial work page by page\nBuild a CEX release of the entire HMT archive"
   },
   {
     "objectID": "editing/index.html",
@@ -679,88 +679,15 @@
     ]
   },
   {
-    "objectID": "docs/editorial/index.html",
-    "href": "docs/editorial/index.html",
-    "title": "editorial",
+    "objectID": "docs/archive/index.html",
+    "href": "docs/archive/index.html",
+    "title": "archive",
     "section": "",
-    "text": "Human-written docs not yet available.",
+    "text": "No docs yet",
     "crumbs": [
       "Docs",
-      "`editorial`"
+      "`archive`"
     ]
-  },
-  {
-    "objectID": "docs/editorial/index.html#summary",
-    "href": "docs/editorial/index.html#summary",
-    "title": "editorial",
-    "section": "Summary",
-    "text": "Summary\nRead a passage of the Iliad in a Homer Multitext edition, with the number of scholia on each line, in the context of the manuscript page it is on. The diplomatic text is shown and, where the normalized text differs, it follows in coloured parentheses.",
-    "crumbs": [
-      "Docs",
-      "`editorial`"
-    ]
-  },
-  {
-    "objectID": "docs/editorial/index.html#user-options-and-display",
-    "href": "docs/editorial/index.html#user-options-and-display",
-    "title": "editorial",
-    "section": "User options and display",
-    "text": "User options and display\n\nSame form as iliad-scholia.html without the choice of text (&lt;body data-text=\"interwoven\"&gt;). (∅) marks a diplomatic word the normalized text omits; a parenthesized word alone is one only the normalized text has. A legend on the page explains this.\nChoose the Version of the Iliad. The count for a line is the number of scholia indexed to it in that version.\nEnter a Passage: a line (1.5), a range (1.1-1.10) or a whole book (1); the example buttons fill the field, and a note shows which books the text has. Press Show.\nThe display lists the lines grouped by manuscript page (at most 2,000 lines and 40 pages), each line with a badge counting its scholia; clicking the badge unfolds them. Requested lines are marked. A note lists passages the DSE does not place on a page.\nUnfold all scholia opens or folds every scholion on a page.\nEvery manuscript page in the page view has ‹ Previous page and Next page › buttons (the first and last page of a codex have one button disabled). These reopen the app at the Iliad lines on the neighbouring page (skipping pages with no indexed text); the address becomes the ?text=… range of that page, in the version of the page, so the version menu may change.\nChanging the version or text re-runs the display.\nCode spans: text that a release marks with backticks (Markdown `like this`) is shown in &lt;code&gt; elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.",
-    "crumbs": [
-      "Docs",
-      "`editorial`"
-    ]
-  },
-  {
-    "objectID": "docs/editorial/index.html#optional-url-parameters",
-    "href": "docs/editorial/index.html#optional-url-parameters",
-    "title": "editorial",
-    "section": "Optional URL parameters",
-    "text": "Optional URL parameters\nQuery-string parameters (?name=value), never # tags.\n\ntext — a CTS URN, e.g. ?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10. Any exemplar in a URN you give is ignored (the page always shows the diplomatic text).\npage or image — a page URN or an image URN: shows the Iliad lines the DSE puts on it, as one range in the version of that manuscript (for a page of scholia only, the lines they comment on).\nIf several are given, text wins, then page, then image. A value that gives no passage puts a message in the form.\nShowing a passage writes ?text=… (version, text and passage) into the address, so the address is a bookmark of what is on the screen.",
-    "crumbs": [
-      "Docs",
-      "`editorial`"
-    ]
-  },
-  {
-    "objectID": "docs/editorial/index.html#data-sources",
-    "href": "docs/editorial/index.html#data-sources",
-    "title": "editorial",
-    "section": "Data sources",
-    "text": "Data sources\n\n#!ctscatalog and #!ctsdata: the texts.\n#!citerelationset: the DSE (urn:cite2:hmt:hmtdse.v1:all) placing passages on pages, and the commentary index (urn:cite2:hmt:commentary.v1:all, found through #!datamodels) linking scholia to Iliad passages.\n#!datamodels, #!citecollections and #!citedata: the codices and their pages (page labels and order).\n#!citelibrary: the release name in the status line.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.\nDropped release: a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as Release: name. Plain clicks only; see notes/links.md.",
-    "crumbs": [
-      "Docs",
-      "`editorial`"
-    ]
-  },
-  {
-    "objectID": "docs/editorial/index.html#output-options",
-    "href": "docs/editorial/index.html#output-options",
-    "title": "editorial",
-    "section": "Output options",
-    "text": "Output options\nNone.",
-    "crumbs": [
-      "Docs",
-      "`editorial`"
-    ]
-  },
-  {
-    "objectID": "docs/editorial/index.html#links",
-    "href": "docs/editorial/index.html#links",
-    "title": "editorial",
-    "section": "Links",
-    "text": "Links\n\nPage URN: the page URN under each page heading links to codices.html?page=&lt;page URN&gt;, in a new tab (so your place here is kept).\nPassage links: in the page view, each Iliad line number (and the number of any other text passage) and each scholion heading (“Scholion 1.13 (main) on 1.9”) links to codices.html?text=&lt;passage URN&gt;, in a new tab. The passage lists (the buttons you choose a passage from) are not links.\nRelative links: the addresses above are relative (codices.html?…), so the target is found in the same folder or on the same site. The header checkbox Relative links (on by default) makes them go to https://neelsmith.github.io/hmt-apps/… instead. See notes/links.md.",
-    "crumbs": [
-      "Docs",
-      "`editorial`"
-    ]
-  },
-  {
-    "objectID": "archive/index.html",
-    "href": "archive/index.html",
-    "title": "Where should I start?",
-    "section": "",
-    "text": "The HMT archive is large and complex. Rather than try to produce a comprehensive HMT app, I am experimenting with numerous small, focused apps. The list of currently running apps has grown to the point it might not be obvious how to get started. Here are some suggestions.\n\nif you want to read editions of the Iliad and scholia, try iliad-scholia.html\nif you want to browse manuscript fascimiles, use codices.html to try our most completely edited manuscript, the Venetus A.\nif you want to browse the HMT project’s collection of manuscript images, try images.html"
   },
   {
     "objectID": "docs/iliad-scholia-image/index.html",
@@ -837,6 +764,90 @@
     "crumbs": [
       "Docs",
       "`iliad-scholia-image`"
+    ]
+  },
+  {
+    "objectID": "archive/index.html",
+    "href": "archive/index.html",
+    "title": "Where should I start?",
+    "section": "",
+    "text": "The HMT archive is large and complex. Rather than try to produce a comprehensive HMT app, I am experimenting with numerous small, focused apps. The list of currently running apps has grown to the point it might not be obvious how to get started. Here are some suggestions.\n\nif you want to read editions of the Iliad and scholia, try iliad-scholia.html\nif you want to browse manuscript fascimiles, use codices.html to try our most completely edited manuscript, the Venetus A.\nif you want to browse the HMT project’s collection of manuscript images, try images.html"
+  },
+  {
+    "objectID": "docs/editorial/index.html",
+    "href": "docs/editorial/index.html",
+    "title": "editorial",
+    "section": "",
+    "text": "Human-written docs not yet available.",
+    "crumbs": [
+      "Docs",
+      "`editorial`"
+    ]
+  },
+  {
+    "objectID": "docs/editorial/index.html#summary",
+    "href": "docs/editorial/index.html#summary",
+    "title": "editorial",
+    "section": "Summary",
+    "text": "Summary\nRead a passage of the Iliad in a Homer Multitext edition, with the number of scholia on each line, in the context of the manuscript page it is on. The diplomatic text is shown and, where the normalized text differs, it follows in coloured parentheses.",
+    "crumbs": [
+      "Docs",
+      "`editorial`"
+    ]
+  },
+  {
+    "objectID": "docs/editorial/index.html#user-options-and-display",
+    "href": "docs/editorial/index.html#user-options-and-display",
+    "title": "editorial",
+    "section": "User options and display",
+    "text": "User options and display\n\nSame form as iliad-scholia.html without the choice of text (&lt;body data-text=\"interwoven\"&gt;). (∅) marks a diplomatic word the normalized text omits; a parenthesized word alone is one only the normalized text has. A legend on the page explains this.\nChoose the Version of the Iliad. The count for a line is the number of scholia indexed to it in that version.\nEnter a Passage: a line (1.5), a range (1.1-1.10) or a whole book (1); the example buttons fill the field, and a note shows which books the text has. Press Show.\nThe display lists the lines grouped by manuscript page (at most 2,000 lines and 40 pages), each line with a badge counting its scholia; clicking the badge unfolds them. Requested lines are marked. A note lists passages the DSE does not place on a page.\nUnfold all scholia opens or folds every scholion on a page.\nEvery manuscript page in the page view has ‹ Previous page and Next page › buttons (the first and last page of a codex have one button disabled). These reopen the app at the Iliad lines on the neighbouring page (skipping pages with no indexed text); the address becomes the ?text=… range of that page, in the version of the page, so the version menu may change.\nChanging the version or text re-runs the display.\nCode spans: text that a release marks with backticks (Markdown `like this`) is shown in &lt;code&gt; elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.",
+    "crumbs": [
+      "Docs",
+      "`editorial`"
+    ]
+  },
+  {
+    "objectID": "docs/editorial/index.html#optional-url-parameters",
+    "href": "docs/editorial/index.html#optional-url-parameters",
+    "title": "editorial",
+    "section": "Optional URL parameters",
+    "text": "Optional URL parameters\nQuery-string parameters (?name=value), never # tags.\n\ntext — a CTS URN, e.g. ?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10. Any exemplar in a URN you give is ignored (the page always shows the diplomatic text).\npage or image — a page URN or an image URN: shows the Iliad lines the DSE puts on it, as one range in the version of that manuscript (for a page of scholia only, the lines they comment on).\nIf several are given, text wins, then page, then image. A value that gives no passage puts a message in the form.\nShowing a passage writes ?text=… (version, text and passage) into the address, so the address is a bookmark of what is on the screen.",
+    "crumbs": [
+      "Docs",
+      "`editorial`"
+    ]
+  },
+  {
+    "objectID": "docs/editorial/index.html#data-sources",
+    "href": "docs/editorial/index.html#data-sources",
+    "title": "editorial",
+    "section": "Data sources",
+    "text": "Data sources\n\n#!ctscatalog and #!ctsdata: the texts.\n#!citerelationset: the DSE (urn:cite2:hmt:hmtdse.v1:all) placing passages on pages, and the commentary index (urn:cite2:hmt:commentary.v1:all, found through #!datamodels) linking scholia to Iliad passages.\n#!datamodels, #!citecollections and #!citedata: the codices and their pages (page labels and order).\n#!citelibrary: the release name in the status line.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.\nDropped release: a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as Release: name. Plain clicks only; see notes/links.md.",
+    "crumbs": [
+      "Docs",
+      "`editorial`"
+    ]
+  },
+  {
+    "objectID": "docs/editorial/index.html#output-options",
+    "href": "docs/editorial/index.html#output-options",
+    "title": "editorial",
+    "section": "Output options",
+    "text": "Output options\nNone.",
+    "crumbs": [
+      "Docs",
+      "`editorial`"
+    ]
+  },
+  {
+    "objectID": "docs/editorial/index.html#links",
+    "href": "docs/editorial/index.html#links",
+    "title": "editorial",
+    "section": "Links",
+    "text": "Links\n\nPage URN: the page URN under each page heading links to codices.html?page=&lt;page URN&gt;, in a new tab (so your place here is kept).\nPassage links: in the page view, each Iliad line number (and the number of any other text passage) and each scholion heading (“Scholion 1.13 (main) on 1.9”) links to codices.html?text=&lt;passage URN&gt;, in a new tab. The passage lists (the buttons you choose a passage from) are not links.\nRelative links: the addresses above are relative (codices.html?…), so the target is found in the same folder or on the same site. The header checkbox Relative links (on by default) makes them go to https://neelsmith.github.io/hmt-apps/… instead. See notes/links.md.",
+    "crumbs": [
+      "Docs",
+      "`editorial`"
     ]
   },
   {

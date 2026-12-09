@@ -2,9 +2,14 @@
 
 ## Repository version tag
 
-Current version:  **0.20.0**
+Current version:  **0.21.0**
 
-**0.20.0**, *?*:
+
+**0.21.0**, *Dec. 9, 2026*:
+
+- adds new `archive.html` app
+
+**0.20.0**, *Dec. 9, 2026*:
 
 
 - mods to `hmt-mom.html`
@@ -550,3 +555,7 @@ Current version:  **0.20.0**
 
 
 
+
+### `archive.html`
+
+**0.1.0**, *Dec. 9, 2026*: initial release. Builds a complete CEX release of the HMT archive.

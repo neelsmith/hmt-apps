@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>HMT archive release builder</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4; --ok: #2f6b3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824; --ok: #8fd19a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 1.25rem 0 .4rem; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+  form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .6rem 1rem; align-items: baseline; padding: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  form label { color: var(--muted); }
+  form .hint { grid-column: 2; color: var(--muted); font-size: .85rem; margin-top: -.4rem; }
+  input[type=text] { font: inherit; padding: .25rem .4rem; width: 12rem; }
+  button { font: inherit; padding: .35rem .9rem; cursor: pointer; }
+  #problem { color: var(--err); margin: .75rem 0 0; }
+  code { font: .875rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { padding: .2rem .7rem; border-bottom: 1px solid var(--line); text-align: left; }
+  th { background: var(--head); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  details { margin: .5rem 0; }
+  summary { cursor: pointer; }
+  ul.warn { margin: .4rem 0; padding-left: 1.2rem; color: var(--err); font-size: .9rem; }
+  ul.warn ul.passages { margin: .2rem 0 .4rem; padding-left: 1.2rem; max-height: 16rem; overflow: auto; color: var(--fg); font-size: .85rem; }
+  .ok { color: var(--ok); }
+  #saved { margin: .75rem 0; padding: .6rem 1rem; border: 1px solid var(--ok); border-radius: 8px; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HMT archive release builder</h1>
+  <span id="status" role="status">Choose the two folders and give a release id.</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/archive/">Docs</a></span>
+</header>
+
+<main>
+  <form id="form">
+    <label for="archive-dir">Archive folder</label>
+    <input type="file" id="archive-dir" webkitdirectory multiple>
+    <span class="hint">The <code>archive</code> directory of the <code>hmt-archive</code> repository (the one with <code>library</code>, <code>datamodels</code>, <code>tei-editions</code>, <code>textconfigs</code> and the other directories).</span>
+    <label for="auth-dir">Authority lists folder</label>
+    <input type="file" id="auth-dir" webkitdirectory multiple>
+    <span class="hint">The root of the <code>hmt-authlists</code> repository (the one with <code>catalog</code> and <code>data</code>).</span>
+    <label for="release">Release id</label>
+    <input type="text" id="release" placeholder="2026a" autocomplete="off" spellcheck="false" maxlength="24">
+    <span class="hint">Four digits for the year and one or more letters, as in <code>2026a</code>. The release is saved as <code>hmt-<i>id</i>.cex</code>.</span>
+    <span></span>
+    <span><button type="submit" id="build" disabled>Build the release</button></span>
+  </form>
+  <p id="problem" role="alert"></p>
+
+  <section id="result" hidden>
+    <p id="saved" hidden></p>
+    <p id="summary"></p>
+    <div id="save-row"><button type="button" id="save">Save the release again</button></div>
+    <details id="parts-box" open><summary id="parts-sum"></summary><table id="parts"><thead><tr><th class="num">#</th><th>Part</th><th>From</th><th class="num">Lines</th></tr></thead><tbody></tbody></table></details>
+    <details id="eds-box"><summary id="eds-sum"></summary><table id="eds"><thead><tr><th>Edition</th><th>File</th><th class="num">Passages</th></tr></thead><tbody></tbody></table></details>
+    <details id="warn-box"><summary id="warn-sum"></summary><ul class="warn" id="warn"></ul></details>
+  </section>
+
+  <footer>
+    This app builds a CEX release in fifteen parts from the <code>archive</code> directory of <code>hmt-archive</code> and from <code>hmt-authlists</code>:
+    an introductory comment; the library header (a template, with the release id filled in); the data models; the diplomatic and the normalized editions, made from the TEI
+    XML as <code>hmt-mom.html</code> makes them; the text catalog; the DSE; the codices; the images; the authority lists; the index of scholia to <em>Iliad</em> passages;
+    the indexes of personal names, place names and ethnic groups (all made from the XML); and the relation sets. Files are read from the folders you choose; nothing is sent anywhere.
+  </footer>
+</main>
+
+<!-- @inline src/xml-lite.js -->
+<!-- @inline src/mom.js -->
+<!-- @inline src/archive.js -->
+<!-- @inline src/apps/archive/app.js -->
+</body>
+</html>

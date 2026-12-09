@@ -1,0 +1,100 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { assembleArchive, validReleaseId, withoutComments, dseDataLines, findXml } from '../src/archive.js';
+import { memorySource } from '../src/mom.js';
+import { parseRelease } from '../src/hmt-release.js';
+
+const ILIAD = `<TEI><text><body><div n="1">
+ <l n="1"><persName n="urn:cite2:hmt:pers.v1:pers1">Ζεὺς</persName> <persName n="urn:cite2:hmt:pers.v1:pers2">Ζεὺς</persName> <rs type="ethnic" n="urn:cite2:hmt:place.v1:place9">Ἀχαιοὶ</rs></l>
+ <l n="2">ἄλλος <placeName n="urn:cite2:hmt:place.v1:place3">Τροίη</placeName></l>
+</div></body></text></TEI>`;
+const SCHOLIA = `<TEI><text><group n="1"><text n="msA"><body>
+<div n="1" type="scholion"><div n="lemma"><p>Ζεὺς</p></div><div n="ref"><p>urn:cts:greekLit:tlg0012.tlg001.msA:1.1</p></div><div n="comment"><p>τοῦ <persName n="urn:cite2:hmt:pers.v1:pers1">Διὸς</persName></p></div></div>
+</body></text></group></text></TEI>`;
+const ARISTO = `<TEI><text><body><ab n="1">ἦ τὸ <q>ἔφη</q> <ref>urn:cts:greekLit:tlg0012.tlg001:14.500</ref></ab></body></text></TEI>`;
+
+const ARCHIVE = {
+  'library/header.cex': '// a comment\n#!cexversion\n3.0.2\n\n#!citelibrary\nname|HMT RELEASE_ID\nurn|urn:cite2:hmt:release.RELEASE_ID:all\n',
+  'datamodels/datamodels.cex': '#!datamodels\nCollection|Model|Label|Description\nurn:cite2:hmt:hmtdse.v1:all|urn:cite2:cite:datamodels.v1:dsemodel|d|d\n',
+  'textconfigs/catalog.cex': '#!ctscatalog\nurn|citationScheme|groupName|workTitle|versionLabel|exemplarLabel|online|language\nurn:cts:greekLit:tlg0012.tlg001.msA:|book,line|H|Iliad|VA||true|grc\nurn:cts:greekLit:tlg5026.msA.hmt:|book,scholion,part|S|Scholia|HMT||true|grc\nurn:cts:hmt:aristonicus.signs.msA:|sentence|A|Signs|HMT||true|grc\n',
+  'textconfigs/citation.cex': 'urn|file|citation|x|y|z\nurn:cts:greekLit:tlg0012.tlg001.msA:1|iliad/i1.xml|TEIDivLine|a|b|c\nurn:cts:greekLit:tlg5026.msA.hmt:1|scholia/s1.xml|TEIThreeDivsGrouped|a|b|c\nurn:cts:hmt:aristonicus.signs.msA:|other/aristonicus.xml|simpleAb|a|b|c\n',
+  'tei-editions/iliad/i1.xml': ILIAD,
+  'tei-editions/scholia/s1.xml': SCHOLIA,
+  'tei-editions/other/aristonicus.xml': ARISTO,
+  'dse-catalog/dse-header.cex': '#!citerelationset\nurn|urn:cite2:hmt:hmtdse.v1:all\nlabel|DSE\npassage|imageroi|surface\n',
+  'dse-data/b.cex': '#!citerelationset\nurn|urn:cite2:hmt:dse.v1:msA_2\nlabel|x\npsg|img|surface\np2|i2@0.1,0.1,0.1,0.1|s2\n',
+  'dse-data/a.cex': '#!citerelationset\nurn|urn:cite2:hmt:dse.v1:msA_1\nlabel|x\npsg|img|surface\np1|i1@0.1,0.1,0.1,0.1|s1\nbad|row|with|four\n',
+  'codices/c2.cex': '#!citedata\nsequence|urn\n2|b\n',
+  'codices/c1.cex': '#!citedata\nsequence|urn\n1|a\n',
+  'codices/notes.txt': 'ignored',
+  'images/i.cex': '#!citedata\nurn|caption\nimg|x\n',
+  'headers/commentary.cex': '#!citerelationset\nurn|urn:cite2:hmt:commentary.v1:all\nlabel|Commentary\nscholion|iliad\n',
+  'headers/personalnames.cex': '#!citerelationset\nurn|urn:cite2:hmt:persnameindex.v1:all\nlabel|Persons\npassage|person\n',
+  'headers/placenames.cex': '#!citerelationset\nurn|urn:cite2:hmt:placenameindex.v1:all\nlabel|Places\npassage|place\n',
+  'headers/ethnics.cex': '#!citerelationset\nurn|urn:cite2:hmt:ethnicgroupindex.v1:all\nlabel|Ethnics\npassage|ethnic\n',
+  'relations/r.cex': '#!citerelationset\nurn|urn:cite2:hmt:rel.v1:all\nlabel|R\na|b\nx|y\n',
+};
+const AUTH = {
+  'catalog/catalog-data.cex': '// authlists\n#!citecollections\nURN|Description|Labelling property|Ordering property|License\nurn:cite2:hmt:pers.v1:|P|l||x\n',
+  'data/astronomy.cex': '#!citedata\nurn|label\nastro|A\n',
+  'data/citedworks.cex': '#!citedata\nurn|label\nwork|W\n',
+  'data/hmtnames.cex': '#!citedata\nurn|label\npers1|Zeus\n',
+  'data/hmtplaces.cex': '#!citedata\nurn|label\nplace3|Troy\n',
+};
+
+test('validReleaseId: four digits then letters', () => {
+  for (const ok of ['2026a', '2025bc', '1999zzz']) assert.ok(validReleaseId(ok), ok);
+  for (const bad of ['', '2026', '26a', 'a2026', '2026a1', '2026 a']) assert.ok(!validReleaseId(bad), bad);
+});
+
+test('withoutComments, dseDataLines and findXml', () => {
+  assert.equal(withoutComments('// a\nb\n  // c\nd'), 'b\nd');
+  assert.deepEqual(dseDataLines('#!citerelationset\nurn|u\nlabel|l\npsg|img|surface\na|b|c\n\n// x\nd|e|f\ng|h\n'), { rows: ['a|b|c', 'd|e|f'], bad: ['g|h'] });
+  assert.deepEqual(dseDataLines('a|b|c\n').rows, ['a|b|c']);
+  const paths = ['tei-editions/iliad/i1.xml', 'tei-editions/other/a.xml', 'x.xml'];
+  assert.equal(findXml('iliad/i1.xml', paths), 'tei-editions/iliad/i1.xml');
+  assert.equal(findXml('i1.xml', paths), 'tei-editions/iliad/i1.xml');
+  assert.equal(findXml('x.xml', paths), 'x.xml');
+  assert.equal(findXml('none.xml', paths), null);
+});
+
+test('assembleArchive: the 15 parts in order, and the release parses', async () => {
+  const { cex, report } = await assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.deepEqual(report.parts.map(p => p.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.ok(cex.startsWith('// CEX representation of HMT archive.\n// - data release: 2026a\n// - assembled by archive.html version 0.1.0\n\n#!cexversion'));
+  assert.ok(!cex.includes('// a comment') && !cex.includes('RELEASE_ID'));
+  assert.ok(cex.includes('name|HMT 2026a'));
+  // order of the blocks
+  const at = s => { const i = cex.indexOf(s); assert.ok(i >= 0, s); return i; };
+  const order = ['#!cexversion', '#!datamodels', 'diplomatic:1.1', 'normalized:1.1', '#!ctscatalog', 'urn|urn:cite2:hmt:hmtdse.v1:all', '#!citedata\nsequence|urn\n1|a', '#!citedata\nurn|caption', '#!citecollections', 'astro|A',
+    'urn|urn:cite2:hmt:commentary.v1:all', 'urn|urn:cite2:hmt:persnameindex.v1:all', 'urn|urn:cite2:hmt:placenameindex.v1:all', 'urn|urn:cite2:hmt:ethnicgroupindex.v1:all', 'urn|urn:cite2:hmt:rel.v1:all'].map(at);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.ok(cex.indexOf('2|b') > cex.indexOf('1|a'));   // codices in file-name order
+  assert.ok(!cex.includes('ignored'));
+  const rel = parseRelease(cex);
+  const dse = rel.relationSets().find(s => s.urn === 'urn:cite2:hmt:hmtdse.v1:all');
+  assert.deepEqual(dse.rows.map(r => r.passage), ['p1', 'p2']);
+  assert.deepEqual(report.names, { pers: 3, place: 1, ethnic: 1 });
+  const pers = rel.relationSets().find(s => s.urn === 'urn:cite2:hmt:persnameindex.v1:all');
+  assert.deepEqual(pers.rows.map(r => r.passage), [
+    'urn:cts:greekLit:tlg0012.tlg001.msA:1.1@Ζεὺς[1]', 'urn:cts:greekLit:tlg0012.tlg001.msA:1.1@Ζεὺς[2]', 'urn:cts:greekLit:tlg5026.msA.hmt:1.1@Διὸς']);
+  const com = rel.relationSets().find(s => s.urn === 'urn:cite2:hmt:commentary.v1:all');
+  assert.deepEqual(com.rows.map(r => [r.scholion, r.iliad]), [['urn:cts:greekLit:tlg5026.msA.hmt:1.1', 'urn:cts:greekLit:tlg0012.tlg001.msA:1.1']]);
+  assert.deepEqual(report.editions.filter(e => e.kind === 'normalized').map(e => [e.urn.replace('urn:cts:', ''), e.passages]),
+    [['greekLit:tlg0012.tlg001.msA.normalized:', 2], ['greekLit:tlg5026.msA.hmt.normalized:', 2], ['hmt:aristonicus.signs.msA.normalized:', 1]]);
+  const dips = cex.split('\n').filter(l => /^urn:cts:hmt:aristonicus\.signs\.msA\.diplomatic:/.test(l));
+  assert.deepEqual(dips, ['urn:cts:hmt:aristonicus.signs.msA.diplomatic:1|ἦ τὸ ἔφη']);
+  assert.ok(report.warnings.some(w => /dse-data\/a\.cex: 1 line without three values/.test(w)));
+  assert.deepEqual(report.details[report.warnings.find(w => /dse-data\/a\.cex/.test(w))], ['bad|row|with|four']);
+  assert.equal(rel.validate().filter(w => /do not have/.test(w)).length, 0);
+});
+
+test('assembleArchive: a bad release id and a missing file are errors that say what is wrong', async () => {
+  await assert.rejects(assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(AUTH), releaseId: '26', appVersion: '0.1.0' }), /not a release id/);
+  const { 'headers/ethnics.cex': _x, ...rest } = ARCHIVE;
+  await assert.rejects(assembleArchive({ archive: memorySource(rest), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' }), /Could not read headers\/ethnics\.cex in archive/);
+  const { 'data/hmtplaces.cex': _y, ...auth } = AUTH;
+  await assert.rejects(assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(auth), releaseId: '2026a', appVersion: '0.1.0' }), /Could not read data\/hmtplaces\.cex in authlists/);
+});

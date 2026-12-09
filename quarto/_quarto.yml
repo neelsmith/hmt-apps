@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.20.0"
+version: "0.21.0"
 metadata:
   date: today
   
@@ -78,3 +78,4 @@ website:
           - docs/hmt-mom-viz/index.qmd
           - "---"
           - docs/hmt-mom/index.qmd
+          - docs/archive/index.qmd

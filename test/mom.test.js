@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
 import {
-  parseCitation, splitCtsUrn, teiText, divLinePassages, divAbPassages, simpleAbPassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
+  parseCitation, splitCtsUrn, teiText, divLinePassages, divAbPassages, nameIndexRows, nameIndexBlock, teiTextWithNames, simpleAbPassages, divDivLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
   scholiaCommentary, commentaryBlocks, hasSourceBackTick, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
 } from '../src/mom.js';
 import { parseRelease } from '../src/hmt-release.js';
@@ -74,6 +74,46 @@ const ARISTO = `<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
 <ab n="1"><gap/> ἦ τὸ <q>ἔφη</q>.</ab>
 <ab n="2"><cit><q>πέφραδε</q><ref>urn:cts:greekLit:tlg0012.tlg001:14.500</ref></cit> text</ab><ab>no n</ab>
 </body></text></TEI>`;
+
+test('teiTextWithNames: the names of an element with the text they hold and where it starts', () => {
+  const t = teiTextWithNames(el('a <persName n="urn:cite2:hmt:pers.v1:pers1"> Διὸς </persName> b <rs type="ethnic" n="e1">Ἀχαιοὶ</rs> <rs type="x" n="no">x</rs> <persName>no n</persName>'), 'diplomatic');
+  assert.equal(t.text, 'a Διὸς b Ἀχαιοὶ x no n');
+  assert.deepEqual(t.names.map(n => [n.kind, n.id, n.form, n.start]), [['pers', 'urn:cite2:hmt:pers.v1:pers1', 'Διὸς', 2], ['ethnic', 'e1', 'Ἀχαιοὶ', 9]]);
+  assert.equal(teiText(el('a <persName n="p">Διὸς</persName>'), 'diplomatic'), 'a Διὸς');
+});
+
+test('nameIndexRows: passage@form, with [n] when the string occurs more than once; scholia as one text; id as written', () => {
+  const xml = `<TEI><text><body><div n="1">
+    <l n="1"><persName n="urn:cite2:hmt:pers.v1:pers1">Ζεὺς</persName> καὶ <persName n="urn:cite2:hmt:pers.v1:pers2">Ζεὺς</persName> <placeName n="urn:cite2:hmt:place.v1:place3">Τροίη</placeName></l>
+    <l n="2"><rs type="ethnic" n="urn:cite2:hmt:place.v1:place9">Ἀχαιοὶ</rs> Ζεὺς ἄλλος</l>
+  </div></body></text></TEI>`;
+  const { rows, warnings } = nameIndexRows({ urn: 'urn:cts:greekLit:tlg0012.tlg001.msA:1', file: 'i.xml', scheme: 'TEIDivLine' }, parseXml(xml));
+  assert.deepEqual(rows.pers, [
+    'urn:cts:greekLit:tlg0012.tlg001.msA:1.1@Ζεὺς[1]|urn:cite2:hmt:pers.v1:pers1',
+    'urn:cts:greekLit:tlg0012.tlg001.msA:1.1@Ζεὺς[2]|urn:cite2:hmt:pers.v1:pers2']);
+  assert.deepEqual(rows.place, ['urn:cts:greekLit:tlg0012.tlg001.msA:1.1@Τροίη|urn:cite2:hmt:place.v1:place3']);
+  assert.deepEqual(rows.ethnic, ['urn:cts:greekLit:tlg0012.tlg001.msA:1.2@Ἀχαιοὶ|urn:cite2:hmt:place.v1:place9']);
+  assert.deepEqual(warnings, []);
+  const sch = `<TEI><text><group n="1"><text n="msA"><body><div n="5" type="scholion">
+    <div n="lemma"><p><persName n="urn:cite2:hmt:pers.v1:pers1">Διὸς</persName></p></div><div n="ref"><p>urn:cts:greekLit:tlg0012.tlg001.msA:1.1</p></div>
+    <div n="comment"><p>τοῦ <persName n="urn:cite2:hmt:pers.v1:pers1">Διὸς</persName> <persName n="old">Ἥρα</persName></p></div></div></body></text></group></text></TEI>`;
+  const s2 = nameIndexRows({ urn: 'urn:cts:greekLit:tlg5026.msA.hmt:1', file: 's.xml', scheme: 'TEIThreeDivsGrouped' }, parseXml(sch));
+  assert.deepEqual(s2.rows.pers, [
+    'urn:cts:greekLit:tlg5026.msA.hmt:1.5@Διὸς[1]|urn:cite2:hmt:pers.v1:pers1',
+    'urn:cts:greekLit:tlg5026.msA.hmt:1.5@Διὸς[2]|urn:cite2:hmt:pers.v1:pers1',
+    'urn:cts:greekLit:tlg5026.msA.hmt:1.5@Ἥρα|old']);
+  assert.equal(s2.warnings.length, 1);
+  assert.match(nameIndexBlock('place', ['a|b']), /^#!datamodels\n.*placenameindex\.v1:all\|urn:cite2:cite:datamodels\.v1:namedentityindexmodel\|.*\n\n#!citerelationset\nurn\|urn:cite2:hmt:placenameindex\.v1:all\nlabel\|.*\npassage\|place\na\|b\n/s);
+});
+
+test('assembleRelease adds the name indexes made from the XML, as relation sets that parse', async () => {
+  const named = ILIAD.replace('<rs\n            type="ethnic" n="urn:cite2:hmt:place.v1:place96">Ἀχαιοὶ</rs>', '<rs type="ethnic" n="urn:cite2:hmt:place.v1:place96">Ἀχαιοὶ</rs>');
+  const { cex, report } = await assembleRelease(memorySource({ ...FILES, 'editions/i.xml': named }));
+  assert.equal(report.names.ethnic, 1);
+  const rel = parseRelease(cex);
+  const idx = rel.relationSets().find(x => x.urn === 'urn:cite2:hmt:ethnicgroupindex.v1:all');
+  assert.deepEqual(idx.rows.map(r => [r.passage, r.ethnic]), [['urn:cts:greekLit:tlg0012.tlg001.msA:23.1@Ἀχαιοὶ', 'urn:cite2:hmt:place.v1:place96']]);
+});
 
 test('divAbPassages and simpleAbPassages: the two tiers of div/ab, the single tier of ab', () => {
   assert.deepEqual(divAbPassages(parseXml(PROCLUS), '').map(p => p.ref), ['Homer.title', 'Homer.1', 'Cycle.1']);
@@ -397,4 +437,15 @@ test('assembleRelease: the index of scholia to Iliad passages is built from the 
   assert.ok(again.report.warnings.some(w => /already have this relation set/.test(w)));
   assert.equal(parseRelease(again.cex).relationSets().filter(r => r.urn === 'urn:cite2:hmt:commentary.v1:all').length, 1);
   assert.match(commentaryBlocks([{ scholion: 'a', iliad: 'b' }], false), /^#!citerelationset/);
+});
+
+test('divDivLinePassages and head titles: book.poem.line, and a head with an n is cited', () => {
+  const xml = '<TEI><text><body><div n="9" type="book"><div n="387" type="poem"><head n="title">Titulus</head><l n="1">a</l><l n="2">b</l></div><div n="385"><l n="1">c</l><l>nolabel</l></div></div><div n="10"><div n="1"><l n="1">d</l></div></div></body></text></TEI>';
+  assert.deepEqual(divDivLinePassages(parseXml(xml), '').map(p => p.ref), ['9.387.title', '9.387.1', '9.387.2', '9.385.1', '10.1.1']);
+  assert.deepEqual(divDivLinePassages(parseXml(xml), '9').map(p => p.ref), ['9.387.title', '9.387.1', '9.387.2', '9.385.1']);
+  const made = makeEditions({ urn: 'urn:cts:greekLit:tlg7000.tlg001.msA:', file: 'a.xml', scheme: 'TEIDivDivLine' }, parseXml(xml));
+  assert.equal(made.editions.length, 2);
+  assert.equal(made.editions[0].passages.length, 5);
+  const iliad = '<TEI><text><body><div n="1"><head n="title">ἰλιάδος</head><l n="1">x</l></div></body></text></TEI>';
+  assert.deepEqual(divLinePassages(parseXml(iliad), '').map(p => p.ref), ['1.title', '1.1']);
 });
