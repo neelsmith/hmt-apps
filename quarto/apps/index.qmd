@@ -63,3 +63,4 @@ Utilities to help the HMT team identify and clean up issues in the HMT project's
 ## Ongoing editing
 
 1. [Validate and verify your editorial work](../hmt-mom.html) page by page
+2. [Build a CEX release](../archive.html) of the entire HMT archive

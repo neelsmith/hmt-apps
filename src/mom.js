@@ -22,6 +22,7 @@ import { parseXml, localName, childrenNamed, descendantsNamed } from './xml-lite
  * @typedef {Object} RepoSource
  * @property {(dir: string) => Promise<string[]>} list  File names directly in a directory (empty if there is none).
  * @property {(path: string) => Promise<string>} read   Text of a file; rejects if there is none.
+ * @property {() => Promise<string[]>} [paths]          Every file path in the repository, if the source can say (folders and memory can).
  */
 
 /** Directories of CEX files, in the order they are concatenated. */
@@ -94,17 +95,61 @@ const NORMALIZED_ONLY = new Set(['expan', 'corr', 'reg']);
  * @returns {string}
  */
 export function teiText(el, kind) {
+  return textAndNames(el, kind, false).text;
+}
+
+/** The kinds of name an element can mark: `persName`, `placeName` and `rs type="ethnic"`; the kind's name in an index (`pers`, `place`, `ethnic`). */
+export const NAME_KINDS = ['pers', 'place', 'ethnic'];
+
+/**
+ * The kind of name an element marks, or null if it marks none.
+ * @param {import('./xml-lite.js').XmlElement} e
+ * @returns {'pers' | 'place' | 'ethnic' | null}
+ */
+export function nameKindOf(e) {
+  const name = localName(e);
+  if (name === 'persName') return 'pers';
+  if (name === 'placeName') return 'place';
+  if (name === 'rs' && e.attrs.type === 'ethnic') return 'ethnic';
+  return null;
+}
+
+const MARK_START = '\uE000', MARK_END = '\uE001';
+
+/**
+ * The text of an element as `teiText` gives it, with the names in it: each `persName`, `placeName` and `rs type="ethnic"` that has
+ * an `n` attribute, with the string of the text it holds and where that starts in the text.
+ * @param {import('./xml-lite.js').XmlElement} el
+ * @param {'diplomatic' | 'normalized'} kind
+ * @returns {{text: string, names: {kind: 'pers' | 'place' | 'ethnic', id: string, form: string, start: number}[]}}
+ */
+export function teiTextWithNames(el, kind) {
+  return textAndNames(el, kind, true);
+}
+
+/**
+ * @param {import('./xml-lite.js').XmlElement} el
+ * @param {'diplomatic' | 'normalized'} kind
+ * @param {boolean} withNames
+ */
+function textAndNames(el, kind, withNames) {
   /** @type {string[]} */
   const out = [];
+  /** @type {{kind: 'pers' | 'place' | 'ethnic', id: string}[]} */
+  const specs = [];
   /** @param {import('./xml-lite.js').XmlElement} e @param {string[]} into */
   const walk = (e, into) => {
     const name = localName(e);
     if (name === 'ref') return;
+    const nk = withNames ? nameKindOf(e) : null;
+    const marked = nk && e.attrs.n;
+    if (marked) { specs.push({ kind: /** @type {any} */ (nk), id: e.attrs.n.trim() }); into.push(MARK_START); }
     if (name === 'rs' && e.attrs.type === 'waw') {
       /** @type {string[]} */
       const inner = [];
       for (const c of e.children) typeof c === 'string' ? inner.push(c) : walk(c, inner);
       into.push('`', inner.join('').replace(/\s+/g, ' ').trim(), '`');
+      if (marked) into.push(MARK_END);
       return;
     }
     const choice = name === 'choice';
@@ -119,9 +164,36 @@ export function teiText(el, kind) {
       walk(c, into);
     }
     if (block) into.push(' ');
+    if (marked) into.push(MARK_END);
   };
   walk(el, out);
-  return out.join('').replace(/\s+/g, ' ').trim();
+  const joined = out.join('');
+  if (!withNames) return { text: joined.replace(/\s+/g, ' ').trim(), names: [] };
+  // collapse the white space and take the marks out, noting where each name starts and ends
+  let text = '';
+  /** @type {{kind: 'pers' | 'place' | 'ethnic', id: string, form: string, start: number}[]} */
+  const names = [];
+  /** @type {{at: number, spec: number}[]} */
+  const open = [];
+  let next = 0;
+  for (const ch of joined) {
+    if (ch === MARK_START) { open.push({ at: text.length, spec: next++ }); continue; }
+    if (ch === MARK_END) {
+      const o = open.pop();
+      if (!o) continue;
+      const raw = text.slice(o.at);
+      const lead = raw.length - raw.trimStart().length;
+      const form = raw.trim();
+      if (form) names.push({ ...specs[o.spec], form, start: o.at + lead });
+      continue;
+    }
+    if (/\s/.test(ch)) { if (!text.endsWith(' ')) text += ' '; } else text += ch;
+  }
+  const lead = text.length - text.trimStart().length;
+  text = text.trim();
+  for (const nm of names) nm.start -= lead;
+  names.sort((x, y) => x.start - y.start);
+  return { text, names };
 }
 
 /**
@@ -304,6 +376,81 @@ export function commentaryBlocks(pairs, withModel = true) {
   return `${model}#!citerelationset\nurn|${MOM_COMMENTARY_URN}\nlabel|Commentary: scholia indexed to Iliad passages (built from the TEI XML)\nscholion|iliad\n${pairs.map(p => `${p.scholion}|${p.iliad}`).join('\n')}\n\n`;
 }
 
+/** The name indexes: for each kind of name, its relation set, the column of the entity, its model and label. */
+export const MOM_NAME_INDEXES = /** @type {const} */ ({
+  pers: { urn: 'urn:cite2:hmt:persnameindex.v1:all', column: 'person', label: 'Index of text passages to occurrences of personal names' },
+  place: { urn: 'urn:cite2:hmt:placenameindex.v1:all', column: 'place', label: 'Index of text passages to occurrences of place names' },
+  ethnic: { urn: 'urn:cite2:hmt:ethnicgroupindex.v1:all', column: 'ethnic', label: 'Index of text passages to occurrences of names of ethnic groups' },
+});
+export const MOM_NAME_INDEX_MODEL = 'urn:cite2:cite:datamodels.v1:namedentityindexmodel';
+
+/**
+ * The index of names to passages, made from the XML of a text: a row `passage|name id` for each `persName`, `placeName` and
+ * `rs type="ethnic"` with an `n` (the id, as it is written).  The passage is the URN of the version (a scholion without its
+ * `lemma` or `comment` part, which are read as one text, the lemma first), extended with `@` and the string of the diplomatic
+ * text that is the name, and, when that string occurs more than once in the passage, with `[n]`, the number of the occurrence
+ * that is this name: `urn:cts:greekLit:tlg0012.tlg001.msA:1.5@Διὸς[2]`.  Rows are in the order of the text.
+ * @param {CitationRow} row
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @returns {{rows: Record<'pers' | 'place' | 'ethnic', string[]>, warnings: string[]}}
+ */
+export function nameIndexRows(row, root) {
+  /** @type {Record<'pers' | 'place' | 'ethnic', string[]>} */
+  const rows = { pers: [], place: [], ethnic: [] };
+  /** @type {string[]} */
+  const warnings = [];
+  const { version, work, passage } = splitCtsUrn(row.urn);
+  const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage)
+    : row.scheme === 'TEIDivAb' ? divAbPassages(root, passage)
+    : row.scheme === 'simpleAb' ? simpleAbPassages(root, passage)
+    : scholiaPassages(root, work, passage);
+  // the passages of the index: a scholion's lemma and comment are one
+  /** @type {Map<string, import('./xml-lite.js').XmlElement[]>} */
+  const groups = new Map();
+  for (const p of found) {
+    const key = row.scheme === 'TEIThreeDivsGrouped' ? p.ref.replace(/\.(lemma|comment)$/, '') : p.ref;
+    if (!groups.has(key)) groups.set(key, []);
+    /** @type {import('./xml-lite.js').XmlElement[]} */ (groups.get(key)).push(p.el);
+  }
+  let notUrn = 0;
+  for (const [key, els] of groups) {
+    let text = '';
+    /** @type {{kind: 'pers' | 'place' | 'ethnic', id: string, form: string, start: number}[]} */
+    const names = [];
+    for (const el of els) {
+      const t = teiTextWithNames(el, 'diplomatic');
+      if (!t.text) continue;
+      if (text) text += ' ';
+      for (const nm of t.names) names.push({ ...nm, start: nm.start + text.length });
+      text += t.text;
+    }
+    for (const nm of names) {
+      const form = nm.form.replace(/\|/g, ' ');
+      /** @type {number[]} */
+      const at = [];
+      for (let i = text.indexOf(nm.form); i >= 0; i = text.indexOf(nm.form, i + 1)) at.push(i);
+      const k = Math.max(0, at.indexOf(nm.start));
+      const number = at.length > 1 ? `[${k + 1}]` : '';
+      if (!/^urn:cite2:/.test(nm.id)) notUrn++;
+      rows[nm.kind].push(`${version}${key}@${form}${number}|${nm.id}`);
+    }
+  }
+  if (notUrn) warnings.push(`${row.urn}: ${notUrn} name${notUrn === 1 ? '' : 's'} with an n that is not a CITE2 URN (indexed as written)`);
+  return { rows, warnings };
+}
+
+/**
+ * The relation set of one name index.
+ * @param {'pers' | 'place' | 'ethnic'} kind
+ * @param {string[]} rows
+ * @param {boolean} [withModel]  Declare the index in `#!datamodels` too.
+ */
+export function nameIndexBlock(kind, rows, withModel = true) {
+  const x = MOM_NAME_INDEXES[kind];
+  const model = withModel ? `#!datamodels\nCollection|Model|Label|Description\n${x.urn}|${MOM_NAME_INDEX_MODEL}|${x.label}|${x.label}\n\n` : '';
+  return `${model}#!citerelationset\nurn|${x.urn}\nlabel|${x.label}\npassage|${x.column}\n${rows.join('\n')}\n\n`;
+}
+
 /**
  * One generated edition.
  * @typedef {Object} Edition
@@ -422,6 +569,7 @@ export function mergeRelationSets(cex) {
  * @property {{urn: string, blocks: number}[]} merged  Relation sets that were kept in several files and are one block in the release.
  * @property {{urn: string, kind: string, file: string, passages: number}[]} editions
  * @property {{scholia: number, records: number, files: number} | null} commentary  The index of scholia to *Iliad* passages made from the XML (null if none was made).
+ * @property {{pers: number, place: number, ethnic: number}} names  The rows of each name index made from the XML (0 if it was not made).
  * @property {string[]} warnings
  * @property {Record<string, string[]>} details  The passages (or scholia) behind a warning, by the warning's text; only some warnings have any.
  */
@@ -442,7 +590,7 @@ export function cexNames(names) {
  */
 export async function assembleRelease(source) {
   /** @type {MomReport} */
-  const report = { files: [], merged: [], editions: [], commentary: null, warnings: [], details: {} };
+  const report = { files: [], merged: [], editions: [], commentary: null, names: { pers: 0, place: 0, ethnic: 0 }, warnings: [], details: {} };
   const parts = [];
   /** @param {string} path @param {string} text @param {boolean} [glue]  Continue the block of the part before (no empty line between). */
   const add = (path, text, glue = false) => {
@@ -475,6 +623,8 @@ export async function assembleRelease(source) {
   /** @type {{scholion: string, iliad: string}[]} */
   const index = [];
   const indexed = new Set();
+  /** @type {Record<'pers' | 'place' | 'ethnic', string[]>} */
+  const nameRows = { pers: [], place: [], ethnic: [] };
   const inCatalog = new Set([...catalog.matchAll(/^(urn:cts:[^|\s]+)\|/gm)].map(m => m[1]));
   /** @type {Map<string, import('./xml-lite.js').XmlElement | Error>} */
   const xml = new Map();
@@ -496,6 +646,9 @@ export async function assembleRelease(source) {
       Object.assign(report.details, c.details);
       for (const p of c.pairs) { const k = `${p.scholion}|${p.iliad}`; if (!indexed.has(k)) { indexed.add(k); index.push(p); } }
     }
+    const nm = nameIndexRows(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
+    report.warnings.push(...nm.warnings);
+    for (const kd of NAME_KINDS) nameRows[kd].push(...nm.rows[kd]);
     for (const e of made.editions) {
       parts.push(chunk(ctsDataBlock(e)));
       report.editions.push({ urn: e.urn, kind: e.kind, file: e.file, passages: e.passages.length });
@@ -510,6 +663,18 @@ export async function assembleRelease(source) {
       parts.push(commentaryBlocks(index, !hasModel));
       report.commentary = { scholia: new Set(index.map(p => p.scholion)).size, records: index.length, files: new Set(rows.filter(r => r.scheme === 'TEIThreeDivsGrouped').map(r => r.file)).size };
     }
+  }
+  for (const kd of NAME_KINDS) {
+    if (!nameRows[kd].length) continue;
+    const x = MOM_NAME_INDEXES[kd];
+    const all = parts.join('');
+    if (new RegExp(`^urn\\|${x.urn.replace(/[.]/g, '\\.')}\\s*$`, 'm').test(all)) {
+      report.warnings.push(`${x.urn}: the repository's CEX files already have this relation set, so the one made from the XML is not added`);
+      continue;
+    }
+    const hasModel = new RegExp(`^${x.urn.replace(/[.]/g, '\\.')}\\|`, 'm').test(all);
+    parts.push(nameIndexBlock(kd, nameRows[kd], !hasModel));
+    report.names[kd] = nameRows[kd].length;
   }
   return { cex: parts.join(''), report };
 }
@@ -572,6 +737,7 @@ export function folderSource(files) {
       if (!f) throw new Error(`Could not read ${path}: not in the folder`);
       return f.text();
     },
+    async paths() { return [...byPath.keys()]; },
   };
 }
 
@@ -590,5 +756,6 @@ export function memorySource(files) {
       if (!Object.hasOwn(files, path)) throw new Error(`Could not read ${path}`);
       return files[path];
     },
+    async paths() { return Object.keys(files); },
   };
 }

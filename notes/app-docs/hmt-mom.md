@@ -19,6 +19,7 @@ The release is the following concatenated, each file followed by an empty line:
 1. the CEX files of `header/` (library metadata and data models; in file-name order, numbers as numbers: `0.…` before `1.…`), `dse/`, `codices-catalog/`, `codices-data/` and `images/`, then `textconfigs/catalog.cex` (the text catalog);
 2. a `#!ctsdata` block for each diplomatic and each normalized edition made from XML.
 3. the index of scholia to *Iliad* passages, made from the `ref` of each scholion (see below).
+4. the indexes of personal names, place names and ethnic groups, made from the XML (see *Name indexes* below).
 
 In `dse/`, a file `dse-header.cex` declares the one DSE relation set (`#!citerelationset`, `urn|…`, `label|…` and the column header line); it is concatenated first, and every other `.cex` file there that does not begin with a `#!` or `//` line is taken as pure data, its rows following the header directly (no empty line between). Files in `dse/` that declare their own `#!citerelationset` still work, and blocks with the same URN and header are merged, as below.
 
@@ -81,3 +82,7 @@ None.
 The counts are those of `hmt-mom-viz.html` (see `notes/app-docs/hmt-mom-viz.md`), found when the first page is chosen. The address's `page` parameter (a page or codex URN) chooses the page when the app opens.
 - **The release goes along:** the assembled release is treated as a dropped release (see `notes/links.md`): its name, *built from the repository*, shows in the header, and a plain click on a link opens the app with it, so the app does not fetch the default release. A middle-click, modifier-click or "open in a new tab" from the menu opens the plain link, without the release. The opening tab must stay open while the new tab loads.
 - **Relative links:** the addresses are relative (`charusage.html?…`), so the apps are found in the same folder as `hmt-mom.html`; the header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead.
+
+## Name indexes
+
+For every text, the `persName`, `placeName` and `rs type="ethnic"` elements that have an `n` give a row `passage|name id` in the index `urn:cite2:hmt:persnameindex.v1:all` (`passage|person`), `urn:cite2:hmt:placenameindex.v1:all` (`passage|place`) or `urn:cite2:hmt:ethnicgroupindex.v1:all` (`passage|ethnic`), in the order of the text. The name id is the `n` as it is written (a warning counts those that are not CITE2 URNs). The passage is the URN of the version (for a scholion, without `.lemma` or `.comment`, which are read as one text, the lemma first), extended with `@` and the string of the *diplomatic* text that is the name: `urn:cts:greekLit:tlg0012.tlg001.msA:1.5@Διὸς`. If the same string occurs more than once in the passage, the number of the occurrence that is this name follows: `…:1.5@Διὸς[2]`. An index the repository's CEX files already have is not added. The code is `nameIndexRows` in `src/mom.js`, which `archive.html` also uses.
