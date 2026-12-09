@@ -1702,7 +1702,7 @@ const MOM_NAME_INDEX_MODEL = 'urn:cite2:cite:datamodels.v1:namedentityindexmodel
  * that is this name: `urn:cts:greekLit:tlg0012.tlg001.msA:1.5@Διὸς[2]`.  Rows are in the order of the text.
  * @param {CitationRow} row
  * @param {import('./xml-lite.js').XmlElement} root
- * @returns {{rows: Record<'pers' | 'place' | 'ethnic', string[]>, warnings: string[]}}
+ * @returns {{rows: Record<'pers' | 'place' | 'ethnic', string[]>, warnings: string[], details: Record<string, string[]>}}  `details` lists the rows (passage and name, then the n as written) behind a warning, by the warning's text.
  */
 function nameIndexRows(row, root) {
   /** @type {Record<'pers' | 'place' | 'ethnic', string[]>} */
@@ -1723,7 +1723,8 @@ function nameIndexRows(row, root) {
     if (!groups.has(key)) groups.set(key, []);
     /** @type {import('./xml-lite.js').XmlElement[]} */ (groups.get(key)).push(p.el);
   }
-  let notUrn = 0;
+  /** @type {string[]} */
+  const notUrn = [];
   for (const [key, els] of groups) {
     let text = '';
     /** @type {{kind: 'pers' | 'place' | 'ethnic', id: string, form: string, start: number}[]} */
@@ -1742,12 +1743,19 @@ function nameIndexRows(row, root) {
       for (let i = text.indexOf(nm.form); i >= 0; i = text.indexOf(nm.form, i + 1)) at.push(i);
       const k = Math.max(0, at.indexOf(nm.start));
       const number = at.length > 1 ? `[${k + 1}]` : '';
-      if (!/^urn:cite2:/.test(nm.id)) notUrn++;
-      rows[nm.kind].push(`${version}${key}@${form}${number}|${nm.id}`);
+      const line = `${version}${key}@${form}${number}|${nm.id}`;
+      if (!/^urn:cite2:/.test(nm.id)) notUrn.push(line);
+      rows[nm.kind].push(line);
     }
   }
-  if (notUrn) warnings.push(`${row.urn}: ${notUrn} name${notUrn === 1 ? '' : 's'} with an n that is not a CITE2 URN (indexed as written)`);
-  return { rows, warnings };
+  /** @type {Record<string, string[]>} */
+  const details = {};
+  if (notUrn.length) {
+    const w = `${row.urn}: ${notUrn.length} name${notUrn.length === 1 ? '' : 's'} with an n that is not a CITE2 URN (indexed as written)`;
+    warnings.push(w);
+    details[w] = notUrn;
+  }
+  return { rows, warnings, details };
 }
 
 /**
@@ -1959,6 +1967,7 @@ async function assembleRelease(source) {
       for (const p of c.pairs) { const k = `${p.scholion}|${p.iliad}`; if (!indexed.has(k)) { indexed.add(k); index.push(p); } }
     }
     const nm = nameIndexRows(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
+    Object.assign(report.details, nm.details);
     report.warnings.push(...nm.warnings);
     for (const kd of NAME_KINDS) nameRows[kd].push(...nm.rows[kd]);
     for (const e of made.editions) {

@@ -186,6 +186,7 @@ export async function assembleArchive({ archive, authlists, releaseId, appVersio
     }
     const nm = nameIndexRows(row, el);
     report.warnings.push(...nm.warnings);
+    Object.assign(report.details, nm.details);
     for (const kd of NAME_KINDS) nameRows[kd].push(...nm.rows[kd]);
   }
   for (const kind of /** @type {const} */ (['diplomatic', 'normalized'])) {

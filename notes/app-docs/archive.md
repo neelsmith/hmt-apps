@@ -41,3 +41,5 @@ The file `hmt-<release id>.cex`.
 ## Links
 
 The header has the link to the apps home page and to these docs.
+
+The warning about names with an `n` that is not a CITE2 URN unfolds to list those names, each as the row of the name index (passage and name, then the `n` as written).
