@@ -32,7 +32,7 @@ export const MOM_DSE_HEADER = 'dse-header.cex';
 export const MOM_CATALOG = 'textconfigs/catalog.cex';
 export const MOM_CITATION = 'textconfigs/citation.cex';
 /** The two ways of citing a TEI file that are understood. */
-export const MOM_SCHEMES = ['TEIDivLine', 'TEIThreeDivsGrouped', 'TEIDivAb', 'simpleAb'];
+export const MOM_SCHEMES = ['TEIDivLine', 'TEIDivDivLine', 'TEIThreeDivsGrouped', 'TEIDivAb', 'simpleAb'];
 
 /**
  * One line of `citation.cex`.
@@ -228,7 +228,43 @@ export function divLinePassages(root, book) {
       for (const div of childrenNamed(body, 'div')) {
         const b = div.attrs.n;
         if (!b || (book && b !== book)) continue;
-        for (const l of childrenNamed(div, 'l')) if (l.attrs.n) out.push({ ref: `${b}.${l.attrs.n}`, el: l });
+        for (const l of citedLines(div)) out.push({ ref: `${b}.${l.attrs.n}`, el: l });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The citable children of a `div` of lines, in document order: its `l` elements and its `head` elements (a title, `<head n="title">`),
+ * those with an `n`.
+ * @param {import('./xml-lite.js').XmlElement} div
+ * @returns {import('./xml-lite.js').XmlElement[]}
+ */
+function citedLines(div) {
+  return div.children.filter(c => typeof c !== 'string' && (localName(c) === 'l' || localName(c) === 'head') && c.attrs.n);
+}
+
+/**
+ * A text with three tiers of citation (`TEIDivDivLine`, as the *Anthology* of the Venetus A): the lines (`l`, and a titling `head`)
+ * of the `div`s in the `div`s of `/TEI/text/body`, cited `book.poem.line` by their `n` attributes.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} section  Only this outer `div`, or every one if empty.
+ * @returns {TeiPassage[]}
+ */
+export function divDivLinePassages(root, section) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const text of childrenNamed(root, 'text')) {
+    for (const body of childrenNamed(text, 'body')) {
+      for (const outer of childrenNamed(body, 'div')) {
+        const a = outer.attrs.n;
+        if (!a || (section && a !== section)) continue;
+        for (const inner of childrenNamed(outer, 'div')) {
+          const b = inner.attrs.n;
+          if (!b) continue;
+          for (const l of citedLines(inner)) out.push({ ref: `${a}.${b}.${l.attrs.n}`, el: l });
+        }
       }
     }
   }
@@ -401,6 +437,7 @@ export function nameIndexRows(row, root) {
   const warnings = [];
   const { version, work, passage } = splitCtsUrn(row.urn);
   const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage)
+    : row.scheme === 'TEIDivDivLine' ? divDivLinePassages(root, passage)
     : row.scheme === 'TEIDivAb' ? divAbPassages(root, passage)
     : row.scheme === 'simpleAb' ? simpleAbPassages(root, passage)
     : scholiaPassages(root, work, passage);
@@ -473,6 +510,7 @@ export function makeEditions(row, root) {
   const details = {};
   const { version, work, passage } = splitCtsUrn(row.urn);
   const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage)
+    : row.scheme === 'TEIDivDivLine' ? divDivLinePassages(root, passage)
     : row.scheme === 'TEIDivAb' ? divAbPassages(root, passage)
     : row.scheme === 'simpleAb' ? simpleAbPassages(root, passage)
     : scholiaPassages(root, work, passage);

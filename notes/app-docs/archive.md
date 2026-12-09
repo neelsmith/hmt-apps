@@ -23,7 +23,7 @@ The release has 15 parts, in this order, separated by blank lines:
 1. A comment naming the release id and the version of `archive.html`.
 2. `library/header.cex`, a template: comment lines (`//`) are removed and `RELEASE_ID` is replaced by the release id.
 3. `datamodels/datamodels.cex`, as it is.
-4. The **diplomatic** editions, and 5. the **normalized** editions, made from the TEI XML as `hmt-mom.html` makes them (see `hmt-mom.md`; the citation schemes `TEIDivLine`, `TEIThreeDivsGrouped`, `TEIDivAb` and `simpleAb`). `textconfigs/citation.cex` names each XML file (columns after the third are ignored); a file is found as written, under `tei-editions/`, or by its name anywhere under `tei-editions/`.
+4. The **diplomatic** editions, and 5. the **normalized** editions, made from the TEI XML as `hmt-mom.html` makes them (see `hmt-mom.md`; the citation schemes `TEIDivLine`, `TEIDivDivLine`, `TEIThreeDivsGrouped`, `TEIDivAb` and `simpleAb`). `textconfigs/citation.cex` names each XML file (columns after the third are ignored); a file is found as written, under `tei-editions/`, or by its name anywhere under `tei-editions/`.
 6. `textconfigs/catalog.cex`, as it is.
 7. The DSE: `dse-catalog/dse-header.cex`, then the three-column data lines of every `.cex` file in `dse-data/`; the configuration at the top of each of those files (`#!citerelationset`, `urn|…`, `label|…` and the line of column names) is ignored, and a line without three values is left out, with a warning that lists it.
 8. All `.cex` files of `codices/`, 9. of `images/`, in file-name order (numbers in numeric order; the directory listing order of the file system is not used, since a browser cannot know it).

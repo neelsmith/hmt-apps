@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
 import {
-  parseCitation, splitCtsUrn, teiText, divLinePassages, divAbPassages, nameIndexRows, nameIndexBlock, teiTextWithNames, simpleAbPassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
+  parseCitation, splitCtsUrn, teiText, divLinePassages, divAbPassages, nameIndexRows, nameIndexBlock, teiTextWithNames, simpleAbPassages, divDivLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
   scholiaCommentary, commentaryBlocks, hasSourceBackTick, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
 } from '../src/mom.js';
 import { parseRelease } from '../src/hmt-release.js';
@@ -437,4 +437,15 @@ test('assembleRelease: the index of scholia to Iliad passages is built from the 
   assert.ok(again.report.warnings.some(w => /already have this relation set/.test(w)));
   assert.equal(parseRelease(again.cex).relationSets().filter(r => r.urn === 'urn:cite2:hmt:commentary.v1:all').length, 1);
   assert.match(commentaryBlocks([{ scholion: 'a', iliad: 'b' }], false), /^#!citerelationset/);
+});
+
+test('divDivLinePassages and head titles: book.poem.line, and a head with an n is cited', () => {
+  const xml = '<TEI><text><body><div n="9" type="book"><div n="387" type="poem"><head n="title">Titulus</head><l n="1">a</l><l n="2">b</l></div><div n="385"><l n="1">c</l><l>nolabel</l></div></div><div n="10"><div n="1"><l n="1">d</l></div></div></body></text></TEI>';
+  assert.deepEqual(divDivLinePassages(parseXml(xml), '').map(p => p.ref), ['9.387.title', '9.387.1', '9.387.2', '9.385.1', '10.1.1']);
+  assert.deepEqual(divDivLinePassages(parseXml(xml), '9').map(p => p.ref), ['9.387.title', '9.387.1', '9.387.2', '9.385.1']);
+  const made = makeEditions({ urn: 'urn:cts:greekLit:tlg7000.tlg001.msA:', file: 'a.xml', scheme: 'TEIDivDivLine' }, parseXml(xml));
+  assert.equal(made.editions.length, 2);
+  assert.equal(made.editions[0].passages.length, 5);
+  const iliad = '<TEI><text><body><div n="1"><head n="title">ἰλιάδος</head><l n="1">x</l></div></body></text></TEI>';
+  assert.deepEqual(divLinePassages(parseXml(iliad), '').map(p => p.ref), ['1.title', '1.1']);
 });
