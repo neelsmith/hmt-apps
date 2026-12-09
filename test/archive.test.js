@@ -44,9 +44,9 @@ const AUTH = {
   'data/hmtplaces.cex': '#!citedata\nurn|label\nplace3|Troy\n',
 };
 
-test('validReleaseId: four digits then letters', () => {
-  for (const ok of ['2026a', '2025bc', '1999zzz']) assert.ok(validReleaseId(ok), ok);
-  for (const bad of ['', '2026', '26a', 'a2026', '2026a1', '2026 a']) assert.ok(!validReleaseId(bad), bad);
+test('validReleaseId: four digits then letters, and for a release candidate -rc and digits', () => {
+  for (const ok of ['2026a', '2025bc', '1999zzz', '2026h-rc1', '2026a-rc12']) assert.ok(validReleaseId(ok), ok);
+  for (const bad of ['', '2026', '26a', 'a2026', '2026a1', '2026 a', '2026h-rc', '2026h-rc1a', '2026-rc1', '2026h-RC1', '2026h-rc1-rc2', '2026h-rc 1']) assert.ok(!validReleaseId(bad), bad);
 });
 
 test('withoutComments, dseDataLines and findXml', () => {

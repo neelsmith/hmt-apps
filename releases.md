@@ -2,8 +2,11 @@
 
 ## Repository version tag
 
-Current version:  **0.21.0**
+Current version:  **0.21.1**
 
+**0.21.1**, **:
+
+- allows `-rc` naming patterns in archival CEX build from `archive.html`
 
 **0.21.0**, *Dec. 9, 2026*:
 
@@ -557,5 +560,9 @@ Current version:  **0.21.0**
 
 
 ### `archive.html`
+
+**0.1.`**, *Dec. 9, 2026*:
+
+- allow `-rc` pattern in CEX output file names
 
 **0.1.0**, *Dec. 9, 2026*: initial release. Builds a complete CEX release of the HMT archive.

@@ -7,7 +7,7 @@ Builds a CEX release of the HMT archive from a clone of the `hmt-archive` reposi
 ## User options and display
 
 - **Archive folder:** the `archive` directory of `hmt-archive` (the one with `library`, `datamodels`, `tei-editions`, `textconfigs`, …). A folder that holds `archive/library/header.cex` (the repository itself) is accepted too, and its `archive` directory used. **Authority lists folder:** the root of `hmt-authlists`. Both are chosen with the browser's folder picker; the files are read in the browser and nothing is sent anywhere.
-- **Release id:** four digits and one or more letters (`2026a`). The **Build the release** button is enabled when both folders are chosen and the id is valid.
+- **Release id:** four digits and one or more letters (`2026a`), or for a release candidate that id, `-rc` and one or more digits (`2026h-rc1`). The **Build the release** button is enabled when both folders are chosen and the id is valid.
 - When the release is built it is saved as `hmt-<id>.cex`: with the browser's "save as" dialog where it has one (Chrome, Edge), otherwise as a download into the browser's downloads folder. **Save the release again** saves it once more.
 - A report lists the 15 parts with their lines, the editions made from the XML (with their passage counts), the rows of the DSE and of each index, and the warnings; a warning about lines or passages unfolds to list them.
 - A file the release needs that cannot be read is an error naming the file; no release is saved then.

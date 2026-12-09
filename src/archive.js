@@ -19,8 +19,8 @@
 import { parseXml } from './xml-lite.js';
 import { parseCitation, splitCtsUrn, makeEditions, scholiaCommentary, nameIndexRows, ctsDataBlock, cexNames, MOM_SCHEMES, NAME_KINDS } from './mom.js';
 
-/** A release id: a four-digit year and one or more letters (`2026a`).  @param {string} id */
-export function validReleaseId(id) { return /^\d{4}[A-Za-z]+$/.test(id); }
+/** A release id: a four-digit year and one or more letters (`2026a`), or such an id and `-rc` and one or more digits for a release candidate (`2026h-rc1`).  @param {string} id */
+export function validReleaseId(id) { return /^\d{4}[A-Za-z]+(-rc\d+)?$/.test(id); }
 
 /** Where the pieces are, relative to the root of the `archive` directory or of `hmt-authlists`. */
 export const ARCHIVE_PATHS = {
@@ -117,7 +117,7 @@ export function findXml(file, paths) {
  * @throws {Error}  If the release id is not valid, or a file the release needs cannot be read.
  */
 export async function assembleArchive({ archive, authlists, releaseId, appVersion }) {
-  if (!validReleaseId(releaseId)) throw new Error(`“${releaseId}” is not a release id: it needs four digits and then one or more letters, as in 2026a`);
+  if (!validReleaseId(releaseId)) throw new Error(`“${releaseId}” is not a release id: it needs four digits and then one or more letters, as in 2026a, or for a release candidate also -rc and digits, as in 2026h-rc1`);
   /** @type {ArchiveReport} */
   const report = { parts: [], files: [], editions: [], names: { pers: 0, place: 0, ethnic: 0 }, commentary: 0, dse: 0, warnings: [], details: {} };
   /** @type {string[]} */
