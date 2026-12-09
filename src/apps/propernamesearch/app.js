@@ -5,6 +5,8 @@
 //
 // Location hash: `#k=<kind>&i=<name id>[&p=<passage>]`.
 (function () {
+  initMarksSwitch();
+  onMarksChange(() => { if (sel && selPassage) showPassage(selPassage); });   // the text index has changed in place
   const $ = id => document.getElementById(id);
   const LIMIT = 60;                // passages listed at once, per text
   const SNIPPET = 70;

@@ -2,6 +2,7 @@
 // DSE records of a release in four groups.  Uses the shared sources inlined
 // ahead of this file (see index.html).
 (function () {
+  initMarksSwitch();
   const $ = id => document.getElementById(id);
   const LIMIT = 200;   // items rendered at once in a long list
   const n = x => x.toLocaleString('en');
@@ -37,7 +38,7 @@
       if (!t.text.trim()) continue;
       const p = el('p');
       if (m.texts.length > 1) p.appendChild(el('span', 'ex', t.exemplar || 'text'));
-      p.appendChild(document.createTextNode(t.text.trim()));
+      p.appendChild(document.createTextNode(forDisplay(t.text, t.exemplar).trim()));
       codeify(p);
       pop.appendChild(p);
     }
@@ -52,7 +53,7 @@
   /** The diplomatic text of a passage; if it has none, the first exemplar's. */
   function diplomaticText(m) {
     const t = m.texts.find(x => x.exemplar === 'diplomatic' && x.text.trim()) ?? m.texts.find(x => x.text.trim());
-    return t ? t.text.trim() : '';
+    return t ? forDisplay(t.text, t.exemplar).trim() : '';
   }
 
   /** Copy text to the clipboard; resolves to whether it worked. */

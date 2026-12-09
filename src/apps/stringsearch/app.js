@@ -5,6 +5,14 @@
 //
 // Location hash: `#q=<string>&s=<all|iliad|scholia>&t=<diplomatic|normalized>[&p=<passage>]`.
 (function () {
+  initMarksSwitch();
+  onMarksChange(() => {   // the text index has changed in place: search again
+    indexes.delete('diplomatic');
+    if (!release) return;
+    const keep = selPassage;
+    search('replace');
+    if (keep && results.includes(keep)) { selPassage = keep; renderList(); showPassage(keep); go('replace'); }
+  });
   const $ = id => document.getElementById(id);
   const LIMIT = 60;                // passages listed at once, per text
   const DEBOUNCE = 250;

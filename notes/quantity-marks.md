@@ -1,0 +1,9 @@
+# Quantity marks and floating diaeresis: `_`, `^`, `+`
+
+The TEI sources of the diplomatic texts use three characters for what Unicode cannot encode in sequences: `_` (long vowel), `^` (short vowel) and `+` (floating diaeresis).
+
+- **Building releases** (`hmt-mom.html`): the characters are *dropped* from the normalized editions and kept in the diplomatic ones. The omission bracket U+2E0C is dropped from the normalized editions too; it stays in the diplomatic ones, and the **Quantity marks** switch does not affect it. (They are valid characters of Greek text; see `src/valid-chars.js`.)
+- **Displaying diplomatic texts**: apps that show diplomatic text have a header switch **Quantity marks** (on by default). Off, the three characters are left out of every diplomatic text shown, including the text searched by the search apps. Normalized texts are never changed. The choice is remembered in the browser and shared by the apps and tabs that can read it.
+- **How it works**: `src/text-marks.js` holds the choice; `src/text-index.js` keeps the texts as the release has them (`raw`) and sets the displayed ones in place when the choice changes; apps that draw their text once (the Iliad and scholia readers, the search apps) listen with `onMarksChange` and draw again. The popups of the DSE check apps read their texts as the release has them and apply the choice with `forDisplay` when they show them.
+- **Not affected**: `charusage.html` and the character checks of the MOM apps (they count and validate the characters as they are in the release); `propernames.html` (it finds a form by its literal occurrence in the diplomatic text, so it keeps the text as it is); `lemmatizedsearch.html` (it reads the normalized text).
+- **Apps with the switch**: `codices`, `images`, `iliad-scholia` (and its `-columns`, `-image`, `all-scholia` and `editorial` variants), `stringsearch`, `stringcounter`, `propernamesearch`, `dse-check`, `dsecheck-books`, `dsecheck-paginated`.

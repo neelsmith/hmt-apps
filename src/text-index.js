@@ -4,6 +4,7 @@
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
 import { ctsVersionOf } from './hmt-release.js';
+import { stripMarks, isDiplomaticUrn, marksShown, onMarksChange } from './text-marks.js';
 
 /**
  * Passages of one text (a version or exemplar), in the order of the release.
@@ -12,6 +13,7 @@ import { ctsVersionOf } from './hmt-release.js';
  * @property {string[]} refs                  Passage references, in order.
  * @property {string[]} texts                 Passage text, parallel to `refs`.
  * @property {Map<string, number>} pos        Reference -> position in `refs`.
+ * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` leaves out `_`, `^` and `+` when the reader chose that (see `text-marks.js`).
  */
 
 /** Preferred order of exemplar kinds when listing the texts of a version. */
@@ -42,8 +44,26 @@ export function buildTextIndex(release) {
     t.refs.push(m[2]);
     t.texts.push(text);
   }
+  for (const t of map.values()) if (isDiplomaticUrn(t.urn)) { t.raw = t.texts.slice(); showMarks(t); markedIndexes.add(new WeakRef(t)); }
   return map;
 }
+
+/** The diplomatic texts that follow the reader's choice about `_`, `^` and `+`.  @type {Set<WeakRef<TextIndex>>} */
+const markedIndexes = new Set();
+
+/** Set the texts of a diplomatic text index to what the reader chose, in place.  @param {TextIndex} t */
+function showMarks(t) {
+  if (!t.raw) return;
+  const shown = marksShown();
+  for (let i = 0; i < t.raw.length; i++) t.texts[i] = shown ? t.raw[i] : stripMarks(t.raw[i]);
+}
+
+onMarksChange(() => {
+  for (const ref of [...markedIndexes]) {
+    const t = ref.deref();
+    if (t) showMarks(t); else markedIndexes.delete(ref);
+  }
+});
 
 /** @type {WeakMap<Map<string, TextIndex>, Map<string, {urn: string, kind: string}[]>>} */
 const versionTexts = new WeakMap();

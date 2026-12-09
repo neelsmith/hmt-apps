@@ -154,6 +154,15 @@
     const cw = document.createElement('span'); cw.className = 'what'; cw.textContent = 'the code points of the texts on all the pages of the codex';
     cu.append(cw);
     ul.appendChild(cu);
+    // Scholia without DSE records, by book of the Iliad: it takes no page or codex, only the release.
+    const bu = document.createElement('li');
+    const ba = document.createElement('a');
+    appLink(ba, 'dsecheck-books');
+    ba.target = '_blank'; ba.rel = 'noopener';
+    ba.textContent = 'DSE check by book';
+    const bw = document.createElement('span'); bw.className = 'what'; bw.textContent = 'scholia without a DSE record, grouped by the book of the Iliad they comment on';
+    bu.append(ba, bw);
+    ul.appendChild(bu);
   }
 
   /** Menu of the pages of the chosen codex. */
