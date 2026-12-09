@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.3.0">
+<meta name="app-version" content="0.4.0">
 <title>HMT MOM</title>
 <style>
   :root {
@@ -55,7 +55,7 @@
 <header>
   <h1>HMT MOM</h1>
   <span id="status" role="status">Looking for the repository above this page…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.3.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.4.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
 </header>
 
 <main>
@@ -1305,7 +1305,7 @@ const MOM_DSE_HEADER = 'dse-header.cex';
 const MOM_CATALOG = 'textconfigs/catalog.cex';
 const MOM_CITATION = 'textconfigs/citation.cex';
 /** The two ways of citing a TEI file that are understood. */
-const MOM_SCHEMES = ['TEIDivLine', 'TEIThreeDivsGrouped'];
+const MOM_SCHEMES = ['TEIDivLine', 'TEIThreeDivsGrouped', 'TEIDivAb', 'simpleAb'];
 
 /**
  * One line of `citation.cex`.
@@ -1350,6 +1350,9 @@ function splitCtsUrn(urn) {
 }
 
 // --- text of the editions ---------------------------------------------------------
+
+/** Marks that the diplomatic texts use for what Unicode cannot encode: `_` and `^` (vowel quantity) and `+` (floating diaeresis), and the omission bracket U+2E0C.  They are dropped from the normalized editions. */
+const NORMALIZED_DROP = /[_^+\u2E0C]/g;
 
 /** Children of a `choice` that belong to the diplomatic edition only, and to the normalized edition only. */
 const DIPLOMATIC_ONLY = new Set(['abbr', 'sic', 'orig']);
@@ -1449,6 +1452,45 @@ function scholiaPassages(root, work, book) {
   for (const { book: b, n, el: sch } of scholionDivs(root, work, book)) {
     for (const part of childrenNamed(sch, 'div')) {
       if (part.attrs.n === 'lemma' || part.attrs.n === 'comment') out.push({ ref: `${b}.${n}.${part.attrs.n}`, el: part });
+    }
+  }
+  return out;
+}
+
+/**
+ * A text with two tiers of citation (`TEIDivAb`, as the *Chrestomathy* of Proclus): the `ab` elements of `/TEI/text/body/div`,
+ * cited `div.ab` by their `n` attributes.  A `div` or `ab` with no `n` is skipped.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} section  Only this `div`, or every one if empty.
+ * @returns {TeiPassage[]}
+ */
+function divAbPassages(root, section) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const text of childrenNamed(root, 'text')) {
+    for (const body of childrenNamed(text, 'body')) {
+      for (const div of childrenNamed(body, 'div')) {
+        const d = div.attrs.n;
+        if (!d || (section && d !== section)) continue;
+        for (const ab of childrenNamed(div, 'ab')) if (ab.attrs.n) out.push({ ref: `${d}.${ab.attrs.n}`, el: ab });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * A text with one tier of citation (`simpleAb`, as *On Signs* of Aristonicus): the `ab` elements of `/TEI/text/body`, cited by their `n` attributes.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} only  Only this `ab`, or every one if empty.
+ * @returns {TeiPassage[]}
+ */
+function simpleAbPassages(root, only) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const text of childrenNamed(root, 'text')) {
+    for (const body of childrenNamed(text, 'body')) {
+      for (const ab of childrenNamed(body, 'ab')) if (ab.attrs.n && (!only || ab.attrs.n === only)) out.push({ ref: ab.attrs.n, el: ab });
     }
   }
   return out;
@@ -1557,7 +1599,10 @@ function makeEditions(row, root) {
   /** @type {Record<string, string[]>} */
   const details = {};
   const { version, work, passage } = splitCtsUrn(row.urn);
-  const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage) : scholiaPassages(root, work, passage);
+  const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage)
+    : row.scheme === 'TEIDivAb' ? divAbPassages(root, passage)
+    : row.scheme === 'simpleAb' ? simpleAbPassages(root, passage)
+    : scholiaPassages(root, work, passage);
   if (!found.length) warnings.push(`${row.urn}: no passages found in ${row.file}`);
   /** @type {Edition[]} */
   const editions = [];
@@ -1570,7 +1615,7 @@ function makeEditions(row, root) {
     for (const p of found) {
       if (seen.has(p.ref)) { if (kind === 'diplomatic') warnings.push(`${row.urn}: ${p.ref} occurs more than once in ${row.file} (the first is kept)`); continue; }
       seen.add(p.ref);
-      const text = teiText(p.el, kind);
+      const text = kind === 'normalized' ? teiText(p.el, kind).replace(NORMALIZED_DROP, '') : teiText(p.el, kind);
       if (kind === 'diplomatic' && hasSourceBackTick(p.el)) ticks.push(p.ref);
       if (!text) { if (!(row.scheme === 'TEIThreeDivsGrouped' && p.ref.endsWith('.lemma'))) empties.push(`${version}${p.ref}`); continue; }   // an empty scholion lemma is left out without a warning
       if (text.includes('|')) bars.push(`${version}${p.ref}`);
@@ -1826,9 +1871,94 @@ function memorySource(files) {
 <script>
 // @ts-check
 /**
+ * Three characters that the diplomatic texts use for what Unicode cannot encode: `_` and `^` (vowel quantity: long and
+ * short) and `+` (a floating diaeresis).  The reader can have them shown (the default) or left out wherever a diplomatic
+ * text is displayed; the normalized texts do not have them.  The choice is made with the switch "Quantity marks" in the
+ * header of an app (`initMarksSwitch`), is remembered in the browser when it lets the page keep it, and is shared by the
+ * apps and tabs that can read it.  The text index (`text-index.js`) applies it to the diplomatic texts it holds, and calls
+ * the functions given to `onMarksChange` when it changes, so that an app can draw what it shows again.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The characters. */
+const MARK_CHARS = '_^+';
+const MARKS_RE = /[_^+]/g;
+
+/** A text without the marks.  @param {string} text */
+function stripMarks(text) { return text.replace(MARKS_RE, ''); }
+
+/**
+ * A text as it is displayed: without the marks if it is a diplomatic text and the reader chose that.  For texts that an app
+ * holds as the release has them (the text index does this itself).
+ * @param {string} text
+ * @param {string} kind  `diplomatic`, `normalized`, or the name of an exemplar.
+ */
+function forDisplay(text, kind) { return kind === 'diplomatic' && !mkShown ? stripMarks(text) : text; }
+
+/** Is this the URN of a diplomatic text (an exemplar `….diplomatic:`)?  @param {string} workUrn */
+function isDiplomaticUrn(workUrn) { return /\.diplomatic:/.test(workUrn); }
+
+const MK_KEY = 'hmt-apps.quantity-marks';
+let mkShown = true;
+/** @type {Set<(shown: boolean) => void>} */
+const mkListeners = new Set();
+
+/** The stored choice (true: shown), or null if there is none or the browser will not say. */
+function mkStored() {
+  try { const v = localStorage.getItem(MK_KEY); return v === null ? null : v === '1'; } catch { return null; }
+}
+
+if (typeof localStorage !== 'undefined') { const v = mkStored(); if (v !== null) mkShown = v; }
+
+/** Are the marks shown in diplomatic texts? */
+function marksShown() { return mkShown; }
+
+/** Call a function when the choice changes (with the new choice).  @param {(shown: boolean) => void} fn */
+function onMarksChange(fn) { mkListeners.add(fn); }
+
+/**
+ * Make the choice.
+ * @param {boolean} shown
+ * @param {boolean} [remember]  Keep it in the browser (default).
+ */
+function setMarksShown(shown, remember = true) {
+  if (shown === mkShown) return;
+  mkShown = shown;
+  if (remember) { try { localStorage.setItem(MK_KEY, shown ? '1' : '0'); } catch { /* not kept */ } }
+  for (const fn of [...mkListeners]) fn(shown);
+}
+
+/** Put the switch "Quantity marks" in the header of the app (`.appmeta`), before the version. */
+function initMarksSwitch() {
+  const meta = typeof document !== 'undefined' ? document.querySelector('.appmeta') : null;
+  if (!meta || meta.querySelector('.marksswitch')) return;
+  const st = document.createElement('style');
+  st.textContent = '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .marksswitch input { margin: 0; }';
+  document.head.appendChild(st);
+  const label = document.createElement('label');
+  label.className = 'marksswitch';
+  label.title = 'In diplomatic texts: show the characters _ and ^ (vowel quantity) and + (floating diaeresis), or leave them out.';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = mkShown;
+  box.addEventListener('change', () => setMarksShown(box.checked));
+  label.append(box, 'Quantity marks');
+  meta.insertBefore(label, meta.querySelector('.version'));
+  onMarksChange(shown => { box.checked = shown; });
+  window.addEventListener('storage', e => {
+    if (e.key === MK_KEY && e.newValue !== null) setMarksShown(e.newValue === '1', false);
+  });
+}
+
+</script>
+<script>
+// @ts-check
+/**
  * Shared lookup of CTS passage text in a release.  Used by several apps.
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
+
 
 /**
  * Passages of one text (a version or exemplar), in the order of the release.
@@ -1837,6 +1967,7 @@ function memorySource(files) {
  * @property {string[]} refs                  Passage references, in order.
  * @property {string[]} texts                 Passage text, parallel to `refs`.
  * @property {Map<string, number>} pos        Reference -> position in `refs`.
+ * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` leaves out `_`, `^` and `+` when the reader chose that (see `text-marks.js`).
  */
 
 /** Preferred order of exemplar kinds when listing the texts of a version. */
@@ -1867,8 +1998,26 @@ function buildTextIndex(release) {
     t.refs.push(m[2]);
     t.texts.push(text);
   }
+  for (const t of map.values()) if (isDiplomaticUrn(t.urn)) { t.raw = t.texts.slice(); showMarks(t); markedIndexes.add(new WeakRef(t)); }
   return map;
 }
+
+/** The diplomatic texts that follow the reader's choice about `_`, `^` and `+`.  @type {Set<WeakRef<TextIndex>>} */
+const markedIndexes = new Set();
+
+/** Set the texts of a diplomatic text index to what the reader chose, in place.  @param {TextIndex} t */
+function showMarks(t) {
+  if (!t.raw) return;
+  const shown = marksShown();
+  for (let i = 0; i < t.raw.length; i++) t.texts[i] = shown ? t.raw[i] : stripMarks(t.raw[i]);
+}
+
+onMarksChange(() => {
+  for (const ref of [...markedIndexes]) {
+    const t = ref.deref();
+    if (t) showMarks(t); else markedIndexes.delete(ref);
+  }
+});
 
 /** @type {WeakMap<Map<string, TextIndex>, Map<string, {urn: string, kind: string}[]>>} */
 const versionTexts = new WeakMap();
@@ -4024,7 +4173,8 @@ const VALID_RANGES = [
   [0x002C, 0x002C],
   [0x002E, 0x002E],
   [0x003A, 0x003A],
-  [0x005F, 0x005F],
+  [0x005E, 0x005F],
+  [0x00B6, 0x00B6],
   [0x037E, 0x037E],
   [0x0386, 0x0386],
   [0x0388, 0x038A],
@@ -5140,6 +5290,15 @@ if (typeof document !== 'undefined') {
     const cw = document.createElement('span'); cw.className = 'what'; cw.textContent = 'the code points of the texts on all the pages of the codex';
     cu.append(cw);
     ul.appendChild(cu);
+    // Scholia without DSE records, by book of the Iliad: it takes no page or codex, only the release.
+    const bu = document.createElement('li');
+    const ba = document.createElement('a');
+    appLink(ba, 'dsecheck-books');
+    ba.target = '_blank'; ba.rel = 'noopener';
+    ba.textContent = 'DSE check by book';
+    const bw = document.createElement('span'); bw.className = 'what'; bw.textContent = 'scholia without a DSE record, grouped by the book of the Iliad they comment on';
+    bu.append(ba, bw);
+    ul.appendChild(bu);
   }
 
   /** Menu of the pages of the chosen codex. */

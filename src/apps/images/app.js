@@ -9,6 +9,7 @@
 // `?images=<image URN>,<image URN>,…` treats the list as a collection: the light box shows just those images, in that order
 // (an entry may carry a region, `…@x,y,w,h`).  Choosing an image adds it as `&image=…`; Back returns to the list.
 (function () {
+  initMarksSwitch();
   const $ = id => document.getElementById(id);
   const proto = location.protocol;
   const THUMB_W = 240;

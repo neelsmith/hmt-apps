@@ -631,9 +631,94 @@ async function readReleaseFile(file) {
 <script>
 // @ts-check
 /**
+ * Three characters that the diplomatic texts use for what Unicode cannot encode: `_` and `^` (vowel quantity: long and
+ * short) and `+` (a floating diaeresis).  The reader can have them shown (the default) or left out wherever a diplomatic
+ * text is displayed; the normalized texts do not have them.  The choice is made with the switch "Quantity marks" in the
+ * header of an app (`initMarksSwitch`), is remembered in the browser when it lets the page keep it, and is shared by the
+ * apps and tabs that can read it.  The text index (`text-index.js`) applies it to the diplomatic texts it holds, and calls
+ * the functions given to `onMarksChange` when it changes, so that an app can draw what it shows again.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The characters. */
+const MARK_CHARS = '_^+';
+const MARKS_RE = /[_^+]/g;
+
+/** A text without the marks.  @param {string} text */
+function stripMarks(text) { return text.replace(MARKS_RE, ''); }
+
+/**
+ * A text as it is displayed: without the marks if it is a diplomatic text and the reader chose that.  For texts that an app
+ * holds as the release has them (the text index does this itself).
+ * @param {string} text
+ * @param {string} kind  `diplomatic`, `normalized`, or the name of an exemplar.
+ */
+function forDisplay(text, kind) { return kind === 'diplomatic' && !mkShown ? stripMarks(text) : text; }
+
+/** Is this the URN of a diplomatic text (an exemplar `….diplomatic:`)?  @param {string} workUrn */
+function isDiplomaticUrn(workUrn) { return /\.diplomatic:/.test(workUrn); }
+
+const MK_KEY = 'hmt-apps.quantity-marks';
+let mkShown = true;
+/** @type {Set<(shown: boolean) => void>} */
+const mkListeners = new Set();
+
+/** The stored choice (true: shown), or null if there is none or the browser will not say. */
+function mkStored() {
+  try { const v = localStorage.getItem(MK_KEY); return v === null ? null : v === '1'; } catch { return null; }
+}
+
+if (typeof localStorage !== 'undefined') { const v = mkStored(); if (v !== null) mkShown = v; }
+
+/** Are the marks shown in diplomatic texts? */
+function marksShown() { return mkShown; }
+
+/** Call a function when the choice changes (with the new choice).  @param {(shown: boolean) => void} fn */
+function onMarksChange(fn) { mkListeners.add(fn); }
+
+/**
+ * Make the choice.
+ * @param {boolean} shown
+ * @param {boolean} [remember]  Keep it in the browser (default).
+ */
+function setMarksShown(shown, remember = true) {
+  if (shown === mkShown) return;
+  mkShown = shown;
+  if (remember) { try { localStorage.setItem(MK_KEY, shown ? '1' : '0'); } catch { /* not kept */ } }
+  for (const fn of [...mkListeners]) fn(shown);
+}
+
+/** Put the switch "Quantity marks" in the header of the app (`.appmeta`), before the version. */
+function initMarksSwitch() {
+  const meta = typeof document !== 'undefined' ? document.querySelector('.appmeta') : null;
+  if (!meta || meta.querySelector('.marksswitch')) return;
+  const st = document.createElement('style');
+  st.textContent = '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .marksswitch input { margin: 0; }';
+  document.head.appendChild(st);
+  const label = document.createElement('label');
+  label.className = 'marksswitch';
+  label.title = 'In diplomatic texts: show the characters _ and ^ (vowel quantity) and + (floating diaeresis), or leave them out.';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = mkShown;
+  box.addEventListener('change', () => setMarksShown(box.checked));
+  label.append(box, 'Quantity marks');
+  meta.insertBefore(label, meta.querySelector('.version'));
+  onMarksChange(shown => { box.checked = shown; });
+  window.addEventListener('storage', e => {
+    if (e.key === MK_KEY && e.newValue !== null) setMarksShown(e.newValue === '1', false);
+  });
+}
+
+</script>
+<script>
+// @ts-check
+/**
  * Shared lookup of CTS passage text in a release.  Used by several apps.
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
+
 
 /**
  * Passages of one text (a version or exemplar), in the order of the release.
@@ -642,6 +727,7 @@ async function readReleaseFile(file) {
  * @property {string[]} refs                  Passage references, in order.
  * @property {string[]} texts                 Passage text, parallel to `refs`.
  * @property {Map<string, number>} pos        Reference -> position in `refs`.
+ * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` leaves out `_`, `^` and `+` when the reader chose that (see `text-marks.js`).
  */
 
 /** Preferred order of exemplar kinds when listing the texts of a version. */
@@ -672,8 +758,26 @@ function buildTextIndex(release) {
     t.refs.push(m[2]);
     t.texts.push(text);
   }
+  for (const t of map.values()) if (isDiplomaticUrn(t.urn)) { t.raw = t.texts.slice(); showMarks(t); markedIndexes.add(new WeakRef(t)); }
   return map;
 }
+
+/** The diplomatic texts that follow the reader's choice about `_`, `^` and `+`.  @type {Set<WeakRef<TextIndex>>} */
+const markedIndexes = new Set();
+
+/** Set the texts of a diplomatic text index to what the reader chose, in place.  @param {TextIndex} t */
+function showMarks(t) {
+  if (!t.raw) return;
+  const shown = marksShown();
+  for (let i = 0; i < t.raw.length; i++) t.texts[i] = shown ? t.raw[i] : stripMarks(t.raw[i]);
+}
+
+onMarksChange(() => {
+  for (const ref of [...markedIndexes]) {
+    const t = ref.deref();
+    if (t) showMarks(t); else markedIndexes.delete(ref);
+  }
+});
 
 /** @type {WeakMap<Map<string, TextIndex>, Map<string, {urn: string, kind: string}[]>>} */
 const versionTexts = new WeakMap();
@@ -2959,6 +3063,8 @@ if (typeof document !== 'undefined') {
 // With <body data-scholia="all"> (the all-scholia page) a line counts the scholia
 // on the same passage in any version of the Iliad, not only in the version shown.
 (function () {
+  initMarksSwitch();
+  onMarksChange(() => { if (!release) return; spanCache.clear(); if (!$('results').hidden) show(); });   // the text index has changed in place
   const MAX_ROWS = 2000;
   const MAX_PAGES = 40;
   const WOVEN = document.body.dataset.text === 'interwoven';

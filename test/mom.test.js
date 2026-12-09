@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
 import {
-  parseCitation, splitCtsUrn, teiText, divLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
+  parseCitation, splitCtsUrn, teiText, divLinePassages, divAbPassages, simpleAbPassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
   scholiaCommentary, commentaryBlocks, hasSourceBackTick, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
 } from '../src/mom.js';
 import { parseRelease } from '../src/hmt-release.js';
@@ -66,6 +66,49 @@ const SCHOLIA = `<TEI><text><group n="23">
 </div></body></text>
 <text n="msAint"><body><div n="7" type="scholion"><div n="lemma"><p>int</p></div><div n="comment"><p>int comment</p></div></div></body></text>
 </group><group n="24"><text n="msA"><body><div n="1" type="scholion"><div n="lemma"><p>b24</p></div></div></body></text></group></text></TEI>`;
+
+const PROCLUS = `<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
+<div n="Homer"><ab n="title">‡ Πρόκλου</ab><ab n="1">ἐπῶν <choice><sic>α</sic><corr>β</corr></choice></ab><ab>no n</ab></div>
+<div n="Cycle"><ab n="1">κύκλος</ab></div><div><ab n="9">no div n</ab></div></body></text></TEI>`;
+const ARISTO = `<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
+<ab n="1"><gap/> ἦ τὸ <q>ἔφη</q>.</ab>
+<ab n="2"><cit><q>πέφραδε</q><ref>urn:cts:greekLit:tlg0012.tlg001:14.500</ref></cit> text</ab><ab>no n</ab>
+</body></text></TEI>`;
+
+test('divAbPassages and simpleAbPassages: the two tiers of div/ab, the single tier of ab', () => {
+  assert.deepEqual(divAbPassages(parseXml(PROCLUS), '').map(p => p.ref), ['Homer.title', 'Homer.1', 'Cycle.1']);
+  assert.deepEqual(divAbPassages(parseXml(PROCLUS), 'Cycle').map(p => p.ref), ['Cycle.1']);
+  assert.deepEqual(simpleAbPassages(parseXml(ARISTO), '').map(p => p.ref), ['1', '2']);
+  assert.deepEqual(simpleAbPassages(parseXml(ARISTO), '2').map(p => p.ref), ['2']);
+});
+
+test('makeEditions: `_`, `^` and `+` are dropped from the normalized edition and kept in the diplomatic', () => {
+  const xml = ILIAD.replace('κατα πτόλιν', 'κατα_ πτ^όλιν +');
+  const { editions } = makeEditions({ urn: 'urn:cts:greekLit:tlg0012.tlg001.msA:23', file: 'i.xml', scheme: 'TEIDivLine' }, parseXml(xml));
+  const by = Object.fromEntries(editions.map(e => [e.kind, e.passages[0].text]));
+  assert.match(by.diplomatic, /κατα_ πτ\^όλιν \+/);
+  assert.match(by.normalized, /κατα πτόλιν /);
+  assert.ok(!/[_^+]/.test(by.normalized));
+});
+
+test('makeEditions: the omission bracket U+2E0C is dropped from the normalized edition and kept in the diplomatic', () => {
+  const xml = ILIAD.replace('κατα πτόλιν', 'κατα \u2E0Cπτόλιν');
+  const { editions } = makeEditions({ urn: 'urn:cts:greekLit:tlg0012.tlg001.msA:23', file: 'i.xml', scheme: 'TEIDivLine' }, parseXml(xml));
+  const by = Object.fromEntries(editions.map(e => [e.kind, e.passages[0].text]));
+  assert.ok(by.diplomatic.includes('\u2E0C'));
+  assert.ok(!by.normalized.includes('\u2E0C'));
+});
+
+test('makeEditions: TEIDivAb and simpleAb texts, with the content of ref left out', () => {
+  const a = makeEditions({ urn: 'urn:cts:greekLit:tlg4036.tlg023.va:', file: 'p.xml', scheme: 'TEIDivAb' }, parseXml(PROCLUS));
+  assert.deepEqual(a.editions.map(e => e.urn), ['urn:cts:greekLit:tlg4036.tlg023.va.diplomatic:', 'urn:cts:greekLit:tlg4036.tlg023.va.normalized:']);
+  assert.deepEqual(a.editions[0].passages.map(p => [p.ref, p.text]), [['Homer.title', '‡ Πρόκλου'], ['Homer.1', 'ἐπῶν α'], ['Cycle.1', 'κύκλος']]);
+  assert.equal(a.editions[1].passages[1].text, 'ἐπῶν β');
+  const b = makeEditions({ urn: 'urn:cts:hmt:aristonicus.signs.msA:', file: 'a.xml', scheme: 'simpleAb' }, parseXml(ARISTO));
+  assert.equal(b.editions[0].urn, 'urn:cts:hmt:aristonicus.signs.msA.diplomatic:');
+  assert.deepEqual(b.editions[0].passages.map(p => [p.ref, p.text]), [['1', 'ἦ τὸ ἔφη.'], ['2', 'πέφραδε text']]);
+  assert.equal(ctsDataBlock(b.editions[0]).split('\n')[1], 'urn:cts:hmt:aristonicus.signs.msA.diplomatic:1|ἦ τὸ ἔφη.');
+});
 
 test('divLinePassages: lines cited book.line, one book if given', () => {
   const root = parseXml(ILIAD);

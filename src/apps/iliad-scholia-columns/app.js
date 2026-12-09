@@ -3,6 +3,8 @@
 // version, the scholia indexed to that version.  Uses the shared sources inlined ahead of this file (see index.html).
 // Address: `?text=<version URN>[.kind]:<passage>`, as in iliad-scholia.html.
 (function () {
+  initMarksSwitch();
+  onMarksChange(() => { if (build && !$('results').hidden) show(); });   // the text index has changed in place
   const $ = id => document.getElementById(id);
 
   /** @type {Map<string, any>} */ let textIndex = new Map();

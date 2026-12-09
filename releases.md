@@ -2,9 +2,13 @@
 
 ## Repository version tag
 
-Current version:  **0.19.2**
+Current version:  **0.20.0**
 
-**0.19.2**, *?*:
+**0.20.0**, *?*:
+
+
+- mods to `hmt-mom.html`
+- optional display of "markup" characters in diplomatic texts across all text display apps
 
 
 **0.19.1**, *Dec. 8, 2026*:
@@ -128,9 +132,13 @@ Current version:  **0.19.2**
 **0.1.0**, *Nov. 17, 2026*: initial release. Shared code to parse a release of the HMT archive, and two initial apps, an *Iliad* + *scholia* reader, and a Venetus A facsimile reader.
 
 
-## Facsimiles views
+## Facsimile views
 
 ### `codices.html`
+
+**0.4.3**, *Dec. 1, 2026*: 
+
+- adds option for display of quantity marks
 
 **0.4.2**, *Dec. 1, 2026*: 
 
@@ -158,6 +166,11 @@ Current version:  **0.19.2**
 
 ### `iliad-scholia-image.html`
 
+**0.1.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
+
 **0.1.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -168,6 +181,10 @@ Current version:  **0.19.2**
 ## Apps starting from  images
 
 ### `images.html`
+
+**0.6.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
 
 **0.6.1**, *Dec. 2, 2026*: 
 
@@ -204,6 +221,11 @@ Current version:  **0.19.2**
 
 ### `iliad-scholia.html`
 
+**0.4.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
+
 **0.4.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -222,6 +244,10 @@ Current version:  **0.19.2**
 
 ### `all-scholia.html`
 
+**0.4.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
 **0.4.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -238,6 +264,11 @@ Current version:  **0.19.2**
 
 ### `editorial.html`
 
+**0.3.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
+
 **0.3.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -253,6 +284,11 @@ Current version:  **0.19.2**
 
 ### `iliad-scholia-columns.html`
 
+**0.1.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
+
 **0.1.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -266,6 +302,11 @@ Current version:  **0.19.2**
 
 
 ### `stringsearch.html`
+
+**0.3.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
 
 **0.3.1**, *Dec. 1, 2026*: 
 
@@ -285,6 +326,11 @@ Current version:  **0.19.2**
 
 
 ### `stringcounter.html`
+
+**0.3.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
 
 **0.3.1**, *Dec. 1, 2026*: 
 
@@ -318,6 +364,11 @@ Current version:  **0.19.2**
 
 
 ### `propernamesearch.html`
+
+**0.4.1**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
 
 **0.4.0**, *Dec. 1, 2026*:  app renamed `propernamesearch.html`
 
@@ -369,6 +420,11 @@ Current version:  **0.19.2**
 
 ### `dse-check.html`
 
+**0.2.3**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
+
 **0.2.2**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -387,6 +443,11 @@ Current version:  **0.19.2**
 ### `dsecheck-paginated.html`
 
 
+**0.1.4**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
+
 **0.1.3**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -403,6 +464,11 @@ Current version:  **0.19.2**
 
 
 ### `dsecheck-books.html`
+
+**0.1.3**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
 
 **0.1.2**, *Dec. 1, 2026*: 
 
@@ -459,9 +525,13 @@ Current version:  **0.19.2**
 
 ### `hmt-mom.html`
 
-**0.3.1**, *Dec. 8, 2026*: 
+**0.4.0**, *Dec. 9, 2026*: 
 
+- adds link to `dsecheck-books.html`
 - in building CEX release, use a single DSE header for all data files in `dse` directory
+- handles expanded list of valid characters, and omits some from normalized editions
+
+
 
 **0.3.0**, *Dec. 7, 2026*: 
 

@@ -31,7 +31,7 @@ export const MOM_DSE_HEADER = 'dse-header.cex';
 export const MOM_CATALOG = 'textconfigs/catalog.cex';
 export const MOM_CITATION = 'textconfigs/citation.cex';
 /** The two ways of citing a TEI file that are understood. */
-export const MOM_SCHEMES = ['TEIDivLine', 'TEIThreeDivsGrouped'];
+export const MOM_SCHEMES = ['TEIDivLine', 'TEIThreeDivsGrouped', 'TEIDivAb', 'simpleAb'];
 
 /**
  * One line of `citation.cex`.
@@ -76,6 +76,9 @@ export function splitCtsUrn(urn) {
 }
 
 // --- text of the editions ---------------------------------------------------------
+
+/** Marks that the diplomatic texts use for what Unicode cannot encode: `_` and `^` (vowel quantity) and `+` (floating diaeresis), and the omission bracket U+2E0C.  They are dropped from the normalized editions. */
+const NORMALIZED_DROP = /[_^+\u2E0C]/g;
 
 /** Children of a `choice` that belong to the diplomatic edition only, and to the normalized edition only. */
 const DIPLOMATIC_ONLY = new Set(['abbr', 'sic', 'orig']);
@@ -175,6 +178,45 @@ export function scholiaPassages(root, work, book) {
   for (const { book: b, n, el: sch } of scholionDivs(root, work, book)) {
     for (const part of childrenNamed(sch, 'div')) {
       if (part.attrs.n === 'lemma' || part.attrs.n === 'comment') out.push({ ref: `${b}.${n}.${part.attrs.n}`, el: part });
+    }
+  }
+  return out;
+}
+
+/**
+ * A text with two tiers of citation (`TEIDivAb`, as the *Chrestomathy* of Proclus): the `ab` elements of `/TEI/text/body/div`,
+ * cited `div.ab` by their `n` attributes.  A `div` or `ab` with no `n` is skipped.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} section  Only this `div`, or every one if empty.
+ * @returns {TeiPassage[]}
+ */
+export function divAbPassages(root, section) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const text of childrenNamed(root, 'text')) {
+    for (const body of childrenNamed(text, 'body')) {
+      for (const div of childrenNamed(body, 'div')) {
+        const d = div.attrs.n;
+        if (!d || (section && d !== section)) continue;
+        for (const ab of childrenNamed(div, 'ab')) if (ab.attrs.n) out.push({ ref: `${d}.${ab.attrs.n}`, el: ab });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * A text with one tier of citation (`simpleAb`, as *On Signs* of Aristonicus): the `ab` elements of `/TEI/text/body`, cited by their `n` attributes.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} only  Only this `ab`, or every one if empty.
+ * @returns {TeiPassage[]}
+ */
+export function simpleAbPassages(root, only) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const text of childrenNamed(root, 'text')) {
+    for (const body of childrenNamed(text, 'body')) {
+      for (const ab of childrenNamed(body, 'ab')) if (ab.attrs.n && (!only || ab.attrs.n === only)) out.push({ ref: ab.attrs.n, el: ab });
     }
   }
   return out;
@@ -283,7 +325,10 @@ export function makeEditions(row, root) {
   /** @type {Record<string, string[]>} */
   const details = {};
   const { version, work, passage } = splitCtsUrn(row.urn);
-  const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage) : scholiaPassages(root, work, passage);
+  const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage)
+    : row.scheme === 'TEIDivAb' ? divAbPassages(root, passage)
+    : row.scheme === 'simpleAb' ? simpleAbPassages(root, passage)
+    : scholiaPassages(root, work, passage);
   if (!found.length) warnings.push(`${row.urn}: no passages found in ${row.file}`);
   /** @type {Edition[]} */
   const editions = [];
@@ -296,7 +341,7 @@ export function makeEditions(row, root) {
     for (const p of found) {
       if (seen.has(p.ref)) { if (kind === 'diplomatic') warnings.push(`${row.urn}: ${p.ref} occurs more than once in ${row.file} (the first is kept)`); continue; }
       seen.add(p.ref);
-      const text = teiText(p.el, kind);
+      const text = kind === 'normalized' ? teiText(p.el, kind).replace(NORMALIZED_DROP, '') : teiText(p.el, kind);
       if (kind === 'diplomatic' && hasSourceBackTick(p.el)) ticks.push(p.ref);
       if (!text) { if (!(row.scheme === 'TEIThreeDivsGrouped' && p.ref.endsWith('.lemma'))) empties.push(`${version}${p.ref}`); continue; }   // an empty scholion lemma is left out without a warning
       if (text.includes('|')) bars.push(`${version}${p.ref}`);

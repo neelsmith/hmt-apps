@@ -13,6 +13,7 @@
 // starts off); `?text=<passage URN>` the page of the passage (of the start of a range).  The address of an `image` is
 // kept as given; the others become `?page=…`.  Links, bookmarks and Back work.
 (function () {
+  initMarksSwitch();
   const $ = id => document.getElementById(id);
   const DOCS = document.body.dataset.layers === 'documents';
   /** One colour per document, in the order of `docOrder`. */

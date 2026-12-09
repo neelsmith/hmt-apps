@@ -29,12 +29,15 @@ Only `.cex` files are used; files whose names begin with a dot are ignored. `#!c
 `textconfigs/citation.cex` has a header line `urn|file|citation` and a line for each text: its version URN, with the book the file holds as its passage part (`urn:cts:greekLit:tlg0012.tlg001.msA:23`); the XML file, relative to the repository root; and how it is cited. Two ways are understood; a text with another is skipped with a warning. A text whose version is not in `textconfigs/catalog.cex` is made, with a warning. If the URN names a book, only that book is made.
 
 - `TEIDivLine`, the *Iliad*: the book is the `n` of a `/TEI/text/body/div`, the line the `n` of its `l` elements: `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:23.1`.
+- `TEIDivAb`, a text with two tiers of citation (the *Chrestomathy* of Proclus): the `n` of each `/TEI/text/body/div` and of each `ab` in it, cited `div.ab` (`Homer.1`, `Homer.title`). The passage part of the URN in `citation.cex` may name one `div`; empty, every `div` is used.
+- `simpleAb`, a text with one tier of citation (*On Signs* by Aristonicus): the `n` of each `/TEI/text/body/ab`. The passage part of the URN may name one `ab`; empty, all are used.
 - `TEIThreeDivsGrouped`, scholia: the book is the `n` of a `/TEI/text/group`; the text whose `n` is the work id of the URN (`msAint` for `urn:cts:greekLit:tlg5026.msAint.hmt:`) holds the scholia, `div type="scholion"` with an `n`. Each has child `div`s `lemma`, `ref` and `comment`; the lemma and the comment are citable (`…:23.102.lemma`, `…:23.102.comment`) and the `ref` is not part of the edition. Several texts may share one file (as the five scholia of the repository do).
 
 The exemplar URNs add `.diplomatic` or `.normalized` to the version (`urn:cts:greekLit:tlg5026.msAint.hmt.normalized:23.102.comment`). The text of a passage is the text of all its nodes, except:
 
 - the text of `rs type="waw"` (word as word) is put in backticks (``δια τοῦ `κ`: ξεινοδόκος``);
 - the content of every `ref` element (a citation such as `<ref type="urn">`) is left out, so the editions do not carry the cited URN or the text of a linked title;
+- the characters `_` and `^` (vowel quantity) and `+` (floating diaeresis) are kept in the diplomatic edition and dropped from the normalized one (see `notes/quantity-marks.md`), and so is the omission bracket U+2E0C (always kept in the diplomatic edition; the **Quantity marks** switch does not touch it);
 - in a `choice`, `abbr`, `sic` and `orig` belong to the diplomatic edition only, `expan`, `corr` and `reg` to the normalized, in whichever order they come.
 
 Runs of white space become one space and the ends are trimmed; the content of a `p` is set off by spaces. A passage with no text is left out (with a warning, except for the empty `lemma` of a scholion, which is left out silently; an empty `comment` or `ref` is warned about), a repeated reference is made once (the first), and a `|` in a text becomes a space; each is a warning. A file that is not well-formed XML is a warning naming the line, and its texts are skipped.
@@ -73,6 +76,7 @@ None.
   - **Page summaries**, shown as soon as a codex is chosen (before any page): **MOM light table** (`hmt-mom-viz.html?codex=<codex URN>`), with the codex's total of the three Validate counts in parentheses. Once a page is chosen, the link passes `page=<page URN>` (the table marks that page) and the count is that page's.
 
   Also there, for the whole codex whatever page is chosen: **Character set usage** (`charusage.html?page=<codex URN>`, such as `urn:cite2:hmt:msA.v1:`), with the codex's invalid-character count in parentheses.
+  And **DSE check by book** (`dsecheck-books.html`), which takes no `page`: it opens with the release only.
 
 The counts are those of `hmt-mom-viz.html` (see `notes/app-docs/hmt-mom-viz.md`), found when the first page is chosen. The address's `page` parameter (a page or codex URN) chooses the page when the app opens.
 - **The release goes along:** the assembled release is treated as a dropped release (see `notes/links.md`): its name, *built from the repository*, shows in the header, and a plain click on a link opens the app with it, so the app does not fetch the default release. A middle-click, modifier-click or "open in a new tab" from the menu opens the plain link, without the release. The opening tab must stay open while the new tab loads.
