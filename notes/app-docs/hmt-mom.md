@@ -73,7 +73,7 @@ None.
 ## Links
 
 - **Links for the chosen page**, in three lists, each opening an app in a new tab with the release in use and the URN of the page as its `page` parameter (plain clicks carry the release along; see `notes/links.md`):
-  - **Validate**, each with the number of problems on the page in parentheses: **Character set usage** (`charusage.html`; invalid characters in the page's texts), **DSE check by page** (`dsecheck-paginated.html`; DSE inconsistencies) and **Commentary check** (`commentary-check.html`; scholia not in the commentary index, or indexed to an *Iliad* passage on another page).
+  - **Validate**, each with the number of problems on the page in parentheses: **Character set usage** (`charusage.html`; invalid characters in the page's texts), **DSE check by page** (`dsecheck-paginated.html`; DSE inconsistencies) **Commentary check: scholia not indexed** (`commentary-check.html`; scholia on the page that the commentary index does not name) and **Commentary check: indexed to another page** (the same app; scholia indexed to an *Iliad* passage on a different page). The two kinds of error are counted and linked separately.
   - **Verify**: **DSE completeness** (`codices.html`), **DSE accuracy** (`iliad-scholia-image.html`) and **Named entity tagging** (`propernames.html`).
   - **Page summaries**, shown as soon as a codex is chosen (before any page): **MOM light table** (`hmt-mom-viz.html?codex=<codex URN>`), with the codex's total of the three Validate counts in parentheses. Once a page is chosen, the link passes `page=<page URN>` (the table marks that page) and the count is that page's.
 

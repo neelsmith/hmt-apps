@@ -49,7 +49,7 @@
   }
 
   /** A folding entry per group of scholia, built when first opened. */
-  function groupList(box, findings, build) {
+  function groupList(box, findings, build, openAll = false) {
     box.textContent = '';
     for (const [urn, list] of byGroup(findings)) {
       const d = el('details', 'entry');
@@ -63,6 +63,7 @@
         build(d, list);
       });
       box.appendChild(d);
+      if (openAll) d.open = true;      // a short list is shown open
     }
   }
 
@@ -118,7 +119,7 @@
     const t = $('summary');
     t.textContent = '';
     const head = el('tr');
-    ['Group of scholia', 'Manuscript', 'In editions', 'In index', 'Not indexed', 'Not in editions'].forEach((h, i) => head.appendChild(el('th', i < 2 ? 'l' : '', h)));
+    ['Group of scholia', 'Manuscript', 'In editions', 'In index', 'Not indexed', 'Not in editions', 'Other page'].forEach((h, i) => head.appendChild(el('th', i < 2 ? 'l' : '', h)));
     t.appendChild(head);
     for (const g of c.groups) {
       const tr = el('tr');
@@ -128,6 +129,8 @@
       tr.appendChild(el('td', '', n(g.indexed)));
       tr.appendChild(el('td', g.unindexed ? 'bad' : '', n(g.unindexed)));
       tr.appendChild(el('td', g.missing ? 'bad' : '', n(g.missing)));
+      const off = c.offPage.filter(f => f.group === g.urn).length;      // indexed to an Iliad passage on another page
+      tr.appendChild(el('td', off ? 'bad' : '', n(off)));
       t.appendChild(tr);
     }
 
@@ -135,13 +138,13 @@
     section('un', c.unindexed, 'Every scholion in the editions has an entry in the index.',
       `${plural(c.unindexed.length, 'scholion', 'scholia')} in the editions ${c.unindexed.length === 1 ? 'has' : 'have'} no entry in the index that names an Iliad passage.`);
     chartOf('un', c.unindexed, ['scholion', 'scholia', 'Scholia not indexed']);
-    groupList($('list-un'), c.unindexed, (d, list) => chips(d, list, f => f.ref));
+    groupList($('list-un'), c.unindexed, (d, list) => chips(d, list, f => f.ref), c.scoped && c.unindexed.length <= 40);
 
     // 2. indexed, not in editions
     section('mi', c.missing, 'Every scholion named by the index is in the editions.',
       `${plural(c.missing.length, 'scholion', 'scholia')} named by the index ${c.missing.length === 1 ? 'is' : 'are'} not in the editions.`);
     chartOf('mi', c.missing, ['scholion', 'scholia', 'Scholia not in editions']);
-    groupList($('list-mi'), c.missing, (d, list) => chips(d, list, f => `${f.ref} → ${f.target}`));
+    groupList($('list-mi'), c.missing, (d, list) => chips(d, list, f => `${f.ref} → ${f.target}`), c.scoped && c.missing.length <= 40);
 
     // 3. other page
     const p = c.pages;
@@ -150,13 +153,13 @@
       + `Not compared: ${n(p.noScholionPage)} without a DSE record for the scholion, ${n(p.noIliadPage)} without one for the Iliad passage`
       + (p.otherManuscript ? `, ${n(p.otherManuscript)} naming another manuscript’s Iliad` : '') + '.';
     groupList($('list-off'), c.offPage, (d, list) => findingTable(d, list,
-      ['Scholion', 'Iliad', 'Scholion page', 'Iliad page'], f => [f.ref, f.target, f.scholionPages.join(', '), f.iliadPages.join(', ')]));
+      ['Scholion', 'Iliad', 'Scholion page', 'Iliad page'], f => [f.ref, f.target, f.scholionPages.join(', '), f.iliadPages.join(', ')]), c.scoped && c.offPage.length <= 40);
 
     // 4. unresolved
     $('d-bad').textContent = c.unresolved.length
       ? `${plural(c.unresolved.length, 'index entry', 'index entries')} could not be compared by page, and are listed here.`
       : 'Every Iliad passage named by the index was found.';
-    groupList($('list-bad'), c.unresolved, (d, list) => findingTable(d, list, ['Scholion', 'Iliad', 'Problem'], f => [f.ref, f.target ?? '', f.problem ?? '']));
+    groupList($('list-bad'), c.unresolved, (d, list) => findingTable(d, list, ['Scholion', 'Iliad', 'Problem'], f => [f.ref, f.target ?? '', f.problem ?? '']), c.scoped && c.unresolved.length <= 40);
     for (const [id, list] of [['un', c.unindexed], ['mi', c.missing], ['off', c.offPage], ['bad', c.unresolved]]) {
       const h = $(`c-${id}`).querySelector('h2');
       h.querySelector('.badge')?.remove();
@@ -224,7 +227,7 @@
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
@@ -247,7 +250,7 @@
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (check) { chartOf('un', check.unindexed, ['scholion', 'scholia', 'Scholia not indexed']); chartOf('mi', check.missing, ['scholion', 'scholia', 'Scholia not in editions']); } }, 150); });
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
   })();
 })();

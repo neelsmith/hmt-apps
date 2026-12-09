@@ -6,8 +6,9 @@ Gaps between the commentary index, the editions of the scholia and the DSE. Find
 
 ## User options and display
 
-- A summary table by group of scholia: in editions, in index, not indexed, not in editions.
+- A summary table by group of scholia: in editions, in index, not indexed, not in editions, other page (indexed to an *Iliad* passage on another page).
 - Charts by book, a series for each manuscript: scholia not indexed to an *Iliad* passage; and index entries for scholia not in the editions (a message in place of a chart when there are none).
+- With `page` or `text` and at most 40 findings of a kind, its folding lists are shown open.
 - Folding lists by group: the scholia in each gap; scholia indexed to an *Iliad* passage that is **not on the same page** of the manuscript (page of each; compared only where both have DSE records and the passage is in the same manuscript); and index entries whose *Iliad* passage cannot be found.
 
 ## Optional URL parameters
@@ -23,6 +24,7 @@ Gaps between the commentary index, the editions of the scholia and the DSE. Find
 - `#!ctscatalog` and `#!ctsdata`: the scholia in the editions, and the *Iliad* passages the index points to.
 - `#!datamodels` and `#!citelibrary`: the model that finds the commentary index, and the release name in the status line.
 - The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
+- **Dropped release:** a release dropped on the app (or chosen with its file picker) is used instead of the default one, and so is the release held by the app that opened this page (such as `hmt-mom-archive.html`); its name shows in the header as *Release: name*. See `notes/links.md`.
 
 ## Output options
 

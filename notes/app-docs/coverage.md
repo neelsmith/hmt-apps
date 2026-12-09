@@ -23,6 +23,7 @@ None.
 - `#!datamodels`, `#!citecollections` and `#!citedata`: the codices and their page totals.
 - `#!citelibrary`: the release name in the status line.
 - The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
+- **Dropped release:** a release dropped on the app (or chosen with its file picker) is used instead of the default one, and so is the release held by the app that opened this page (such as `hmt-mom-archive.html`); its name shows in the header as *Release: name*. See `notes/links.md`.
 
 ## Output options
 

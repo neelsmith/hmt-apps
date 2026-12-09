@@ -7,6 +7,7 @@ Current version:  **0.21.1**
 **0.21.1**, **:
 
 - allows `-rc` naming patterns in archival CEX build from `archive.html`
+- bug fixes in `commentary-check.html` and `coverage.html`
 
 **0.21.0**, *Dec. 9, 2026*:
 
@@ -404,6 +405,10 @@ Current version:  **0.21.1**
 
 ### `coverage.html`
 
+**0.3.2**, *Dec. 9, 2026*:
+
+- fixes a bug in loading saved archival CEX files
+
 **0.3.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -419,6 +424,10 @@ Current version:  **0.21.1**
 
 
 ### `commentary-check.html`
+
+**0.2.1**, *Dec. 9, 2027*: 
+
+- fixes a bug in loading saved archival CEX files
 
 **0.2.0**, *Dec. 2, 2027*: Adds optional `text` and `page` parameters to limit the scope of the check.
 
@@ -532,6 +541,11 @@ Current version:  **0.21.1**
 ## Editing new content
 
 ### `hmt-mom.html`
+
+**0.4.1**, *Dec. 9, 2026*: 
+
+- separate out scholia indexed to Iliad passage on wrong page from scholia not indexed to an Iliad passage at all
+
 
 **0.4.0**, *Dec. 9, 2026*: 
 
