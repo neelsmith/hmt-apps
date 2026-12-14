@@ -500,6 +500,26 @@
     toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
 
+  const BROWSE_KEY = 'hmt-apps.codices.browse-app';
+  try { const saved = localStorage.getItem(BROWSE_KEY); if (saved && [...$('browse-app').options].some(o => o.value === saved)) $('browse-app').value = saved; } catch (e) { /* no storage */ }
+  $('browse-app').addEventListener('change', () => { try { localStorage.setItem(BROWSE_KEY, $('browse-app').value); } catch (e) { /* no storage */ } });
+
+  /**
+   * Option-click: open the passage of the topmost rectangle under the pointer in the text browsing app chosen in the menu,
+   * with the passage URN as its `text` parameter.  Only `physical-text` reads texts other than the Iliad, so for any other
+   * passage that app is used instead.
+   */
+  function openAt(clientX, clientY) {
+    const el = document.elementsFromPoint(clientX, clientY).find(e => e.classList && e.classList.contains('roi'));
+    if (!el) return;
+    const passage = /** @type {string} */ (el.dataset.passage);
+    let app = $('browse-app').value;
+    let note = '';
+    if (app !== 'physical-text' && !/^urn:cts:[^:]+:tlg0012\.tlg001\./.test(passage)) { app = 'physical-text'; note = ' (only physical-text.html shows texts other than the Iliad)'; }
+    openApp(appUrl(app, { text: passage }));
+    toast(`Opened ${passageLabel(passage, titles)} in ${app}.html${note}`, false);
+  }
+
   /** Copy the text of the topmost rectangle under the pointer, and select it (with the passages that go with it). A click elsewhere clears the selection. */
   async function copyAt(clientX, clientY) {
     const el = document.elementsFromPoint(clientX, clientY).find(e => e.classList && e.classList.contains('roi'));
@@ -554,6 +574,7 @@
       if (viewer.dragging) return;
       if (e.target instanceof Element && e.target.closest('.roi-layer')) return;   // clicking a region of interest of your own
       if (e.pointerType !== 'mouse') showTipAt(e.clientX, e.clientY);   // touch has no hover: a tap shows the text too
+      if (e.altKey) { openAt(e.clientX, e.clientY); return; }   // Option-click opens the passage in a text app
       copyAt(e.clientX, e.clientY);
     });
     root.addEventListener('wheel', () => hideTip(), { passive: true });
