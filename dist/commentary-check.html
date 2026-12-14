@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.2.0">
+<meta name="app-version" content="0.2.1">
 <title>Commentary check</title>
 <style>
   :root {
@@ -77,7 +77,7 @@
 <header>
   <h1>Commentary check</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/commentary-check/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/commentary-check/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -2614,6 +2614,148 @@ function commentaryCsv(c) {
 
 </script>
 <script>
+// @ts-check
+/**
+ * Carrying a release that was dropped on an app (or chosen with its file picker) to the apps its links open.  A file
+ * has no address that another page could fetch, so the data itself goes from tab to tab with `postMessage`:
+ *
+ * - An app that holds a dropped release opens its links with `openApp` (the link click is taken over by app-links.js),
+ *   keeping the new window's link back to the opener, and remembers the window.
+ * - An app that starts with an opener (`window.opener`) asks it for a release (`loadRelease`).  The opener answers a
+ *   window it opened itself, with the text and the file name, or with nothing if it has none; the new app then reads
+ *   that release instead of fetching the default one.  It becomes a holder too, so its own links carry the release on.
+ * - An app that holds no dropped release changes nothing: its links open without an opener (as plain `noopener`
+ *   links), the new app has no opener, asks nothing and loads the default release as before.
+ *
+ * Messages are only taken from the window that opened this one (when asking) or from windows this one opened (when
+ * answering); the text goes through the usual release parser.  Works between `file://` pages, web servers and GitHub
+ * Pages alike (`postMessage` does not need the pages to share an origin).  Nothing is stored.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+const RS_REQUEST = 'hmt-release-request';
+const RS_DATA = 'hmt-release';
+/** How long a window that has an opener waits for its answer (ms). */
+const RS_WAIT = 2500;
+
+/** @type {{name: string, text: string} | null} */
+let rsShared = null;
+/** @type {Set<Window>} */
+const rsChildren = new Set();
+let rsListening = false;
+
+/** The release that was dropped here, or passed on by the app that opened this one (null if none). */
+function sharedRelease() { return rsShared; }
+
+/**
+ * Remember a dropped release, so that links carry it, and show its name in the header.
+ * @param {string} name  File name.
+ * @param {string} text  The release.
+ */
+function setSharedRelease(name, text) {
+  rsShared = { name, text };
+  if (typeof document !== 'undefined') rsBadge(name);
+}
+
+/** Show (or update) the name of the shared release in the header (`.appmeta`). @param {string} name */
+function rsBadge(name) {
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  let b = /** @type {HTMLElement | null} */ (document.getElementById('shared-release'));
+  if (!b) {
+    b = document.createElement('span');
+    b.id = 'shared-release';
+    b.style.fontWeight = '600';
+    b.title = 'This app uses a release that was dropped on it (or on the app that opened it), not the default one. Links to other apps carry it along.';
+    meta.insertBefore(b, meta.querySelector('.linkswitch') || meta.querySelector('.version'));
+  }
+  b.textContent = `Release: ${name}`;
+}
+
+/**
+ * Parse a release from a dropped or chosen file and keep it for the links.  Use instead of `readReleaseFile`.
+ * @param {File | Blob} file
+ */
+async function readDroppedRelease(file) {
+  const text = await file.text();
+  const release = parseRelease(text);
+  setSharedRelease(/** @type {File} */ (file).name || 'release', text);
+  return release;
+}
+
+/** Answer the windows this one opened when they ask for the release. */
+function rsListen() {
+  if (rsListening) return;
+  rsListening = true;
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.type !== RS_REQUEST) return;
+    const from = /** @type {Window} */ (e.source);
+    if (!from || !rsChildren.has(from)) return;
+    try {
+      from.postMessage(rsShared ? { type: RS_DATA, name: rsShared.name, text: rsShared.text } : { type: RS_DATA }, '*');
+    } catch (err) { /* the window is gone */ }
+  });
+}
+
+/**
+ * Open an app in a new tab.  With a shared release the new tab keeps its opener and will be given the release; without
+ * one it opens as a plain `noopener` tab.
+ * @param {string} href
+ * @returns {Window | null}
+ */
+function openApp(href) {
+  if (rsShared) {
+    const w = window.open(href, '_blank');
+    if (w) { rsChildren.add(w); rsListen(); return w; }
+  }
+  return window.open(href, '_blank', 'noopener');
+}
+
+/**
+ * Ask the window that opened this one for its release.
+ * @param {number} [wait]  Milliseconds to wait for the answer.
+ * @returns {Promise<{name: string, text: string} | null>}  Null if there is no opener, it has none, or it does not answer.
+ */
+function requestSharedRelease(wait = RS_WAIT) {
+  if (typeof window === 'undefined' || !window.opener || window.opener === window || window.opener.closed) return Promise.resolve(null);
+  const opener = window.opener;
+  return new Promise(resolve => {
+    /** @type {any} */ let timer = 0;
+    /** @param {MessageEvent} e */
+    const onMessage = e => {
+      if (e.source !== opener) return;
+      const d = e.data;
+      if (!d || d.type !== RS_DATA) return;
+      finish(typeof d.name === 'string' && typeof d.text === 'string' && d.text ? { name: d.name, text: d.text } : null);
+    };
+    /** @param {{name: string, text: string} | null} v */
+    const finish = v => { clearTimeout(timer); window.removeEventListener('message', onMessage); resolve(v); };
+    window.addEventListener('message', onMessage);
+    timer = setTimeout(() => finish(null), wait);
+    try { opener.postMessage({ type: RS_REQUEST }, '*'); } catch (e) { finish(null); }
+  });
+}
+
+/**
+ * Load the release at startup: the one the opening app holds, if there is one, else the default release.  Use instead
+ * of `fetchRelease()`.
+ */
+async function loadRelease() {
+  const given = await requestSharedRelease();
+  if (given) {
+    try {
+      const release = parseRelease(given.text);
+      setSharedRelease(given.name, given.text);
+      return release;
+    } catch (e) { /* not a release after all: use the default one */ }
+  }
+  return fetchRelease();
+}
+
+</script>
+<script>
 // Browser UI for the commentary check: gaps in the index of scholia to Iliad passages, by list and by
 // bar chart, and scholia indexed to an Iliad passage on another page.  Uses the shared sources
 // inlined ahead of this file (see index.html).
@@ -2665,7 +2807,7 @@ function commentaryCsv(c) {
   }
 
   /** A folding entry per group of scholia, built when first opened. */
-  function groupList(box, findings, build) {
+  function groupList(box, findings, build, openAll = false) {
     box.textContent = '';
     for (const [urn, list] of byGroup(findings)) {
       const d = el('details', 'entry');
@@ -2679,6 +2821,7 @@ function commentaryCsv(c) {
         build(d, list);
       });
       box.appendChild(d);
+      if (openAll) d.open = true;      // a short list is shown open
     }
   }
 
@@ -2734,7 +2877,7 @@ function commentaryCsv(c) {
     const t = $('summary');
     t.textContent = '';
     const head = el('tr');
-    ['Group of scholia', 'Manuscript', 'In editions', 'In index', 'Not indexed', 'Not in editions'].forEach((h, i) => head.appendChild(el('th', i < 2 ? 'l' : '', h)));
+    ['Group of scholia', 'Manuscript', 'In editions', 'In index', 'Not indexed', 'Not in editions', 'Other page'].forEach((h, i) => head.appendChild(el('th', i < 2 ? 'l' : '', h)));
     t.appendChild(head);
     for (const g of c.groups) {
       const tr = el('tr');
@@ -2744,6 +2887,8 @@ function commentaryCsv(c) {
       tr.appendChild(el('td', '', n(g.indexed)));
       tr.appendChild(el('td', g.unindexed ? 'bad' : '', n(g.unindexed)));
       tr.appendChild(el('td', g.missing ? 'bad' : '', n(g.missing)));
+      const off = c.offPage.filter(f => f.group === g.urn).length;      // indexed to an Iliad passage on another page
+      tr.appendChild(el('td', off ? 'bad' : '', n(off)));
       t.appendChild(tr);
     }
 
@@ -2751,13 +2896,13 @@ function commentaryCsv(c) {
     section('un', c.unindexed, 'Every scholion in the editions has an entry in the index.',
       `${plural(c.unindexed.length, 'scholion', 'scholia')} in the editions ${c.unindexed.length === 1 ? 'has' : 'have'} no entry in the index that names an Iliad passage.`);
     chartOf('un', c.unindexed, ['scholion', 'scholia', 'Scholia not indexed']);
-    groupList($('list-un'), c.unindexed, (d, list) => chips(d, list, f => f.ref));
+    groupList($('list-un'), c.unindexed, (d, list) => chips(d, list, f => f.ref), c.scoped && c.unindexed.length <= 40);
 
     // 2. indexed, not in editions
     section('mi', c.missing, 'Every scholion named by the index is in the editions.',
       `${plural(c.missing.length, 'scholion', 'scholia')} named by the index ${c.missing.length === 1 ? 'is' : 'are'} not in the editions.`);
     chartOf('mi', c.missing, ['scholion', 'scholia', 'Scholia not in editions']);
-    groupList($('list-mi'), c.missing, (d, list) => chips(d, list, f => `${f.ref} → ${f.target}`));
+    groupList($('list-mi'), c.missing, (d, list) => chips(d, list, f => `${f.ref} → ${f.target}`), c.scoped && c.missing.length <= 40);
 
     // 3. other page
     const p = c.pages;
@@ -2766,13 +2911,13 @@ function commentaryCsv(c) {
       + `Not compared: ${n(p.noScholionPage)} without a DSE record for the scholion, ${n(p.noIliadPage)} without one for the Iliad passage`
       + (p.otherManuscript ? `, ${n(p.otherManuscript)} naming another manuscript’s Iliad` : '') + '.';
     groupList($('list-off'), c.offPage, (d, list) => findingTable(d, list,
-      ['Scholion', 'Iliad', 'Scholion page', 'Iliad page'], f => [f.ref, f.target, f.scholionPages.join(', '), f.iliadPages.join(', ')]));
+      ['Scholion', 'Iliad', 'Scholion page', 'Iliad page'], f => [f.ref, f.target, f.scholionPages.join(', '), f.iliadPages.join(', ')]), c.scoped && c.offPage.length <= 40);
 
     // 4. unresolved
     $('d-bad').textContent = c.unresolved.length
       ? `${plural(c.unresolved.length, 'index entry', 'index entries')} could not be compared by page, and are listed here.`
       : 'Every Iliad passage named by the index was found.';
-    groupList($('list-bad'), c.unresolved, (d, list) => findingTable(d, list, ['Scholion', 'Iliad', 'Problem'], f => [f.ref, f.target ?? '', f.problem ?? '']));
+    groupList($('list-bad'), c.unresolved, (d, list) => findingTable(d, list, ['Scholion', 'Iliad', 'Problem'], f => [f.ref, f.target ?? '', f.problem ?? '']), c.scoped && c.unresolved.length <= 40);
     for (const [id, list] of [['un', c.unindexed], ['mi', c.missing], ['off', c.offPage], ['bad', c.unresolved]]) {
       const h = $(`c-${id}`).querySelector('h2');
       h.querySelector('.badge')?.remove();
@@ -2840,7 +2985,7 @@ function commentaryCsv(c) {
 
   async function loadFile(file) {
     setStatus(`Reading ${file.name}…`);
-    try { start(await readReleaseFile(file)); }
+    try { start(await readDroppedRelease(file)); }
     catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
   }
 
@@ -2863,7 +3008,7 @@ function commentaryCsv(c) {
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (check) { chartOf('un', check.unindexed, ['scholion', 'scholia', 'Scholia not indexed']); chartOf('mi', check.missing, ['scholion', 'scholia', 'Scholia not in editions']); } }, 150); });
 
   (async function init() {
-    try { start(await fetchRelease()); }
+    try { start(await loadRelease()); }
     catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
   })();
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.4.0">
+<meta name="app-version" content="0.4.1">
 <title>HMT MOM</title>
 <style>
   :root {
@@ -55,7 +55,7 @@
 <header>
   <h1>HMT MOM</h1>
   <span id="status" role="status">Looking for the repository above this page…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.4.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.4.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hmt-mom/">Docs</a></span>
 </header>
 
 <main>
@@ -1306,7 +1306,7 @@ const MOM_DSE_HEADER = 'dse-header.cex';
 const MOM_CATALOG = 'textconfigs/catalog.cex';
 const MOM_CITATION = 'textconfigs/citation.cex';
 /** The two ways of citing a TEI file that are understood. */
-const MOM_SCHEMES = ['TEIDivLine', 'TEIThreeDivsGrouped', 'TEIDivAb', 'simpleAb'];
+const MOM_SCHEMES = ['TEIDivLine', 'TEIDivDivLine', 'TEIThreeDivsGrouped', 'TEIDivAb', 'simpleAb'];
 
 /**
  * One line of `citation.cex`.
@@ -1502,7 +1502,43 @@ function divLinePassages(root, book) {
       for (const div of childrenNamed(body, 'div')) {
         const b = div.attrs.n;
         if (!b || (book && b !== book)) continue;
-        for (const l of childrenNamed(div, 'l')) if (l.attrs.n) out.push({ ref: `${b}.${l.attrs.n}`, el: l });
+        for (const l of citedLines(div)) out.push({ ref: `${b}.${l.attrs.n}`, el: l });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The citable children of a `div` of lines, in document order: its `l` elements and its `head` elements (a title, `<head n="title">`),
+ * those with an `n`.
+ * @param {import('./xml-lite.js').XmlElement} div
+ * @returns {import('./xml-lite.js').XmlElement[]}
+ */
+function citedLines(div) {
+  return div.children.filter(c => typeof c !== 'string' && (localName(c) === 'l' || localName(c) === 'head') && c.attrs.n);
+}
+
+/**
+ * A text with three tiers of citation (`TEIDivDivLine`, as the *Anthology* of the Venetus A): the lines (`l`, and a titling `head`)
+ * of the `div`s in the `div`s of `/TEI/text/body`, cited `book.poem.line` by their `n` attributes.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @param {string} section  Only this outer `div`, or every one if empty.
+ * @returns {TeiPassage[]}
+ */
+function divDivLinePassages(root, section) {
+  /** @type {TeiPassage[]} */
+  const out = [];
+  for (const text of childrenNamed(root, 'text')) {
+    for (const body of childrenNamed(text, 'body')) {
+      for (const outer of childrenNamed(body, 'div')) {
+        const a = outer.attrs.n;
+        if (!a || (section && a !== section)) continue;
+        for (const inner of childrenNamed(outer, 'div')) {
+          const b = inner.attrs.n;
+          if (!b) continue;
+          for (const l of citedLines(inner)) out.push({ ref: `${a}.${b}.${l.attrs.n}`, el: l });
+        }
       }
     }
   }
@@ -1666,7 +1702,7 @@ const MOM_NAME_INDEX_MODEL = 'urn:cite2:cite:datamodels.v1:namedentityindexmodel
  * that is this name: `urn:cts:greekLit:tlg0012.tlg001.msA:1.5@Διὸς[2]`.  Rows are in the order of the text.
  * @param {CitationRow} row
  * @param {import('./xml-lite.js').XmlElement} root
- * @returns {{rows: Record<'pers' | 'place' | 'ethnic', string[]>, warnings: string[]}}
+ * @returns {{rows: Record<'pers' | 'place' | 'ethnic', string[]>, warnings: string[], details: Record<string, string[]>}}  `details` lists the rows (passage and name, then the n as written) behind a warning, by the warning's text.
  */
 function nameIndexRows(row, root) {
   /** @type {Record<'pers' | 'place' | 'ethnic', string[]>} */
@@ -1675,6 +1711,7 @@ function nameIndexRows(row, root) {
   const warnings = [];
   const { version, work, passage } = splitCtsUrn(row.urn);
   const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage)
+    : row.scheme === 'TEIDivDivLine' ? divDivLinePassages(root, passage)
     : row.scheme === 'TEIDivAb' ? divAbPassages(root, passage)
     : row.scheme === 'simpleAb' ? simpleAbPassages(root, passage)
     : scholiaPassages(root, work, passage);
@@ -1686,7 +1723,8 @@ function nameIndexRows(row, root) {
     if (!groups.has(key)) groups.set(key, []);
     /** @type {import('./xml-lite.js').XmlElement[]} */ (groups.get(key)).push(p.el);
   }
-  let notUrn = 0;
+  /** @type {string[]} */
+  const notUrn = [];
   for (const [key, els] of groups) {
     let text = '';
     /** @type {{kind: 'pers' | 'place' | 'ethnic', id: string, form: string, start: number}[]} */
@@ -1705,12 +1743,19 @@ function nameIndexRows(row, root) {
       for (let i = text.indexOf(nm.form); i >= 0; i = text.indexOf(nm.form, i + 1)) at.push(i);
       const k = Math.max(0, at.indexOf(nm.start));
       const number = at.length > 1 ? `[${k + 1}]` : '';
-      if (!/^urn:cite2:/.test(nm.id)) notUrn++;
-      rows[nm.kind].push(`${version}${key}@${form}${number}|${nm.id}`);
+      const line = `${version}${key}@${form}${number}|${nm.id}`;
+      if (!/^urn:cite2:/.test(nm.id)) notUrn.push(line);
+      rows[nm.kind].push(line);
     }
   }
-  if (notUrn) warnings.push(`${row.urn}: ${notUrn} name${notUrn === 1 ? '' : 's'} with an n that is not a CITE2 URN (indexed as written)`);
-  return { rows, warnings };
+  /** @type {Record<string, string[]>} */
+  const details = {};
+  if (notUrn.length) {
+    const w = `${row.urn}: ${notUrn.length} name${notUrn.length === 1 ? '' : 's'} with an n that is not a CITE2 URN (indexed as written)`;
+    warnings.push(w);
+    details[w] = notUrn;
+  }
+  return { rows, warnings, details };
 }
 
 /**
@@ -1747,6 +1792,7 @@ function makeEditions(row, root) {
   const details = {};
   const { version, work, passage } = splitCtsUrn(row.urn);
   const found = row.scheme === 'TEIDivLine' ? divLinePassages(root, passage)
+    : row.scheme === 'TEIDivDivLine' ? divDivLinePassages(root, passage)
     : row.scheme === 'TEIDivAb' ? divAbPassages(root, passage)
     : row.scheme === 'simpleAb' ? simpleAbPassages(root, passage)
     : scholiaPassages(root, work, passage);
@@ -1921,6 +1967,7 @@ async function assembleRelease(source) {
       for (const p of c.pairs) { const k = `${p.scholion}|${p.iliad}`; if (!indexed.has(k)) { indexed.add(k); index.push(p); } }
     }
     const nm = nameIndexRows(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
+    Object.assign(report.details, nm.details);
     report.warnings.push(...nm.warnings);
     for (const kd of NAME_KINDS) nameRows[kd].push(...nm.rows[kd]);
     for (const e of made.editions) {
@@ -5324,7 +5371,8 @@ if (typeof document !== 'undefined') {
   const TARGETS = [
     { list: 'validate-list', name: 'charusage', count: 'invalidChars', label: 'Character set usage', what: 'the code points of the texts on the page' },
     { list: 'validate-list', name: 'dsecheck-paginated', count: 'dse', label: 'DSE check by page', what: 'scholia the DSE does not index, and DSE records for scholia the editions lack, on the page' },
-    { list: 'validate-list', name: 'commentary-check', count: 'commentary', label: 'Commentary check', what: 'scholia on the page missing from the commentary index, or indexed to an Iliad passage on another page' },
+    { list: 'validate-list', name: 'commentary-check', count: 'unindexed', label: 'Commentary check: scholia not indexed', what: 'scholia on the page that the commentary index does not name' },
+    { list: 'validate-list', name: 'commentary-check', count: 'offPage', label: 'Commentary check: indexed to another page', what: 'scholia on the page indexed to an Iliad passage on a different page' },
     { list: 'verify-list', name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
     { list: 'verify-list', name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
     { list: 'verify-list', name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },

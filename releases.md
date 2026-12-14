@@ -2,8 +2,16 @@
 
 ## Repository version tag
 
-Current version:  **0.21.0**
+Current version:  **0.22.0**
 
+
+
+**0.22.0**, *Dec. 14, 2026*:
+
+- adds new `abstract-text.html` app
+- allows `-rc` naming patterns in archival CEX build from `archive.html`
+- bug fixes in `commentary-check.html` and `coverage.html`
+- adds  behavior for single- and double-click on RoI to `codices.html`
 
 **0.21.0**, *Dec. 9, 2026*:
 
@@ -140,6 +148,12 @@ Current version:  **0.21.0**
 ## Facsimile views
 
 ### `codices.html`
+
+
+**0.4.4**, *Dec. 14, 2026*: 
+
+- single click on RoI now highlights passages and related texts in addition to copying text content to clipboard
+- double click extracts RoI from source image and opens in new tab
 
 **0.4.3**, *Dec. 1, 2026*: 
 
@@ -303,6 +317,11 @@ Current version:  **0.21.0**
 **0.1.0**, *Nov. 28, 2026*: Browse multiple versions of *Iliad* and *scholia* in parallel column view.
 
 
+
+### `abstract-text.html`
+
+**0.1.0**, *Dec. 13, 2026*: initial release. Read selected passages of text independent of context on manuscript page.
+
 ## Text searching apps
 
 
@@ -401,6 +420,10 @@ Current version:  **0.21.0**
 
 ### `coverage.html`
 
+**0.3.2**, *Dec. 9, 2026*:
+
+- fixes a bug in loading saved archival CEX files
+
 **0.3.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -416,6 +439,10 @@ Current version:  **0.21.0**
 
 
 ### `commentary-check.html`
+
+**0.2.1**, *Dec. 9, 2027*: 
+
+- fixes a bug in loading saved archival CEX files
 
 **0.2.0**, *Dec. 2, 2027*: Adds optional `text` and `page` parameters to limit the scope of the check.
 
@@ -530,6 +557,11 @@ Current version:  **0.21.0**
 
 ### `hmt-mom.html`
 
+**0.4.1**, *Dec. 9, 2026*: 
+
+- separate out scholia indexed to Iliad passage on wrong page from scholia not indexed to an Iliad passage at all
+
+
 **0.4.0**, *Dec. 9, 2026*: 
 
 - adds link to `dsecheck-books.html`
@@ -557,5 +589,9 @@ Current version:  **0.21.0**
 
 
 ### `archive.html`
+
+**0.1.`**, *Dec. 9, 2026*:
+
+- allow `-rc` pattern in CEX output file names
 
 **0.1.0**, *Dec. 9, 2026*: initial release. Builds a complete CEX release of the HMT archive.

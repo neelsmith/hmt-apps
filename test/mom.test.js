@@ -103,6 +103,7 @@ test('nameIndexRows: passage@form, with [n] when the string occurs more than onc
     'urn:cts:greekLit:tlg5026.msA.hmt:1.5@Διὸς[2]|urn:cite2:hmt:pers.v1:pers1',
     'urn:cts:greekLit:tlg5026.msA.hmt:1.5@Ἥρα|old']);
   assert.equal(s2.warnings.length, 1);
+  assert.deepEqual(s2.details[s2.warnings[0]], ['urn:cts:greekLit:tlg5026.msA.hmt:1.5@Ἥρα|old'], 'the warning unfolds to the rows with an n that is not a CITE2 URN');
   assert.match(nameIndexBlock('place', ['a|b']), /^#!datamodels\n.*placenameindex\.v1:all\|urn:cite2:cite:datamodels\.v1:namedentityindexmodel\|.*\n\n#!citerelationset\nurn\|urn:cite2:hmt:placenameindex\.v1:all\nlabel\|.*\npassage\|place\na\|b\n/s);
 });
 

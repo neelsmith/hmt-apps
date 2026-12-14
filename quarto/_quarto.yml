@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.21.0"
+version: "0.22.0"
 metadata:
   date: today
   
@@ -29,7 +29,7 @@ website:
       - text: "About" 
         file: about.qmd
       - text: "Starting points"
-        file: archive/index.qmd
+        file: start/index.qmd
       - text: "The apps"
         file: apps/index.qmd
       - text: "Docs"
@@ -60,6 +60,7 @@ website:
           - docs/all-scholia/index.qmd
           - docs/editorial/index.qmd   
           - docs/iliad-scholia-columns/index.qmd       
+          - docs/abstract-text/index.qmd
           - "---"
           - docs/stringsearch/index.qmd
           - docs/stringcounter/index.qmd

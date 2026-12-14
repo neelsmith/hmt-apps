@@ -2,7 +2,7 @@
 
 ## Overview
 
-`hmt_apps` is a repository for developing single-page webapps using the datasets built by the Homer Multitext project and published in a single delimited-text file at https://raw.githubusercontent.com/homermultitext/hmt-archive/refs/heads/master/releases-cex/hmt-current.cex
+`hmt_apps` is a repository for developing single-page webapps using the datas from the Homer Multitext project. Most of the apps use the publication that is published in a single delimited-text file at https://raw.githubusercontent.com/homermultitext/hmt-archive/refs/heads/master/releases-cex/hmt-current.cex
 
 
 
@@ -103,7 +103,7 @@ Consistency checks to enforce:
 
 ## Architecture & Directory Structure
 
-- `quarto`, `docs`, `README.md`, `releases.md`, and `version.txt` are all user-readable content owned by me; Claude should not touch them
+- `quarto`, `docs`, `README.md`, `releases.md`, and `version.txt` are all user-readable content owned by me; Claude should not modify or write them. The current version of the repo is given in `releases.md` and is used for github tags on release; `version.txt` lists version numbers for each individual app.
 - `notes` is for documentation and notes that Claude writes, includes session summaries so I can reliably pick up working with Claude from different machines
 - `src` is for source code
 

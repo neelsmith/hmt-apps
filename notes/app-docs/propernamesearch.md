@@ -2,32 +2,29 @@
 
 ## Summary
 
-Passages where a personal, geographic or ethnic name occurs, each on its manuscript page with names marked.
+Version 0.4.0. Finds the passages where a personal, geographic or ethnic name of the HMT indexes occurs, and shows the page of a chosen passage with the names marked.
 
 ## User options and display
 
-- Choose the **kind of name** (personal, geographic or ethnic), then a name from the menu; the **Find** box narrows the menu.
-- Choose the text shown: **diplomatic** or **normalized**.
-- The passages where the name occurs are listed by version (60 at a time, with a "show more" button), each with its manuscript page. Choosing one shows that page's *Iliad* lines and scholia, with every name marked in a colour for its kind (person, place, ethnic group); passages and scholia containing the chosen name are unfolded.
-- Names are attributed to words by learning from the release; a word that cannot be attributed is shown as a name of unknown identity.
-- Every manuscript page in the page view has **‹ Previous page** and **Next page ›** buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.
-- **Live names:** in the text of the page, a name the app has identified (a solid-outlined name, not one marked "which one is not determined") is a link within the app: hover to underline it, click to make it the name searched for. The menu and kind follow, and the passage you clicked in is shown with the new name marked. Names whose identity is not determined are not clickable.
-- **Code spans:** text that a release marks with backticks (Markdown `` `like this` ``) is shown in `<code>` elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+- **Kind of name**: *Personal names*, *Geographic names* or *Ethnic names*; **Find a name…** narrows the **Name** menu.
+- **diplomatic** or **normalized** text.
+- Passages with the chosen name are listed; choosing one shows its page, with the names of all kinds marked in colours (person, place, ethnic group; the selected name highlighted). Clicking a name in the page searches for it.
+- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
 
-This app keeps its state in a `#` hash, not in query-string parameters; the address follows the search, so bookmarks and Back and Forward work.
+`#` tags, not a query string.
 
-- `#k=<pers|place|ethnic>&i=<name id>[&p=<passage>]` — the kind of name, the name's object id (e.g. `pers1`) and the passage chosen.
+- `#k=<pers|place|ethnic>&i=<name id>[&p=<passage>]` — `k` the kind, `i` the name's identifier in its index, `p` the chosen passage.
 
 ## Data sources
 
-- `#!citerelationset`: the name indexes `urn:cite2:hmt:persnameindex.v1:all`, `placenameindex.v1:all` and `ethnicgroupindex.v1:all`; also the DSE and the commentary index for the page view.
-- `#!citedata` (with `#!citecollections`): the `pers` and `place` collections (label, description, redirect), and the codex pages (labels, order).
-- `#!ctscatalog`, `#!ctsdata` and `#!datamodels`: the texts, and the model that finds the commentary index.
+- `#!citedata` and `#!citecollections`: the name indexes (`urn:cite2:hmt:persnameindex.v1:all`, `urn:cite2:hmt:placenameindex.v1:all`, `urn:cite2:hmt:ethnicgroupindex.v1:all`), tying each name to passages.
+- `#!ctscatalog` and `#!ctsdata`: the passages; `#!citerelationset` (DSE) and the codex blocks, for the page view.
 - `#!citelibrary`: the release name in the status line.
-- The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
-- **Dropped release:** a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as *Release: name*. Plain clicks only; see `notes/links.md`.
+- The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
+- A dropped or chosen release is named in the header (*Release: name*) and carried to the apps this one's links open (plain clicks only).
 
 ## Output options
 
@@ -35,7 +32,5 @@ None.
 
 ## Links
 
-- **Page URN:** the page URN under each page heading links to `codices.html?page=<page URN>`, in a new tab (so your place here is kept).
-- **Passage links:** in the page view, each *Iliad* line number (and the number of any other text passage) and each scholion heading ("Scholion 1.13 (main) on 1.9") links to `codices.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
-- **Passage links in the list:** the reference at the top of each passage in the list (for example `1.1`) links to `codices.html?text=<passage URN>` (new tab). Clicking elsewhere on the row chooses the passage; Tab to a row and press Enter does the same.
-- **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.
+- The page view links the page and its passages to `codices.html`.
+- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

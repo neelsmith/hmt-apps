@@ -1,0 +1,19 @@
+/* Abstract text reader (the base styles are src/apps/iliad-scholia/style.css, inlined before this). */
+a.plink { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
+a.plink:hover { color: var(--accent); border-bottom-style: solid; }
+.passage .head { grid-template-columns: 7rem 1fr auto; }
+.scholia { margin-left: 7.75rem; }
+.passage .greek .lemma { font-weight: 600; }
+.pager { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.pager .where { color: var(--muted); font-size: .875rem; flex: 1 1 auto; text-align: center; }
+.pager .btn:disabled { opacity: .45; cursor: not-allowed; }
+.pager .tools { margin-left: auto; }
+.commented { margin: .35rem 0 .3rem 7.75rem; padding-left: .75rem; border-left: 3px solid var(--line); }
+.commented .thead { font-size: .8125rem; font-weight: 600; color: var(--muted); margin: .25rem 0 .1rem; }
+.commented .thead.bad { font-weight: 400; font-style: italic; }
+.commented .cline { display: grid; grid-template-columns: 4.5rem 1fr; gap: .5rem; align-items: baseline; padding: .1rem 0; }
+.commented .more { color: var(--muted); font-size: .8125rem; margin: .1rem 0 0; }
+@media (max-width: 36rem) {
+  .passage .head { grid-template-columns: 5rem 1fr; }
+  .scholia, .commented { margin-left: .5rem; }
+}

@@ -1,0 +1,4 @@
+/* The region a click selected (roi-select.js), and the passages that go with it: the border is drawn strongly and the fill is
+   almost gone, so the image shows through.  Shown whatever the layer checkboxes say. */
+  #rois .roi.selected { fill-opacity: .02; stroke: #ffd800; stroke-width: 4px; display: inline !important; }
+  #rois .roi.related { fill-opacity: .02; stroke: #ff2d95; stroke-width: 4px; stroke-dasharray: 12 6; display: inline !important; }

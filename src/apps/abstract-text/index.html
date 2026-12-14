@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Abstract text reader</title>
+<!-- @inline-style src/apps/iliad-scholia/style.css -->
+<!-- @inline-style src/apps/abstract-text/style.css -->
+</head>
+<body>
+<main>
+  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/abstract-text/">Docs</a></p>
+  <h1>Abstract text reader</h1>
+  <p class="sub">Read a text of a manuscript by passage, not by page: choose a manuscript and one of its texts, name a passage, and move forward or back by that many passages. A scholion is shown with the <em>Iliad</em> lines it comments on; a line of the <em>Iliad</em> with the number of scholia on it.</p>
+
+  <div class="card" id="loading-panel">
+    <p id="status" role="status">Loading the current HMT release…</p>
+    <div id="load-error" hidden></div>
+    <div id="drop" hidden>
+      Load a release file you have saved (<code>hmt-current.cex</code>): drop it here or
+      <input type="file" id="file" accept=".cex,.txt,text/plain">
+    </div>
+  </div>
+
+  <form class="card" id="form" autocomplete="off">
+    <div class="field">
+      <div class="row">
+        <div>
+          <label for="codex">Manuscript</label>
+          <select id="codex" disabled></select>
+        </div>
+        <div>
+          <label for="text">Text</label>
+          <select id="text" disabled></select>
+        </div>
+        <div class="shrink">
+          <fieldset class="radios" id="kind-field">
+            <legend>Edition</legend>
+            <span id="kinds">
+              <label><input type="radio" name="kind" value="normalized" checked disabled> normalized</label>
+              <label><input type="radio" name="kind" value="diplomatic" disabled> diplomatic</label>
+            </span>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+    <div class="field" id="passage-field" hidden>
+      <div class="row">
+        <div>
+          <label for="ref">Passage</label>
+          <input type="text" id="ref" spellcheck="false" aria-describedby="ref-hint">
+        </div>
+        <div class="shrink"><button class="go" id="go">Show</button></div>
+      </div>
+      <p class="hint" id="ref-hint"></p>
+      <p class="hint" id="coverage"></p>
+    </div>
+    <p id="error" role="alert"></p>
+  </form>
+
+  <section id="results" hidden aria-live="polite">
+    <p id="summary"></p>
+    <p id="notes"></p>
+    <div class="pager" id="pager-top"></div>
+    <div class="passages" id="passages"></div>
+    <div class="pager" id="pager-bottom"></div>
+  </section>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/text-marks.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/iliad-scholia.js -->
+<!-- @inline src/propernames.js -->
+<!-- @inline src/abstract-text.js -->
+<!-- @inline src/code-spans.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/abstract-text/app.js -->
+</body>
+</html>

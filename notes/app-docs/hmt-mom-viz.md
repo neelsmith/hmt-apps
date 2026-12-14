@@ -2,30 +2,31 @@
 
 ## Summary
 
-A light table of the pages of one codex (as in `dsecheck-viz.html`), each thumbnail badged with the total number of problems the MOM checks find on that page, or a green check mark if there are none. Choosing a page opens it in `hmt-mom-archive.html` with the same release.
+Version 0.1.1. A light table of the pages of a codex in the current release of the HMT archive, shown as thumbnails of the page images, each page marked with the number of problems found by the MOM checks: DSE inconsistencies, problems of the commentary index, and characters outside the valid set.
 
 ## User options and display
 
-- Codex menu (each with its page count and total problems); **Find** a page by name; **Only pages with problems**; thumbnail **Size** slider.
-- Hovering a thumbnail gives the breakdown.
-- **What is counted on a page** — the sum of:
-  1. DSE inconsistencies, as in `dsecheck-viz.html`: scholia that no DSE record names (placed on the page of the *Iliad* line they comment on), and DSE records that put a scholion on the page though the editions lack it.
-  2. Problems of the commentary index, as in `commentary-check.html`, charged to the page(s) of the scholion's own DSE records: scholia the index does not name, and scholia indexed to an *Iliad* passage that is not on any page of the scholion. Index entries that cannot be placed on a page (a scholion with no DSE record, an *Iliad* passage missing from the texts) are not counted.
-  3. Invalid characters: occurrences of characters outside the valid set (`validchars.md`) in the diplomatic and normalized texts of the passages the DSE puts on the page. A character invalid in both editions counts once in each.
-- A page that no DSE record names counts 0; its badge is a grey **0**. The green ✓ is for pages with DSE records and no problems.
+- A **Codex** menu, with the number of pages and of problems in each codex; **Find**, **Only pages with problems** and **Size** controls, as in `dsecheck-viz.html`.
+- The pages are shown in codex order as thumbnails of the page image (from the project's IIIF image server, so they need network access), each with the page name and a badge: the total number of problems, a check mark if the page has indexed text and no problems, or 0 if it has no indexed text (a page no DSE record names, a cover for instance, counts 0). Hovering over a cell breaks the total down: DSE inconsistencies (scholia no DSE record names; DSE records for scholia the editions lack), commentary problems (scholia the index does not name; scholia indexed to an *Iliad* passage on another page) and invalid characters (in the diplomatic and normalized texts on the page; a character invalid in both counts in each). Commentary index entries that cannot be placed on a page are not counted.
+- Clicking a cell opens the page in `hmt-mom-archive.html`.
+- A summary line gives the totals. No passage text is shown, so there is no **Quantity marks** switch.
 
 ## Optional URL parameters
 
 Query-string parameters (`?name=value`), never `#` tags.
 
-- `codex` — a codex collection URN (e.g. `urn:cite2:hmt:msA.v1:`); opens that codex's light table.
-- `page` — a page URN (or a codex URN): opens its codex with the page marked.
+- `codex` — a codex URN: the codex to show.
+- `page` — a page URN, selecting its codex (a codex URN here works like `codex`).
+- Without either, the first codex is shown.
 
 ## Data sources
 
-The release (`hmt-current.cex`), fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker. Used: the editions (`#!ctscatalog`, `#!ctsdata`), the DSE records, the image catalog, the commentary index, the codex model with its pages, and `#!citelibrary` for the release name.
-
-- **Dropped release:** a release dropped on the app is carried to the apps its links open, so they use it too. See `notes/links.md`.
+- `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`) and the commentary index (`urn:cite2:hmt:commentary.v1:all`).
+- `#!ctscatalog` and `#!ctsdata`: the editions whose passages are checked, including the characters (valid set from `src/valid-chars.js`).
+- `#!datamodels`, `#!citecollections` and `#!citedata`: the codices and their pages, and the image collections that give each page's image. Thumbnails come from the project's IIIF image server (`http://www.homermultitext.org/iipsrv`, `https` when the page is).
+- `#!citelibrary`: the release name in the status line.
+- The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
+- A dropped or chosen release is named in the header (*Release: name*) and carried to the app the cells open (plain clicks).
 
 ## Output options
 
@@ -33,5 +34,6 @@ None.
 
 ## Links
 
-- **Thumbnails:** choosing a page opens `hmt-mom-archive.html?page=<page URN>` in a new tab, with the same release.
-- **Relative links:** addresses are relative, so `hmt-mom-archive.html` is found in the same folder; the header checkbox **Relative links** makes them go to `https://neelsmith.github.io/hmt-apps/…` instead.
+- A cell opens `hmt-mom-archive.html?page=<page URN>`, through the app-opening routine that carries a dropped release along.
+- `hmt-mom.html` and `hmt-mom-archive.html` link here (page summaries).
+- Links are relative by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The home and Docs links in the header are always absolute.

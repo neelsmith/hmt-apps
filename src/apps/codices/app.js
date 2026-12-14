@@ -36,6 +36,8 @@
   /** @type {Map<string, Promise<{width: number, height: number}>>} */ const sizes = new Map();
   /** @type {any} */ let viewer = null;
   /** @type {any} */ let roiUi = null;   // regions of interest drawn on the open page image
+  /** @type {any} */ let regionSelect = null;   // the region a click selected, and what goes with it (roi-select.js)
+  /** @type {any} */ let commentaryLinks = null;   // scholia and the Iliad passages they comment on, found when first needed
   let current = -1;            // index of the page in `book.pages`; -1 while the light box shows
   /** @type {Codex | null} */ let gridOf = null;   // the codex whose thumbnails are in the grid
   let renderToken = 0;         // identifies the latest grid, so late thumbnail events can be ignored
@@ -55,6 +57,7 @@
 
   function start(rel) {
     release = rel;
+    commentaryLinks = null;
     textIndex = buildTextIndex(rel);
     titles = catalogTitles(rel);
     bySurface = indexRegionsBySurface(rel).bySurface;
@@ -284,7 +287,16 @@
     if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { images: imgs.join(',') }); }
     document.title = `${page.label || page.id} – Codices`;
     const view = pageView(page, regionsOn(page), catalogImages);
-    if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') }); }
+    if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') });
+      regionSelect = new RegionSelect(viewer, {
+        getLinks: () => {
+          if (!commentaryLinks && release) commentaryLinks = buildCommentaryLinks(commentaryPairs(release), iliadVersions(release, textIndex), textIndex);
+          return commentaryLinks;
+        },
+        label: passage => passageLabel(passage, titles),
+        toast,
+      });
+    }
     viewer.close();
     roiUi.close();
     const note = $('viewer-note');
@@ -488,16 +500,17 @@
     toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
 
-  /** Copy the text of the topmost rectangle under the pointer. */
+  /** Copy the text of the topmost rectangle under the pointer, and select it (with the passages that go with it). A click elsewhere clears the selection. */
   async function copyAt(clientX, clientY) {
     const el = document.elementsFromPoint(clientX, clientY).find(e => e.classList && e.classList.contains('roi'));
-    if (!el) return;
+    if (!el) { if (regionSelect) regionSelect.clear(); return; }
+    const note = regionSelect ? regionSelect.select(el) : '';
     const passage = el.dataset.passage;
     const label = passageLabel(passage, titles);
     const text = passageString(passage);
-    if (!text) { toast(`No text of ${label} in this release`, true); return; }
+    if (!text) { toast(`No text of ${label} in this release${note}`, true); return; }
     // the passage URN, then its text
-    toast((await copyText(`${passage}\n${text}`)) ? `Copied the URN and text of ${label} to the clipboard` : `Could not copy ${label}`, false);
+    toast((await copyText(`${passage}\n${text}`)) ? `Copied the URN and text of ${label} to the clipboard${note}` : `Could not copy ${label}${note}`, false);
   }
 
   function showTipAt(clientX, clientY) {

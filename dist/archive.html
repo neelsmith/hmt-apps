@@ -63,7 +63,7 @@
     <span class="hint">The root of the <code>hmt-authlists</code> repository (the one with <code>catalog</code> and <code>data</code>).</span>
     <label for="release">Release id</label>
     <input type="text" id="release" placeholder="2026a" autocomplete="off" spellcheck="false" maxlength="24">
-    <span class="hint">Four digits for the year and one or more letters, as in <code>2026a</code>. The release is saved as <code>hmt-<i>id</i>.cex</code>.</span>
+    <span class="hint">Four digits for the year and one or more letters, as in <code>2026a</code>; for a release candidate add <code>-rc</code> and digits, as in <code>2026h-rc1</code>. The release is saved as <code>hmt-<i>id</i>.cex</code>.</span>
     <span></span>
     <span><button type="submit" id="build" disabled>Build the release</button></span>
   </form>
@@ -660,7 +660,7 @@ const MOM_NAME_INDEX_MODEL = 'urn:cite2:cite:datamodels.v1:namedentityindexmodel
  * that is this name: `urn:cts:greekLit:tlg0012.tlg001.msA:1.5@Διὸς[2]`.  Rows are in the order of the text.
  * @param {CitationRow} row
  * @param {import('./xml-lite.js').XmlElement} root
- * @returns {{rows: Record<'pers' | 'place' | 'ethnic', string[]>, warnings: string[]}}
+ * @returns {{rows: Record<'pers' | 'place' | 'ethnic', string[]>, warnings: string[], details: Record<string, string[]>}}  `details` lists the rows (passage and name, then the n as written) behind a warning, by the warning's text.
  */
 function nameIndexRows(row, root) {
   /** @type {Record<'pers' | 'place' | 'ethnic', string[]>} */
@@ -681,7 +681,8 @@ function nameIndexRows(row, root) {
     if (!groups.has(key)) groups.set(key, []);
     /** @type {import('./xml-lite.js').XmlElement[]} */ (groups.get(key)).push(p.el);
   }
-  let notUrn = 0;
+  /** @type {string[]} */
+  const notUrn = [];
   for (const [key, els] of groups) {
     let text = '';
     /** @type {{kind: 'pers' | 'place' | 'ethnic', id: string, form: string, start: number}[]} */
@@ -700,12 +701,19 @@ function nameIndexRows(row, root) {
       for (let i = text.indexOf(nm.form); i >= 0; i = text.indexOf(nm.form, i + 1)) at.push(i);
       const k = Math.max(0, at.indexOf(nm.start));
       const number = at.length > 1 ? `[${k + 1}]` : '';
-      if (!/^urn:cite2:/.test(nm.id)) notUrn++;
-      rows[nm.kind].push(`${version}${key}@${form}${number}|${nm.id}`);
+      const line = `${version}${key}@${form}${number}|${nm.id}`;
+      if (!/^urn:cite2:/.test(nm.id)) notUrn.push(line);
+      rows[nm.kind].push(line);
     }
   }
-  if (notUrn) warnings.push(`${row.urn}: ${notUrn} name${notUrn === 1 ? '' : 's'} with an n that is not a CITE2 URN (indexed as written)`);
-  return { rows, warnings };
+  /** @type {Record<string, string[]>} */
+  const details = {};
+  if (notUrn.length) {
+    const w = `${row.urn}: ${notUrn.length} name${notUrn.length === 1 ? '' : 's'} with an n that is not a CITE2 URN (indexed as written)`;
+    warnings.push(w);
+    details[w] = notUrn;
+  }
+  return { rows, warnings, details };
 }
 
 /**
@@ -917,6 +925,7 @@ async function assembleRelease(source) {
       for (const p of c.pairs) { const k = `${p.scholion}|${p.iliad}`; if (!indexed.has(k)) { indexed.add(k); index.push(p); } }
     }
     const nm = nameIndexRows(row, /** @type {import('./xml-lite.js').XmlElement} */ (root));
+    Object.assign(report.details, nm.details);
     report.warnings.push(...nm.warnings);
     for (const kd of NAME_KINDS) nameRows[kd].push(...nm.rows[kd]);
     for (const e of made.editions) {
@@ -1052,8 +1061,8 @@ function memorySource(files) {
  */
 
 
-/** A release id: a four-digit year and one or more letters (`2026a`).  @param {string} id */
-function validReleaseId(id) { return /^\d{4}[A-Za-z]+$/.test(id); }
+/** A release id: a four-digit year and one or more letters (`2026a`), or such an id and `-rc` and one or more digits for a release candidate (`2026h-rc1`).  @param {string} id */
+function validReleaseId(id) { return /^\d{4}[A-Za-z]+(-rc\d+)?$/.test(id); }
 
 /** Where the pieces are, relative to the root of the `archive` directory or of `hmt-authlists`. */
 const ARCHIVE_PATHS = {
@@ -1150,7 +1159,7 @@ function findXml(file, paths) {
  * @throws {Error}  If the release id is not valid, or a file the release needs cannot be read.
  */
 async function assembleArchive({ archive, authlists, releaseId, appVersion }) {
-  if (!validReleaseId(releaseId)) throw new Error(`“${releaseId}” is not a release id: it needs four digits and then one or more letters, as in 2026a`);
+  if (!validReleaseId(releaseId)) throw new Error(`“${releaseId}” is not a release id: it needs four digits and then one or more letters, as in 2026a, or for a release candidate also -rc and digits, as in 2026h-rc1`);
   /** @type {ArchiveReport} */
   const report = { parts: [], files: [], editions: [], names: { pers: 0, place: 0, ethnic: 0 }, commentary: 0, dse: 0, warnings: [], details: {} };
   /** @type {string[]} */
@@ -1219,6 +1228,7 @@ async function assembleArchive({ archive, authlists, releaseId, appVersion }) {
     }
     const nm = nameIndexRows(row, el);
     report.warnings.push(...nm.warnings);
+    Object.assign(report.details, nm.details);
     for (const kd of NAME_KINDS) nameRows[kd].push(...nm.rows[kd]);
   }
   for (const kind of /** @type {const} */ (['diplomatic', 'normalized'])) {

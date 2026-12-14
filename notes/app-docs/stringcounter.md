@@ -2,45 +2,36 @@
 
 ## Summary
 
-How often each word form containing a Greek string occurs, as a bar chart, with the passages behind each bar.
+Version 0.3.2. Counts the word tokens that contain a string of Greek letters, as a bar chart, and lists the passages of the token chosen with the page of one of them. Accents, breathings, capitals and punctuation do not matter.
 
 ## User options and display
 
-- Type a Greek string (at least two letters; diacritics, capitals and punctuation do not matter) and press **Search**.
-- **Texts** checklist: choose particular versions of the *Iliad* and of the scholia, or take **All Iliad**, **All scholia** or **All other texts**; the summary line states the choice.
-- Choose the text searched and shown: **diplomatic** or **normalized**.
-- The bar chart shows how often each word form containing the string occurs. **Sort** alphabetically or by count; set **Only words occurring at least N times** (default 1).
-- Clicking a bar lists the passages with that word form (60 at a time); choosing a passage shows its manuscript page with the word marked.
-- Every manuscript page in the page view has **‹ Previous page** and **Next page ›** buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.
-- The **Fold up chart** button (top left of the chart header) hides the bars and their controls (sort, minimum, table, CSV) so the passages and page below get the room. While folded the button reads **Show chart** and the header says which word form is chosen and how often it occurs ("Chosen: μῆνιν (3 occurrences)", or "No bar chosen"). Folding changes nothing else, stays through new searches until you show the chart again, and is not stored in the address.
-- **Code spans:** text that a release marks with backticks (Markdown `` `like this` ``) is shown in `<code>` elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+- A search box and **Search** button (at least two letters); a **Texts** checklist (a folding list of the text versions, all searched by default); **diplomatic** or **normalized**.
+- A bar chart with a bar per word token, with its count; **Fold up chart** gives the passages more room. **Sort**: alphabetically or by count. **Only words occurring at least N times**. **Show as table**.
+- Clicking a bar lists the passages with that token (60 at a time); choosing one shows its page with the matches marked.
+- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
 
-This app keeps its state in a `#` hash, not in query-string parameters; the address follows the search, so bookmarks and Back and Forward work.
+`#` tags, not a query string.
 
-- `#q=<string>&s=all&t=<diplomatic|normalized>` plus any of:
-  - `v` — comma-separated version identifiers (the URN without `urn:cts:` and the final colon, e.g. `greekLit:tlg0012.tlg001.msA`); absent means all texts;
-  - `b` — the word form (bar) selected;
-  - `o=count` — sort by count (default: alphabetical);
-  - `m` — the least number of occurrences to show (default 1);
-  - `p` — the passage chosen.
+- `#q=<string>&t=<diplomatic|normalized>&v=<comma-separated short version ids>&b=<bar token>&o=count&m=<minimum count>&p=<passage>`: `q` the string, `t` the text, `v` the versions searched, `b` the chosen bar, `o=count` sorts by count, `m` the minimum count, `p` the chosen passage. The address follows the search. An older `s=iliad` or `s=scholia` is still read; newly written addresses have no `s`.
 
 ## Data sources
 
-- `#!ctscatalog` and `#!ctsdata`: the texts searched.
-- For the page view of a chosen passage: `#!citerelationset` (the DSE `urn:cite2:hmt:hmtdse.v1:all` and the commentary index `urn:cite2:hmt:commentary.v1:all`, found through `#!datamodels`), `#!datamodels`, `#!citecollections` and `#!citedata` (codex pages and their labels); `#!citelibrary` (release name in the status line).
-- The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
-- **Dropped release:** a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as *Release: name*. Plain clicks only; see `notes/links.md`.
+- `#!ctscatalog` and `#!ctsdata`: the passages counted.
+- `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`); `#!datamodels`, `#!citecollections` and `#!citedata`: codices and pages for the page view.
+- `#!citelibrary`: the release name in the status line.
+- The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
+- A dropped or chosen release is named in the header (*Release: name*) and carried to the apps this one's links open (plain clicks only).
 
 ## Output options
 
-- **Download CSV** of the table of word forms and counts, named `string-counts-<query, transliterated>.csv` (UTF-8 with a byte-order mark, so spreadsheets read it correctly).
-- The same table can be viewed on the page with **Show as table**.
+- **Download CSV** saves `string-counts-<slug>.csv` (with a byte-order mark) with the columns `token`, `form`, `occurrences`, `passages`.
+- **Show as table** shows the same counts on the page.
 
 ## Links
 
-- **Page URN:** the page URN under each page heading links to `codices.html?page=<page URN>`, in a new tab (so your place here is kept).
-- **Passage links:** in the page view, each *Iliad* line number (and the number of any other text passage) and each scholion heading ("Scholion 1.13 (main) on 1.9") links to `codices.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
-- **Passage links in the list:** the reference at the top of each passage in the list (for example `1.1`) links to `codices.html?text=<passage URN>` (new tab). Clicking elsewhere on the row chooses the passage; Tab to a row and press Enter does the same.
-- **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.
+- The page view links the page and its passages to `codices.html`.
+- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
