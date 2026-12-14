@@ -2,10 +2,11 @@
 
 ## Repository version tag
 
-Current version:  **0.21.1**
+Current version:  **0.22.0**
 
-**0.21.1**, **:
+**0.22.0**, *Dec. 14, 2026*:
 
+- adds new `abstract-text.html` app
 - allows `-rc` naming patterns in archival CEX build from `archive.html`
 - bug fixes in `commentary-check.html` and `coverage.html`
 

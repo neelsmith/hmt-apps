@@ -32,6 +32,7 @@ Each app displays an individual version number. Github release numbers refer to 
 1. [Cross-manuscript *scholia* reader](../all-scholia.html): select passage of the *Iliad* in a given version, and view passage together with *scholia* from *all* edited versions
 1. [Interwoven diplomatic/normalized reader](../editorial.html): read *Iliad* and *scholia* texts in diplomatic transcription with editorial normalizations in parentheses.
 1. [Side-by-side reader](../iliad-scholia-columns.html): read *Iliad* and *scholia* texts in parallel versions across manuscripts.
+1. [Abstract text reader](../abstract-text.html): select passages of text to read independently of organization on MS page. 
 
 ### 4. Searching text contents
 
