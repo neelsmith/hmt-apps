@@ -1,16 +1,17 @@
 // facsimiles
 codices.html    0.5.0
-iliad-scholia-image.html    0.1.2
+text-image.html    0.2.0
 
 // images
 images.html  0.6.2
 
 // text browsing
 physical-text.html  0.6.0
-editorial.html  0.3.2
-all-scholia.html    0.4.2
-iliad-scholia-columns.html  0.1.2
 abstract-text.html  0.1.0
+all-scholia.html    0.4.2
+editorial.html  0.4.0
+iliad-scholia-columns.html  0.1.2
+
 
 // text searching
 propernamesearch.html    0.4.0

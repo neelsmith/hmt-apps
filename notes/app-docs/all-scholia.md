@@ -6,7 +6,7 @@ Version 0.4.2. Reads a passage of the *Iliad* in a Homer Multitext edition and c
 
 ## User options and display
 
-- Choose the **Version of the *Iliad*** (versions with no online text are listed but disabled) and, when it has both, the **Text**: diplomatic or normalized.
+- Choose a **Manuscript**, then a **Text** of it (any text the DSE places on its pages, as in `physical-text.html`) and, when it has both, the **Edition**: diplomatic or normalized. Changing the manuscript or text clears the display and fills the passage box with the first ten passages. For a text other than the *Iliad* the page shows its passages as in `physical-text.html` (no scholia counts).
 - Enter a **Passage**: a line (`1.5`), a range (`1.1-1.10`) or a whole book (`1`); the example buttons fill the field, and a note shows which books the text has. Press **Show**.
 - The summary gives the number of passages and of scholia “in any version of the Iliad”. A note counts commentary relations (in all versions) that could not be matched to a passage (for example `13.UNKNOWN`); these are not counted.
 - The lines are grouped by manuscript page (at most 2,000 lines and 40 pages), each page shown whole with the requested lines marked. Each requested line has a badge with its scholia count; clicking it unfolds the scholia, grouped under a heading for each version (“Venetus A, 2”). Under a line with scholia, a row shows how many come from each version (“Venetus A 2 · Venetus B 2 · …”).

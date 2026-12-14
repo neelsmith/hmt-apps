@@ -201,7 +201,7 @@
       <label><input type="radio" name="kind" value="normalized">normalized</label>
     </span>
     <label class="group" title="Option-click (Alt-click) a region to open its passage in this app">Option-click opens
-      <select id="browse-app">
+      <select id="browse-app" autocomplete="off">
         <option value="physical-text" selected>physical-text.html</option>
         <option value="all-scholia">all-scholia.html</option>
         <option value="editorial">editorial.html</option>
@@ -4011,25 +4011,22 @@ if (typeof document !== 'undefined') {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
-
   const BROWSE_KEY = 'hmt-apps.codices.browse-app';
   try { const saved = localStorage.getItem(BROWSE_KEY); if (saved && [...$('browse-app').options].some(o => o.value === saved)) $('browse-app').value = saved; } catch (e) { /* no storage */ }
   $('browse-app').addEventListener('change', () => { try { localStorage.setItem(BROWSE_KEY, $('browse-app').value); } catch (e) { /* no storage */ } });
 
+
   /**
    * Option-click: open the passage of the topmost rectangle under the pointer in the text browsing app chosen in the menu,
-   * with the passage URN as its `text` parameter.  Only `physical-text` reads texts other than the Iliad, so for any other
-   * passage that app is used instead.
+   * with the passage URN as its `text` parameter.  All three apps read any text of a manuscript.
    */
   function openAt(clientX, clientY) {
     const el = document.elementsFromPoint(clientX, clientY).find(e => e.classList && e.classList.contains('roi'));
     if (!el) return;
     const passage = /** @type {string} */ (el.dataset.passage);
-    let app = $('browse-app').value;
-    let note = '';
-    if (app !== 'physical-text' && !/^urn:cts:[^:]+:tlg0012\.tlg001\./.test(passage)) { app = 'physical-text'; note = ' (only physical-text.html shows texts other than the Iliad)'; }
+    const app = $('browse-app').value;
     openApp(appUrl(app, { text: passage }));
-    toast(`Opened ${passageLabel(passage, titles)} in ${app}.html${note}`, false);
+    toast(`Opened ${passageLabel(passage, titles)} in ${app}.html`, false);
   }
 
   /** Copy the text of the topmost rectangle under the pointer, and select it (with the passages that go with it). A click elsewhere clears the selection. */

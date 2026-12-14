@@ -48,6 +48,6 @@ None.
 
 ## Links
 
-- **Passages:** an *Iliad* passage in the list links to `iliad-scholia.html?text=<passage URN>`, with the URN of the exemplar as it is (`….diplomatic:1.1`, so the reader opens that text), in a new tab. Next to it a small **in codex** link goes to `codices.html?text=<passage URN>` (the version-level URN with the reference).
-- Any other passage (a scholion, another text) links only to the codices app (`?text=<passage URN>`), since `iliad-scholia.html` reads the *Iliad*.
+- **Passages:** an *Iliad* passage in the list links to `physical-text.html?text=<passage URN>`, with the URN of the exemplar as it is (`….diplomatic:1.1`, so the reader opens that text), in a new tab. Next to it a small **in codex** link goes to `codices.html?text=<passage URN>` (the version-level URN with the reference).
+- Any other passage (a scholion, another text) links only to the codices app (`?text=<passage URN>`), since `physical-text.html` reads the *Iliad*.
 - **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.

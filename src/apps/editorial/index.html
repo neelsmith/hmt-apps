@@ -18,7 +18,7 @@
   .legend .greek { font-size: 1rem; }
 </style>
 </head>
-<body data-text="interwoven">
+<body data-text="interwoven" data-texts="any">
 <main>
   <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/editorial/">Docs</a></p>
   <h1>Interwoven diplomatic/editorial reader</h1>
@@ -36,7 +36,11 @@
 
   <form class="card" id="form" autocomplete="off">
     <div class="field">
-      <label for="version">Version of the <em>Iliad</em></label>
+      <label for="codex">Manuscript</label>
+      <select id="codex" disabled></select>
+    </div>
+    <div class="field">
+      <label for="version">Text</label>
       <select id="version" disabled></select>
     </div>
     <div class="field">
@@ -78,6 +82,7 @@
 <!-- @inline src/locate.js -->
 <!-- @inline src/iliad-scholia.js -->
 <!-- @inline src/propernames.js -->
+<!-- @inline src/abstract-text.js -->
 <!-- @inline src/page-view.js -->
 <!-- @inline src/interweave.js -->
 <!-- @inline src/code-spans.js -->

@@ -10,6 +10,7 @@ Current version:  **0.23.0**
 
 - adds to `codices.html` new cross linking to a text browsing app configured by user 
 - renames `iliad-scholia.html` to `physical-text.html`; generalizes it to support selecting a reference to any text in a MS
+- renames `iliad-scholia-image.html` to `text-image.html` and generalizes its support of texts
 - updates unit tests optionally looking for `scratch/hmt-current.cex` so that they work correctly with successive edits of the archive.
 
 
@@ -193,7 +194,14 @@ Current version:  **0.23.0**
 
 **0.1.0**, *Nov. 19, 2026*: initial release.  Browse codices, view texts on a page.
 
-### `iliad-scholia-image.html`
+### `text-image.html`
+
+**0.2.0**, *Dec. 14,2026*:
+
+- changes app to support reference to any text
+- renames app from `iliad-scholia-image.html` to `text-image.html`
+
+
 
 **0.1.2**, *Dec. 9, 2026*: 
 
@@ -248,7 +256,7 @@ Current version:  **0.23.0**
 
 ## Text browsing apps
 
-### 
+### `physical-text.html`
 
 **0.5.0**, *Dec. 14, 2026*: 
 

@@ -49,4 +49,4 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 ## Links
 
 - No links to other apps and no **Relative links** switch. The home and Docs links in the header are absolute.
-- Linked from `codices.html` (the “N images” link), `iliad-scholia-image.html` (region pictures) and `dse-check.html` (image references).
+- Linked from `codices.html` (the “N images” link), `text-image.html` (region pictures) and `dse-check.html` (image references).

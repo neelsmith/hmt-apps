@@ -14,17 +14,17 @@ The links the apps build to one another, as of 2026-12-01 (per-app detail is in 
 
 Groups are those of `version.txt`. Only three are shown:
 
-- **Facsimiles:** `codices`, `iliad-scholia-image`.
+- **Facsimiles:** `codices`, `text-image`.
 - **Image browsing** (`// images` in `version.txt`): `images`.
 - **Text browsing:** `physical-text`, `editorial`, `all-scholia`, `iliad-scholia-columns`, `abstract-text`.
 
-The groups "text searching" (`propernamesearch`, `propernames`, `stringsearch`, `stringcounter`, `lemmatizedsearch`) and "editorial status" (`dse-check`, `coverage`, `commentary-check`, `dsecheck-paginated`, `dsecheck-books`, `dsecheck-viz`) are left out, with their links, as is the `hmt-mom` app, which opens `charusage`, `codices`, `iliad-scholia-image` and `propernames` with `page` (see its note).
+The groups "text searching" (`propernamesearch`, `propernames`, `stringsearch`, `stringcounter`, `lemmatizedsearch`) and "editorial status" (`dse-check`, `coverage`, `commentary-check`, `dsecheck-paginated`, `dsecheck-books`, `dsecheck-viz`) are left out, with their links, as is the `hmt-mom` app, which opens `charusage`, `codices`, `text-image` and `propernames` with `page` (see its note).
 
 ```mermaid
 flowchart LR
   subgraph FAC["Facsimiles"]
     codices["codices"]
-    isimage["iliad-scholia-image"]
+    isimage["text-image"]
   end
   subgraph IMG["Image browsing"]
     images["images"]
@@ -61,10 +61,10 @@ flowchart LR
 
 | From | To | Parameter | Where the link is |
 |---|---|---|---|
-| iliad-scholia, editorial, all-scholia, iliad-scholia-image | codices | `page` | page URN under each page heading |
+| physical-text, editorial, all-scholia, text-image | codices | `page` | page URN under each page heading |
 | the same four apps | codices | `text` | *Iliad* line numbers, other passage numbers and scholion headings in the page view |
 | iliad-scholia-columns | codices | `text` | line numbers and scholion headings (no page headings here) |
-| iliad-scholia-image | images | `image` | each region picture (`<image URN>@x,y,w,h`) |
+| text-image | images | `image` | each region picture (`<image URN>@x,y,w,h`) |
 | codices | images | `images` | "N images" link beside the page count |
 
 `images` links to no other app. Parameters that no link here uses: `images.html` also takes `page` and `text`.

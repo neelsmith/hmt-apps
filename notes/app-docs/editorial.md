@@ -6,7 +6,7 @@ Version 0.3.2. The reader of `physical-text.html` (same page, same data), but ea
 
 ## User options and display
 
-- Choose the **Version of the *Iliad***; there is no choice of diplomatic or normalized text, because both are shown.
+- Choose a **Manuscript**, then a **Text** of it (any text the DSE places on its pages, as in `physical-text.html`); there is no choice of diplomatic or normalized text, because both are shown. Changing the manuscript or text clears the display and fills the passage box with the first ten passages. For a text other than the *Iliad* the page shows its passages as in `physical-text.html` (no scholia counts).
 - A legend explains the reading: for `χοώμενος (χωόμενος)`, the diplomatic word is `χοώμενος` and the normalized word `χωόμενος`; `(word)` alone is a word only the normalized text has; and `word (∅)` marks a diplomatic word that the normalized text leaves out.
 - **Passage**, **Show**, the example buttons, the lines grouped by manuscript page (at most 2,000 lines and 40 pages), the scholia counts and unfolding, **Unfold all scholia**, and the **‹ Previous page** and **Next page ›** buttons work as in `physical-text.html`; scholia are shown interwoven too.
 - Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.

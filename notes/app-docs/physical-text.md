@@ -2,7 +2,7 @@
 
 ## Summary
 
-Version 0.6.0. Reads a passage of any text of a manuscript, in the context of the manuscript page it is on. On a page each scholion is shown under the *Iliad* line it comments on, and each *Iliad* line has the number of scholia on it. (The same page code serves `editorial`, `all-scholia` and `iliad-scholia-image`, which still offer only the versions of the *Iliad*; the menus below are for this app, `<body data-texts="any">`.)
+Version 0.6.0. Reads a passage of any text of a manuscript, in the context of the manuscript page it is on. On a page each scholion is shown under the *Iliad* line it comments on, and each *Iliad* line has the number of scholia on it. (The same page code serves `editorial`, `all-scholia` and `text-image`, which still offer only the versions of the *Iliad*; the menus below are for this app, `<body data-texts="any">`.)
 
 ## User options and display
 

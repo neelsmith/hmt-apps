@@ -46,7 +46,7 @@ flowchart LR
     images["images"]
   end
   subgraph TXT["Text browsing"]
-    isch["iliad-scholia"]
+    isch["physical-text"]
     edit["editorial"]
     allsch["all-scholia"]
     cols["iliad-scholia-columns"]

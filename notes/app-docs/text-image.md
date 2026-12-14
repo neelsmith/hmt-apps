@@ -1,4 +1,4 @@
-# iliad-scholia-image.html — *Iliad* + *scholia* reader, with images
+# text-image.html — Read text with images
 
 ## Summary
 
@@ -6,7 +6,7 @@ Version 0.1.2. The reader of `physical-text.html` (same page, same data), with a
 
 ## User options and display
 
-- **Version of the *Iliad***, **Text** (diplomatic or normalized, when the version has both), **Passage**, **Show**, the example buttons, the lines grouped by manuscript page (at most 2,000 lines and 40 pages), the scholia counts and unfolding, **Unfold all scholia** and the **‹ Previous page** / **Next page ›** buttons work as in `physical-text.html`.
+- **Manuscript** and **Text** (any text of the manuscript the DSE places on its pages, as in `physical-text.html`), **Edition** (diplomatic or normalized, when the text has both), **Passage**, **Show**, the example buttons, the lines grouped by manuscript page (at most 2,000 lines and 40 pages), the scholia counts and unfolding, **Unfold all scholia** and the **‹ Previous page** / **Next page ›** buttons work as in `physical-text.html`.
 - Under each line is the image of the region of the page the DSE puts it on; an unfolded scholion shows the image of its own region.
 - Clicking a picture opens the region in the images app (see Links).
 - Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.

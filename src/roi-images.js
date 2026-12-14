@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Pictures of the regions of interest (RoIs) that the DSE records index passages to: for a passage key, the part of the
- * manuscript image the region covers, cut out by the IIIF image service.  The page view of `iliad-scholia-image.html`
+ * manuscript image the region covers, cut out by the IIIF image service.  The page view of `text-image.html`
  * puts one under each Iliad line and under the text of each scholion.
  *
  * `roisByPassage` and `regionRequest` are plain functions; `createRoiImages` makes DOM elements (browser only).

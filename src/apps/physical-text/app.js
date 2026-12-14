@@ -16,7 +16,7 @@
   const WOVEN = document.body.dataset.text === 'interwoven';
   const ALL = document.body.dataset.scholia === 'all';
   const ANY = document.body.dataset.texts === 'any';   // physical-text: any text of a manuscript, not only the Iliad
-  const ROI_PICS = document.body.dataset.roi === 'image';   // iliad-scholia-image: the picture of each region under its text
+  const ROI_PICS = document.body.dataset.roi === 'image';   // text-image: the picture of each region under its text
   const $ = id => document.getElementById(id);
 
   /** @type {any} */ let release = null;
@@ -154,7 +154,7 @@
   function generalLines(text, units, range) {
     const lines = [];
     for (let u = range.start; u <= range.end; u++) {
-      lines.push({ ref: units.refs[u], text: unitText(text, units, u).map(p => p.text).join(' '), scholia: [] });
+      lines.push({ ref: units.refs[u], text: unitText(text, units, u).map(p => p.text).join(' '), scholia: [], byVersion: {} });
     }
     return { lines, scholiaTotal: 0 };
   }
@@ -314,7 +314,7 @@
     $('summary').textContent =
       `${cur.version.label}, ${first === last ? first : first + '–' + last}: ` +
       `${n} passage${n === 1 ? '' : 's'}` + (general ? '' : `, ${out.scholiaTotal} scholi${out.scholiaTotal === 1 ? 'on' : 'a'}`) +
-      (ALL ? ' in any version of the Iliad' : '');
+      (ALL && !general ? ' in any version of the Iliad' : '');
     const notes = [];
     if (n > shown.length) notes.push(`Showing the first ${shown.length} passages.`);
     if (unresolved) {
@@ -378,10 +378,10 @@
       pageView.showPage(pb, surface, wanted, o);
       holder.appendChild(pb);
     }
-    if (ALL) {                                   // the scholia indexed to a requested line in any version
+    if (ALL && !lines.every(l => !l.scholia.length)) {   // the scholia indexed to a requested line in any version
       const byRef = new Map(lines.map(l => [l.ref, l]));
       for (const row of holder.querySelectorAll('.line.cur')) {
-        const line = byRef.get(row.dataset.passage.slice(version.length));
+        const line = byRef.get((row.dataset.passage || '').slice(version.length));
         if (line && line.scholia.length) row.after(renderBreakdown(versionGroups(line)));
       }
     }
