@@ -10,13 +10,13 @@
 
 ## Diagram
 
-The links the apps build to one another, as of 2026-12-01 (per-app detail is in the `Links` section of each note in `notes/app-docs/`). Each edge is labelled with the URL parameter the link uses; the target is `codices.html`, `images.html` or `iliad-scholia.html`, opened in a new tab.
+The links the apps build to one another, as of 2026-12-01 (per-app detail is in the `Links` section of each note in `notes/app-docs/`). Each edge is labelled with the URL parameter the link uses; the target is `codices.html`, `images.html` or `physical-text.html`, opened in a new tab.
 
 Groups are those of `version.txt`. Only three are shown:
 
 - **Facsimiles:** `codices`, `iliad-scholia-image`.
 - **Image browsing** (`// images` in `version.txt`): `images`.
-- **Text browsing:** `iliad-scholia`, `editorial`, `all-scholia`, `iliad-scholia-columns`, `abstract-text`.
+- **Text browsing:** `physical-text`, `editorial`, `all-scholia`, `iliad-scholia-columns`, `abstract-text`.
 
 The groups "text searching" (`propernamesearch`, `propernames`, `stringsearch`, `stringcounter`, `lemmatizedsearch`) and "editorial status" (`dse-check`, `coverage`, `commentary-check`, `dsecheck-paginated`, `dsecheck-books`, `dsecheck-viz`) are left out, with their links, as is the `hmt-mom` app, which opens `charusage`, `codices`, `iliad-scholia-image` and `propernames` with `page` (see its note).
 
@@ -30,7 +30,7 @@ flowchart LR
     images["images"]
   end
   subgraph TXT["Text browsing"]
-    isch["iliad-scholia"]
+    phys["physical-text"]
     edit["editorial"]
     allsch["all-scholia"]
     cols["iliad-scholia-columns"]
@@ -40,7 +40,7 @@ flowchart LR
   style IMG fill:#eef6ff,stroke:#3b82f6,stroke-width:2px
   style TXT fill:#f1faf1,stroke:#38a169,stroke-width:2px
 
-  isch -- "page, text" --> codices
+  phys -- "page, text" --> codices
   edit -- "page, text" --> codices
   allsch -- "page, text" --> codices
   isimage -- "page, text" --> codices
@@ -54,7 +54,7 @@ flowchart LR
   classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f
   class codices,isimage fac
   class images img
-  class isch,edit,allsch,cols txt
+  class phys,edit,allsch,cols txt
 ```
 
 ## Edges

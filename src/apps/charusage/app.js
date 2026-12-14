@@ -141,7 +141,7 @@
       const iliad = passageKind(p.urn) === 'iliad';
       const a = document.createElement('a');
       // an Iliad passage opens in the reader of the Iliad and scholia (in this exemplar); any other in the codices app
-      if (iliad) appLink(a, 'iliad-scholia', { text: p.urn }); else appLink(a, 'codices', { text: dseKey(p.urn) || p.urn });
+      if (iliad) appLink(a, 'physical-text', { text: p.urn }); else appLink(a, 'codices', { text: dseKey(p.urn) || p.urn });
       a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `${textName(p)} ${p.ref}`;
       a.dataset.i = String(i);

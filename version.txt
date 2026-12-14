@@ -1,12 +1,12 @@
 // facsimiles
-codices.html    0.4.4
+codices.html    0.5.0
 iliad-scholia-image.html    0.1.2
 
 // images
 images.html  0.6.2
 
 // text browsing
-iliad-scholia.html  0.4.1
+physical-text.html  0.6.0
 editorial.html  0.3.2
 all-scholia.html    0.4.2
 iliad-scholia-columns.html  0.1.2
@@ -14,7 +14,7 @@ abstract-text.html  0.1.0
 
 // text searching
 propernamesearch.html    0.4.0
-propernames.html    0.1.1
+propernames.html    0.1.2
 stringsearch.html   0.3.2
 stringcounter.html   0.3.2
 lemmatizedsearch.html   0.3.1
@@ -26,7 +26,7 @@ commentary-check.html   0.2.1
 dsecheck-paginated.html 0.1.4
 dsecheck-books.html 0.1.3
 dsecheck-viz.html   0.1.1
-charusage.html  0.2.1
+charusage.html  0.2.2
 hmt-mom-archive.html    0.1.1
 hmt-mom-viz.html    0.1.1
 

@@ -2090,7 +2090,7 @@ function parseNameHash(hash) {
 /**
  * Shared view of a manuscript page: the Iliad lines and scholia the DSE records
  * put on it, each scholion under the Iliad line it comments on, as in
- * `iliad-scholia.html`.  Used by the proper names and string search apps.
+ * `physical-text.html`.  Used by the proper names and string search apps.
  *
  * The app decides what is *marked* in the text: it supplies `fillText` (writes
  * the text of one passage into an element, with its marks) and `isHit` (does
@@ -2228,7 +2228,7 @@ const pvPlural = (/** @type {number} */ n, /** @type {string} */ one, /** @type 
  * @property {boolean} [scroll]                        Scroll the first chosen passage into view (default true).
  * @property {boolean} [skipEmpty]                     Previous/Next go to the nearest page with indexed passages (default: the page next door).
  * @property {(pk: string) => HTMLElement | null} [extra]   Something shown below the text of an Iliad line and in the body of a scholion (a picture of its region, say); null for none.
- * @property {(surface: string) => void} [onNavigate]  Called with the page Previous/Next chose; the app shows it.  Default: the view shows it in place.
+ * @property {(surface: string, dir: number) => void} [onNavigate]  Called with the page Previous/Next chose and the direction (-1 or 1); the app shows it.  Default: the view shows it in place.
  */
 
 /**
@@ -2358,7 +2358,7 @@ function createPageView(data) {
       if (target) {
         b.title = pageLabels.get(target) ?? target;
         b.addEventListener('click', () => {
-          if (o.onNavigate) { o.onNavigate(target); return; }
+          if (o.onNavigate) { o.onNavigate(target, dir); return; }
           box.textContent = '';
           renderPage(box, target, current, [target], o);
           if (!box.querySelector('.cur') || o.scroll === false) box.scrollIntoView({ block: 'start' });

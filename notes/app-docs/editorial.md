@@ -2,13 +2,13 @@
 
 ## Summary
 
-Version 0.3.2. The reader of `iliad-scholia.html` (same page, same data), but each passage is shown as one interwoven text: the diplomatic text, with the differences of the normalized text beside it in coloured parentheses.
+Version 0.3.2. The reader of `physical-text.html` (same page, same data), but each passage is shown as one interwoven text: the diplomatic text, with the differences of the normalized text beside it in coloured parentheses.
 
 ## User options and display
 
 - Choose the **Version of the *Iliad***; there is no choice of diplomatic or normalized text, because both are shown.
 - A legend explains the reading: for `χοώμενος (χωόμενος)`, the diplomatic word is `χοώμενος` and the normalized word `χωόμενος`; `(word)` alone is a word only the normalized text has; and `word (∅)` marks a diplomatic word that the normalized text leaves out.
-- **Passage**, **Show**, the example buttons, the lines grouped by manuscript page (at most 2,000 lines and 40 pages), the scholia counts and unfolding, **Unfold all scholia**, and the **‹ Previous page** and **Next page ›** buttons work as in `iliad-scholia.html`; scholia are shown interwoven too.
+- **Passage**, **Show**, the example buttons, the lines grouped by manuscript page (at most 2,000 lines and 40 pages), the scholia counts and unfolding, **Unfold all scholia**, and the **‹ Previous page** and **Next page ›** buttons work as in `physical-text.html`; scholia are shown interwoven too.
 - Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 

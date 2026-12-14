@@ -216,7 +216,7 @@
       const t = textOf(textIndex, o);
       const a = document.createElement('a');
       // an Iliad passage opens in the reader of the Iliad and scholia (in the diplomatic exemplar); any other in the codices app
-      if (iliad) appLink(a, 'iliad-scholia', { text: t ? t.urn : o.urn }); else appLink(a, 'codices', { text: o.key });
+      if (iliad) appLink(a, 'physical-text', { text: t ? t.urn : o.urn }); else appLink(a, 'codices', { text: o.key });
       a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `${textName(o)} ${refOf(o)}`;
       a.dataset.i = String(i);

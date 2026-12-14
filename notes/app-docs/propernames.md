@@ -37,6 +37,6 @@ Query-string parameters (`?name=value`), never `#` tags.
 
 ## Links
 
-- A passage of the *Iliad* links to `iliad-scholia.html?text=<passage URN>`, and other passages to `codices.html?text=<passage URN>`; an *Iliad* passage also has a small “in codex” link to `codices.html?text=<passage URN>`.
+- A passage of the *Iliad* links to `physical-text.html?text=<passage URN>`, and other passages to `codices.html?text=<passage URN>`; an *Iliad* passage also has a small “in codex” link to `codices.html?text=<passage URN>`.
 - `hmt-mom.html` and `hmt-mom-archive.html` link here.
 - Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

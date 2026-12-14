@@ -15,6 +15,7 @@
   const MAX_PAGES = 40;
   const WOVEN = document.body.dataset.text === 'interwoven';
   const ALL = document.body.dataset.scholia === 'all';
+  const ANY = document.body.dataset.texts === 'any';   // physical-text: any text of a manuscript, not only the Iliad
   const ROI_PICS = document.body.dataset.roi === 'image';   // iliad-scholia-image: the picture of each region under its text
   const $ = id => document.getElementById(id);
 
@@ -22,6 +23,11 @@
   /** @type {Map<string, any>} */ let textIndex = new Map();
   /** @type {any[]} */ let pairs = [];
   /** @type {any[]} */ let versions = [];
+  /** ANY: the manuscripts with the texts they hold (`codexTexts`), and a version entry for each of those texts. */
+  /** @type {any[]} */ let listing = [];
+  /** @type {any[]} */ let allVersions = [];
+  /** @type {Map<string, any>} */ const unitCache = new Map();
+  /** @type {Map<string, {prev: string | null, next: string | null}> | null} */ let neighbours = null;
   /** Resolved commentary spans, per text URN. */
   const spanCache = new Map();
   /** The manuscript pages of the passages (from the DSE records), and the view that shows one. */
@@ -38,6 +44,8 @@
     pairs = commentaryPairs(rel);
     versions = iliadVersions(rel, textIndex);
     spanCache.clear();
+    unitCache.clear();
+    neighbours = null;
     pageIndex = indexPages(rel);
     locator = createLocator(rel);
     if (ROI_PICS) roiPics = createRoiImages(rel, location.protocol);
@@ -49,31 +57,112 @@
       surfacesOf: pageIndex.surfacesOf, passagesOn: pageIndex.passagesOn,
     });
 
-    const sel = $('version');
-    sel.textContent = '';
-    for (const v of versions) {
-      const o = document.createElement('option');
-      o.value = v.urn;
-      o.textContent = v.online ? v.label : `${v.label} (no online text)`;
-      o.disabled = !v.online;
-      sel.appendChild(o);
+    if (ANY) {
+      const catalog = rel.ctsCatalog();
+      listing = codexTexts(codices(rel), pageIndex.surfacesOf, textIndex, catalog);
+      /** @type {Map<string, any>} */ const seen = new Map();
+      for (const e of listing) for (const t of e.texts) {
+        if (seen.has(t.version)) continue;
+        const c = catalog.find(x => x.urn === t.version);
+        seen.set(t.version, {
+          urn: t.version, online: true, texts: textsOfVersion(textIndex, t.version),
+          label: isIliadVersion(t.version) ? (c ? c.versionLabel : t.version) : `${c && c.workTitle ? c.workTitle : t.label} — ${c ? c.versionLabel : t.version}`,
+        });
+      }
+      allVersions = [...seen.values()];
+      fillCodexes();
+    } else {
+      const sel = $('version');
+      sel.textContent = '';
+      for (const v of versions) {
+        const o = document.createElement('option');
+        o.value = v.urn;
+        o.textContent = v.online ? v.label : `${v.label} (no online text)`;
+        o.disabled = !v.online;
+        sel.appendChild(o);
+      }
+      const firstOnline = versions.find(v => v.online);
+      if (firstOnline) sel.value = firstOnline.urn;
+      for (const id of ['version', 'ref', 'go']) $(id).disabled = !firstOnline;
+      renderKinds();
+      updateCoverage();
     }
-    const firstOnline = versions.find(v => v.online);
-    if (firstOnline) sel.value = firstOnline.urn;
-    for (const id of ['version', 'ref', 'go']) $(id).disabled = !firstOnline;
-    renderKinds();
-    updateCoverage();
     $('load-error').hidden = true;
     $('drop').hidden = true;
-    setStatus(`${rel.library.name}: ${versions.filter(v => v.online).length} of ${versions.length} Iliad versions have an online text.`);
+    setStatus(ANY
+      ? (listing.length
+        ? `${rel.library.name}: ${listing.length} manuscript${listing.length === 1 ? '' : 's'} with online texts.`
+        : `${rel.library.name}: the DSE records place no online text on a manuscript page.`)
+      : `${rel.library.name}: ${versions.filter(v => v.online).length} of ${versions.length} Iliad versions have an online text.`);
     $('results').hidden = true;
     applyUrnParam();
+  }
+
+  // --- the menus of a manuscript's texts (ANY) -----------------------------------
+
+  function fillCodexes() {
+    const sel = $('codex');
+    sel.textContent = '';
+    for (const x of listing) sel.appendChild(new Option(x.codex.label, x.codex.urn));
+    const ok = listing.length > 0;
+    for (const id of ['codex', 'version', 'ref', 'go']) $(id).disabled = !ok;
+    if (ok) { sel.value = listing[0].codex.urn; fillTexts(); } else $('version').textContent = '';
+  }
+
+  /** The texts of the chosen manuscript; `preferred` (a version URN) is chosen if it is among them. @param {string} [preferred] */
+  function fillTexts(preferred) {
+    const entry = listing.find(x => x.codex.urn === $('codex').value);
+    const sel = $('version');
+    sel.textContent = '';
+    for (const t of entry ? entry.texts : []) sel.appendChild(new Option(t.label, t.version));
+    if (preferred) sel.value = preferred;
+    renderKinds();
+    updateCoverage();
+    updateExamples();
+  }
+
+  /** ANY: the passage box starts with the first passages of the text, and the example buttons suit its references. */
+  function updateExamples() {
+    if (!ANY) return;
+    const cur = currentText();
+    if (!cur) return;
+    const ex = exampleRefs(unitsFor(cur.text));
+    $('ref').value = ex.range;
+    const hint = $('ref-hint');
+    hint.textContent = '';
+    const btn = ref => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = ref;
+      b.addEventListener('click', () => { $('ref').value = ref; $('ref').focus(); });
+      const span = document.createElement('span');
+      span.className = 'examples'; span.appendChild(b);
+      return span;
+    };
+    hint.append('A passage (', btn(ex.one), '), a range (', btn(ex.range), ')');
+    if (ex.book) hint.append(', or a whole book (', btn(ex.book), ')');
+    hint.append('. Passages follow the order of the text.');
+  }
+
+  /** The passages of a text as the reader cites them (a scholion is one passage). @param {any} text */
+  function unitsFor(text) {
+    let u = unitCache.get(text.urn);
+    if (!u) { u = textUnits(text); unitCache.set(text.urn, u); }
+    return u;
+  }
+
+  /** The passages of a range of units, in the shape the page view takes (no scholia counts: those are for the Iliad). */
+  function generalLines(text, units, range) {
+    const lines = [];
+    for (let u = range.start; u <= range.end; u++) {
+      lines.push({ ref: units.refs[u], text: unitText(text, units, u).map(p => p.text).join(' '), scholia: [] });
+    }
+    return { lines, scholiaTotal: 0 };
   }
 
   /**
    * Open at the version and passage given in the address of the page (`text`, no `#`), or at the passages on the
    * page (`page`) or image (`image`) of a manuscript, as in
-   * `iliad-scholia.html?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`.
+   * `physical-text.html?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`.
    * The URN names the version, optionally a text of it (`…msA.normalized`),
    * and optionally the passage or range, which is then shown at once.
    */
@@ -92,18 +181,45 @@
   }
 
   /** Show the Previous or Next page the page view chose: the Iliad lines on it (or what its scholia comment on). */
-  function openPage(surface) {
+  function openPage(surface, dir) {
+    const cur = ANY ? currentText() : null;
+    if (cur && !isIliadVersion(cur.version.urn)) { openPageOfText(cur, surface, dir || 1); return; }
     const found = iliadRangeOf(locator.passagesOnPage(surface), versions, textIndex, pairs);
     if ('error' in found) { $('error').textContent = `${surface}: ${found.error}`; return; }
     openText(found.text);
   }
 
+  /**
+   * Previous/Next page while reading a text other than the Iliad: the passages of that text on the page, or on the nearest
+   * page in that direction that has some.
+   * @param {any} cur @param {string} surface @param {number} dir
+   */
+  function openPageOfText(cur, surface, dir) {
+    if (!neighbours) neighbours = pageNeighbours(codices(release));
+    const units = unitsFor(cur.text);
+    const vurn = cur.version.urn;
+    /** @type {string | null} */ let s = surface;
+    while (s) {
+      const at = locator.passagesOnPage(s).filter(k => versionOf(k) === vurn).map(k => units.pos.get(refOf(k))).filter(i => i !== undefined);
+      if (at.length) { openText(vurn + rangeRef(units, { start: Math.min(...at), end: Math.max(...at) })); return; }
+      const nb = neighbours.get(s);
+      s = nb ? nb[dir < 0 ? 'prev' : 'next'] : null;
+    }
+    $('error').textContent = `${cur.version.label}: no ${dir < 0 ? 'earlier' : 'later'} page of this manuscript has a passage of this text.`;
+  }
+
   /** Open at a version, text and passage given as one CTS URN (see `parseUrnParam`). @param {string} param */
   function openText(param) {
-    const r = parseUrnParam(versions, param);
-    if ('error' in r) { $('error').textContent = r.error; return; }
-    $('version').value = r.version.urn;
-    renderKinds();
+    const r = parseUrnParam(ANY ? allVersions : versions, param);
+    if ('error' in r) { $('error').textContent = ANY ? r.error.replace(' of the Iliad', ' of a text on a manuscript page') : r.error; return; }
+    if (ANY) {
+      const has = e => e.texts.some(t => t.version === r.version.urn);
+      const entry = listing.find(e => e.codex.urn === $('codex').value && has(e)) || listing.find(has);
+      if (entry) { $('codex').value = entry.codex.urn; fillTexts(r.version.urn); }
+    } else {
+      $('version').value = r.version.urn;
+      renderKinds();
+    }
     if (r.kind && !WOVEN) {
       const radio = [...document.querySelectorAll('input[name=kind]')].find(i => i.value.endsWith('.' + r.kind + ':'));
       if (radio) radio.checked = true;
@@ -113,7 +229,7 @@
     if (r.note) $('error').textContent = r.note;
   }
 
-  function currentVersion() { return versions.find(v => v.urn === $('version').value); }
+  function currentVersion() { return (ANY ? allVersions : versions).find(v => v.urn === $('version').value); }
 
   function renderKinds() {
     if (WOVEN) return;
@@ -181,21 +297,23 @@
     $('error').textContent = '';
     if (!cur) return;
     const input = $('ref').value;
-    const range = resolveRange(cur.text, input);
+    const general = ANY && !isIliadVersion(cur.version.urn);
+    const units = general ? unitsFor(cur.text) : null;
+    const range = general ? resolveUnits(units, input) : resolveRange(cur.text, input);
     if ('error' in range) {
       $('error').textContent = `${cur.version.label}: ${range.error}`;
       $('results').hidden = true;
       return;
     }
-    const { spans, unresolved, relations } = spansFor(cur.version, cur.text);
-    const out = annotateRange(cur.text, range, spans);
+    const { spans, unresolved, relations } = general ? { spans: [], unresolved: 0, relations: 0 } : spansFor(cur.version, cur.text);
+    const out = general ? generalLines(cur.text, units, range) : annotateRange(cur.text, range, spans);
     const shown = out.lines.slice(0, MAX_ROWS);
 
     const first = out.lines[0].ref, last = out.lines[out.lines.length - 1].ref;
     const n = out.lines.length;
     $('summary').textContent =
       `${cur.version.label}, ${first === last ? first : first + '–' + last}: ` +
-      `${n} passage${n === 1 ? '' : 's'}, ${out.scholiaTotal} scholi${out.scholiaTotal === 1 ? 'on' : 'a'}` +
+      `${n} passage${n === 1 ? '' : 's'}` + (general ? '' : `, ${out.scholiaTotal} scholi${out.scholiaTotal === 1 ? 'on' : 'a'}`) +
       (ALL ? ' in any version of the Iliad' : '');
     const notes = [];
     if (n > shown.length) notes.push(`Showing the first ${shown.length} passages.`);
@@ -429,7 +547,12 @@
   });
 
   $('form').addEventListener('submit', e => { e.preventDefault(); show(); });
-  $('version').addEventListener('change', () => { renderKinds(); updateCoverage(); if (!$('results').hidden) show(); });
+  if (ANY) $('codex').addEventListener('change', () => { $('results').hidden = true; $('error').textContent = ''; fillTexts(); });
+  $('version').addEventListener('change', () => {
+    renderKinds(); updateCoverage();
+    if (ANY) { updateExamples(); $('results').hidden = true; $('error').textContent = ''; return; }
+    if (!$('results').hidden) show();
+  });
   if (!WOVEN) $('kinds').addEventListener('change', () => { if (!$('results').hidden) show(); });
   for (const b of document.querySelectorAll('.examples button')) {
     b.addEventListener('click', () => { $('ref').value = b.textContent; $('ref').focus(); });

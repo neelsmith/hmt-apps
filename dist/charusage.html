@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.2.1">
+<meta name="app-version" content="0.2.2">
 <title>Character usage</title>
 <style>
   :root {
@@ -97,7 +97,7 @@
 <header>
   <h1>Character usage</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/charusage/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.2</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/charusage/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -2692,7 +2692,7 @@ if (typeof document !== 'undefined') {
       const iliad = passageKind(p.urn) === 'iliad';
       const a = document.createElement('a');
       // an Iliad passage opens in the reader of the Iliad and scholia (in this exemplar); any other in the codices app
-      if (iliad) appLink(a, 'iliad-scholia', { text: p.urn }); else appLink(a, 'codices', { text: dseKey(p.urn) || p.urn });
+      if (iliad) appLink(a, 'physical-text', { text: p.urn }); else appLink(a, 'codices', { text: dseKey(p.urn) || p.urn });
       a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `${textName(p)} ${p.ref}`;
       a.dataset.i = String(i);

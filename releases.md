@@ -2,11 +2,14 @@
 
 ## Repository version tag
 
-Current version:  **0.22.1**
+Current version:  **0.23.0**
 
 
-**0.22.1**, *?*:
+**0.23.0**, *Dec. 14, 2026*:
 
+
+- adds to `codices.html` new cross linking to a text browsing app configured by user 
+- renames `iliad-scholia.html` to `physical-text.html`; generalizes it to support selecting a reference to any text in a MS
 - updates unit tests optionally looking for `scratch/hmt-current.cex` so that they work correctly with successive edits of the archive.
 
 
@@ -153,6 +156,9 @@ Current version:  **0.22.1**
 
 ### `codices.html`
 
+**0.5.0**, *Dec. 14, 2026*: 
+
+- adds new cross linking to a text browsing app configured by user 
 
 **0.4.4**, *Dec. 14, 2026*: 
 
@@ -242,7 +248,12 @@ Current version:  **0.22.1**
 
 ## Text browsing apps
 
-### `iliad-scholia.html`
+### 
+
+**0.5.0**, *Dec. 14, 2026*: 
+
+- now supports browsing by citation of *any* text in a MS, not just *Iliad* passages
+- changes name of app from `iliad-scholia.html` to `physical-text.html`
 
 **0.4.2**, *Dec. 9, 2026*: 
 

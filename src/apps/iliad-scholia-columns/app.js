@@ -1,7 +1,7 @@
 // Browser UI for iliad-scholia-columns.html: a passage of the Iliad in a reference version, beside the same lines of
 // every other version that has them, with the words that differ from the reference shaded and, for each line of each
 // version, the scholia indexed to that version.  Uses the shared sources inlined ahead of this file (see index.html).
-// Address: `?text=<version URN>[.kind]:<passage>`, as in iliad-scholia.html.
+// Address: `?text=<version URN>[.kind]:<passage>`, as in physical-text.html.
 (function () {
   initMarksSwitch();
   onMarksChange(() => { if (build && !$('results').hidden) show(); });   // the text index has changed in place

@@ -43,7 +43,7 @@ None.
 
 ## Links
 
-- **Passages:** an *Iliad* passage in the list links to `iliad-scholia.html?text=<passage URN>` (the URN of the exemplar as it is, so the reader opens that text), in a new tab. Next to it a small **in codex** link goes to `codices.html?text=<passage URN>`.
+- **Passages:** an *Iliad* passage in the list links to `physical-text.html?text=<passage URN>` (the URN of the exemplar as it is, so the reader opens that text), in a new tab. Next to it a small **in codex** link goes to `codices.html?text=<passage URN>`.
 - Any other passage (a scholion, another text) links only to `codices.html?text=<passage URN>`.
 - `hmt-mom.html` and `hmt-mom-archive.html` link here with `page=<codex URN>` (for a whole codex) or `page=<page URN>`.
 - Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
