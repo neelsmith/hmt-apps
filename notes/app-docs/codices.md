@@ -19,7 +19,9 @@ Version 0.4.3. Browses the manuscript pages of the codices in a release. Choose 
 - Radio buttons **diplomatic** / **normalized**: which text is shown on hover and copied on click.
 - A list of the **documents** on the page: each text version that has a region there (the *Iliad* of the Venetus A, each zone of its scholia, and so on), with its own colour, count of regions and a checkbox to show or hide its rectangles; **All** and **None** buttons; the list can be folded. The choice is kept from page to page.
 - Image tools: **+** and **−** (or `+`, `-`), **Fit** (or `0`), drag to pan, scroll or pinch to zoom.
-- **Hover** over a rectangle (a tap on a touch screen) to see a tooltip with the label and text of the passage or passages there (at most four, with “+ N more here”); long texts are cut. **Click** copies the passage URN and its text to the clipboard, and a message confirms it.
+- **Hover** over a rectangle (a tap on a touch screen) to see a tooltip with the label and text of the passage or passages there (at most four, with “+ N more here”); long texts are cut.
+- **Click** a rectangle (the topmost one, where several overlap): its URN and text are copied to the clipboard, and a message confirms it. The region is also *selected*: its border is drawn thick and yellow and its fill almost disappears, so the image shows through. Passages that go with it are marked with a thick dashed pink border: for an *Iliad* passage, the scholia indexed to it; for a scholion, the *Iliad* passage it comments on (found through the commentary index, in whichever version of the *Iliad* the index names). Marked regions show even if their layer is switched off. The message says how many were marked, or that none is indexed to it on this image (they may be on another page). Clicking another region moves the selection; clicking where there is no region clears it.
+- **Double-click** a region to open that region of the image, at full resolution, in a new tab (an image server request for the region in pixels at size `full`; the message gives its size). Double-clicking anywhere else still zooms in, and Shift-double-click zooms out.
 - **Select** (or hold Shift and drag at any time) marks regions of interest on the image. A panel lists each region as the image URN with an `@x,y,w,h` extension (fractions of the image width and height), with **Copy**, remove, **Copy all** and **Clear all**; regions can be moved and resized with Select on. Regions are kept for each image while the page is open.
 - A note under the image gives the page name, the number of indexed passages, and how many regions are on another image of the page and not shown.
 - Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
@@ -40,6 +42,7 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 - `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`), which gives each passage's region (`imageroi`) and page (`surface`); and, if the release has one, the illustration index (relation sets with `image|illustrated` columns, model `urn:cite2:cite:datamodels.v1:illustrationmodel`) for the “N images” link.
 - Image collections (those that follow `urn:cite2:cite:datamodels.v1:imagemodel`): the catalog that an image must be in for its regions to be drawn.
 - `#!ctscatalog` and `#!ctsdata`: the labels and text shown on hover and copied.
+- `#!citerelationset`: also the commentary index (`urn:cite2:hmt:commentary.v1:all`, through the commentary model in `#!datamodels`), read the first time a region is clicked, to mark the scholia or *Iliad* passage that go with it.
 - `#!citelibrary`: the release name in the status line.
 - Images come from the project's IIIF image server (`http://www.homermultitext.org/iipsrv`, with `https` when the page is served over `https`): thumbnails, each image's size from its `info.json`, and the tiles of the viewer. They are not in the release, so the page images need network access even when the release was loaded from a file.
 - The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
@@ -49,6 +52,7 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 
 - Clicking a region copies the passage URN and the text (in the diplomatic or normalized edition chosen) to the clipboard.
 - The Select tool's panel copies the URN of a region (image URN plus `@x,y,w,h`), or every URN, one per line.
+- Double-click on a region opens it at full resolution in a new browser tab (the image can be saved from there).
 - Nothing is saved to a file.
 
 ## Links

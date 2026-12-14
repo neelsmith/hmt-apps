@@ -2,7 +2,8 @@
 /**
  * The indexed text of an image, on an `IiifViewer`: a rectangle over each region the DSE records index to the open
  * image (coloured for the Iliad, scholia and other texts, and switched on and off by checkboxes), the diplomatic text of
- * the passage in a tooltip when the pointer is over it, and a click that copies the passage URN and its text.
+ * the passage in a tooltip when the pointer is over it, a click that copies the passage URN and its text and marks the region
+ * (and the scholia, or the Iliad passage, that go with it: roi-select.js), and a double click that opens the region at full resolution.
  *
  * Needs the release's DSE index (`indexDse`), text index (`buildTextIndex`) and catalog titles (`catalogTitles`), the
  * viewer's overlay (`viewer.overlay`, in image pixel coordinates), and in the page a `#tip` and a `#copied` element
@@ -13,6 +14,7 @@ import { dseKey, passageKind, passageLabel } from './dse.js';
 import { passageText } from './text-index.js';
 import { roiToRect } from './pan-zoom.js';
 import { copyToClipboard } from './roi-panel.js';
+import { RegionSelect } from './roi-select.js';
 
 const TR_NS = 'http://www.w3.org/2000/svg';
 const TR_KINDS = /** @type {const} */ (['iliad', 'scholia', 'other']);
@@ -22,7 +24,8 @@ const TR_TIP_MAX_ITEMS = 4;
 export class TextRegions {
   /**
    * @param {import('./image-viewer.js').IiifViewer} viewer
-   * @param {{tip: HTMLElement, copied: HTMLElement, wrap: HTMLElement, checks: Record<'iliad' | 'scholia' | 'other', HTMLInputElement>, onShown?: (n: number) => void}} els
+   * @param {{tip: HTMLElement, copied: HTMLElement, wrap: HTMLElement, checks: Record<'iliad' | 'scholia' | 'other', HTMLInputElement>, onShown?: (n: number) => void,
+   *          getLinks?: () => (ReturnType<typeof import('./roi-select.js').buildCommentaryLinks> | null)}} els
    */
   constructor(viewer, els) {
     this.viewer = viewer;
@@ -34,6 +37,11 @@ export class TextRegions {
     this.toastTimer = 0;
     viewer.overlay.id = 'rois';
     for (const k of TR_KINDS) els.checks[k].addEventListener('change', () => this.applyLayers());
+    this.select = new RegionSelect(viewer, {
+      getLinks: () => (els.getLinks ? els.getLinks() : null),
+      label: passage => passageLabel(passage, this.titles),
+      toast: (msg, bad) => this.toast(msg, bad),
+    });
     this.bind();
   }
 
@@ -172,15 +180,20 @@ export class TextRegions {
     this.toastTimer = window.setTimeout(() => { t.hidden = true; }, 2200);
   }
 
-  /** Copy the passage URN and the diplomatic text of the topmost region under the pointer.  @param {number} clientX @param {number} clientY */
+  /**
+   * Copy the passage URN and the diplomatic text of the topmost region under the pointer, and select it (with what goes with it).
+   * A click where there is no region clears the selection.
+   * @param {number} clientX @param {number} clientY
+   */
   async copyAt(clientX, clientY) {
     const el = this.regionsAt(clientX, clientY)[0];
-    if (!el) return;
+    if (!el) { this.select.clear(); return; }
+    const note = this.select.select(el);
     const passage = /** @type {string} */ (el.dataset.passage);
     const label = passageLabel(passage, this.titles);
     const text = passageText(this.textIndex, passage, 'diplomatic').parts.map(p => p.text).join(' ');
-    if (!text) { this.toast(`No text of ${label} in this release`, true); return; }
-    this.toast((await copyToClipboard(`${passage}\n${text}`)) ? `Copied the URN and text of ${label} to the clipboard` : `Could not copy ${label}`);
+    if (!text) { this.toast(`No text of ${label} in this release${note}`, true); return; }
+    this.toast((await copyToClipboard(`${passage}\n${text}`)) ? `Copied the URN and text of ${label} to the clipboard${note}` : `Could not copy ${label}${note}`);
   }
 
   bind() {

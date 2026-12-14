@@ -28,11 +28,17 @@ Here is an example showing the header line for the *Codices* app, in version `0.
 
 ## Standard functionality in image displays
 
-- citable RoIs from all images:
+All image display:
 
+- create citable RoIs from :
     - shift-drag
     - "Select" mode. Drag; reshape; 
 
+Displays of images with overlaid regions of interest:
+
+- hover for edited text
+- single click to highlight selection and copy text to clipboard
+- double click to extract RoI from image
 
 ## Standard functionality in text displays
 

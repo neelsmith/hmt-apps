@@ -30,6 +30,8 @@
   /** @type {Map<string, string>} */ let listRois = new Map();   // regions written with the images of the list
   /** @type {any} */ let viewer = null;
   /** @type {any} */ let textRegions = null;   // indexed text on the open image
+  /** @type {any} */ let release = null;
+  /** @type {any} */ let commentaryLinks = null;   // scholia and the Iliad passages they comment on, found when first needed
   /** @type {{byImage: Map<string, any>, textIndex: Map<string, any>, titles: Map<string, string>}} */
   let textData = { byImage: new Map(), textIndex: new Map(), titles: new Map() };
   /** @type {any} */ let roiUi = null;   // regions of interest drawn on the open image
@@ -45,6 +47,8 @@
   // --- loading ---------------------------------------------------------------
 
   function start(rel) {
+    release = rel;
+    commentaryLinks = null;
     collections = imageCollections(rel);
     textData = { byImage: indexDse(rel).byImage, textIndex: buildTextIndex(rel), titles: catalogTitles(rel) };
     if (textRegions) textRegions.setData(textData);
@@ -319,6 +323,10 @@
         tip: $('tip'), copied: $('copied'), wrap: $('viewer-wrap'),
         checks: { iliad: $('show-iliad'), scholia: $('show-scholia'), other: $('show-other') },
         onShown: n => { $('layers').hidden = n === 0; },
+        getLinks: () => {
+          if (!commentaryLinks && release) commentaryLinks = buildCommentaryLinks(commentaryPairs(release), iliadVersions(release, textData.textIndex), textData.textIndex);
+          return commentaryLinks;
+        },
       });
       textRegions.setData(textData);
       roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') });

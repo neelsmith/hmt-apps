@@ -1,5 +1,5 @@
 // facsimiles
-codices.html    0.4.3
+codices.html    0.4.4
 iliad-scholia-image.html    0.1.2
 
 // images

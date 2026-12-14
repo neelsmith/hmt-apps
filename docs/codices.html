@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.4.3">
+<meta name="app-version" content="0.4.4">
 <title>Codices</title>
 <style>
   :root {
@@ -153,12 +153,18 @@
 #roi-panel .roi-actions { display: flex; gap: .4rem; margin-top: .3rem; }
 #roi-panel .roi-hint { margin: .3rem 0 0; color: var(--muted); font-size: .8125rem; }
 </style>
+<style>
+/* The region a click selected (roi-select.js), and the passages that go with it: the border is drawn strongly and the fill is
+   almost gone, so the image shows through.  Shown whatever the layer checkboxes say. */
+  #rois .roi.selected { fill-opacity: .02; stroke: #ffd800; stroke-width: 4px; display: inline !important; }
+  #rois .roi.related { fill-opacity: .02; stroke: #ff2d95; stroke-width: 4px; stroke-dasharray: 12 6; display: inline !important; }
+</style>
 </head>
 <body data-layers="documents">
 <header>
   <h1>Codices</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.4.3</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/codices/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.4.4</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/codices/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -2597,6 +2603,562 @@ class RoiUi {
 <script>
 // @ts-check
 /**
+ * Logic for the Iliad-scholia app: Iliad versions, passage-range resolution,
+ * and scholia attached to passages through the `commentary` data model.
+ * Pure functions over an `HmtRelease`; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+/** Data model whose relation sets link scholia to the passages they comment on. */
+const COMMENTARY_MODEL = 'urn:cite2:cite:datamodels.v1:commentarymodel';
+
+/** Version-level URN of any version of the Iliad (tlg0012.tlg001). */
+const ILIAD_VERSION = /^urn:cts:[^:]+:tlg0012\.tlg001\.[^.:]+:$/;
+
+/** @typedef {import('./text-index.js').TextIndex} TextIndex */
+
+/**
+ * All Iliad versions listed in the CTS catalog, with the texts available for each.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @param {Map<string, TextIndex>} textIndex
+ * @returns {{urn: string, label: string, online: boolean,
+ *            texts: {urn: string, kind: string}[]}[]}
+ */
+function iliadVersions(release, textIndex) {
+  return release.ctsCatalog()
+    .filter(c => ILIAD_VERSION.test(c.urn))
+    .map(c => {
+      const texts = [...textIndex.keys()]
+        .filter(k => ctsVersionOf(k) === c.urn)
+        .map(k => ({ urn: k, kind: exemplarName(k) }))
+        .sort((a, b) => (KIND_ORDER.indexOf(a.kind) + 1 || 99) - (KIND_ORDER.indexOf(b.kind) + 1 || 99));
+      return { urn: c.urn, label: c.versionLabel, online: c.online === 'true' && texts.length > 0, texts };
+    });
+}
+
+/**
+ * Short name of a version for tight places: its label without the parenthesis
+ * (`Venetus A (Marciana 454 = 822)` gives `Venetus A`).
+ * @param {string} label
+ */
+function shortVersionLabel(label) {
+  return label.replace(/\s*\([^)]*\)\s*$/, '').trim() || label;
+}
+
+/**
+ * Interpret a CTS URN given to the app (`?text=…`) as a version of the Iliad,
+ * optionally a text of it (exemplar), and optionally a passage or range.
+ *   urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10                 version + range
+ *   urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.5           + a specific text
+ *   urn:cts:greekLit:tlg0012.tlg001.msA:                         version only
+ * @param {ReturnType<typeof iliadVersions>} versions
+ * @param {string} param
+ * @returns {{version: ReturnType<typeof iliadVersions>[number], kind: string | null, ref: string, note?: string}
+ *          | {error: string}}
+ */
+function parseUrnParam(versions, param) {
+  const urn = (param || '').trim();
+  const m = /^urn:cts:[^:]+:([^:]+):(.*)$/.exec(urn);
+  if (!m) return { error: `"${urn}" is not a CTS URN (expected something like urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10).` };
+  const parts = m[1].split('.');
+  if (parts.length < 3) return { error: `"${urn}" does not name a version of the Iliad: add the version, as in tlg0012.tlg001.msA.` };
+  const versionUrn = ctsVersionOf(urn);
+  const version = versions.find(v => v.urn === versionUrn);
+  if (!version) return { error: `${versionUrn} is not a version of the Iliad in this release.` };
+  if (!version.online) return { error: `${version.label} has no online text in this release.` };
+  /** @type {string | null} */ let kind = null;
+  /** @type {string | undefined} */ let note;
+  if (parts[3]) {
+    if (version.texts.some(t => t.kind === parts[3])) kind = parts[3];
+    else note = `${version.label} has no ${parts[3]} text; showing ${version.texts[0].kind} instead.`;
+  }
+  return { version, kind, ref: m[2].trim(), ...(note ? { note } : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// Passage references and ranges
+// ---------------------------------------------------------------------------
+
+/**
+ * Split a reference such as `1.1-1.10` into its endpoints.  Tolerates
+ * subreferences (`15.339@word`), trailing dots, and Unicode dashes.
+ * @param {string} input
+ * @returns {string[]}  One endpoint for a single passage, two for a range.
+ */
+function splitReference(input) {
+  const s = input.replace(/[‐-―]/g, '-').replace(/@.*?(?=-\d+\.\d|$)/g, '').trim();
+  const i = s.indexOf('-');
+  const clean = (/** @type {string} */ x) => x.trim().replace(/\.$/, '');
+  return i < 0 ? [clean(s)] : [clean(s.slice(0, i)), clean(s.slice(i + 1))];
+}
+
+/**
+ * Ways to read the end of a range given its start.  `1.1-10` and
+ * `14.205-207` mean the same book; `14.75-6` abbreviates 14.76.
+ * @param {string} a start
+ * @param {string} b end as written
+ */
+function endCandidates(a, b) {
+  const dot = a.indexOf('.');
+  if (b.includes('.') || dot < 0) return [b];
+  const book = a.slice(0, dot);
+  const line = a.slice(dot + 1);
+  const out = [book + '.' + b];
+  if (/^\d+$/.test(b) && /^\d+$/.test(line) && b.length < line.length) {
+    out.push(book + '.' + line.slice(0, line.length - b.length) + b);
+  }
+  return out;
+}
+
+/** First and last position of the passages in a book, or null. */
+function bookBounds(text, book) {
+  const prefix = book + '.';
+  let first = -1, last = -1;
+  for (let i = 0; i < text.refs.length; i++) {
+    if (text.refs[i].startsWith(prefix)) { if (first < 0) first = i; last = i; }
+  }
+  return first < 0 ? null : { first, last };
+}
+
+/**
+ * Resolve a reference to positions in a text.  Both ends are inclusive and
+ * follow the order of the text.  Accepts `1.5`, `1.1-1.10`, `1.1-10`, and
+ * (unless `allowBook` is false) whole books: `1`, `1-3`.
+ * @param {TextIndex} text
+ * @param {string} input
+ * @param {{allowBook?: boolean}} [opts]
+ * @returns {{start: number, end: number} | {error: string}}
+ */
+function resolveRange(text, input, opts = {}) {
+  const allowBook = opts.allowBook !== false;
+  const [a, b] = splitReference(input);
+  if (!a) return { error: 'Enter a passage reference, for example 1.1-1.10.' };
+  const isBook = (/** @type {string} */ x) => /^\d+$/.test(x);
+
+  if (isBook(a)) {
+    if (!allowBook) return { error: `"${a}" is not a passage reference.` };
+    const first = bookBounds(text, a);
+    if (!first) return { error: `Book ${a} is not in this text.` };
+    if (b === undefined) return { start: first.first, end: first.last };
+    if (!isBook(b)) return { error: `A range of books needs a book number at both ends ("${a}-${b}").` };
+    const last = bookBounds(text, b);
+    if (!last) return { error: `Book ${b} is not in this text.` };
+    if (last.last < first.first) return { error: 'The range ends before it starts.' };
+    return { start: first.first, end: last.last };
+  }
+
+  const start = text.pos.get(a);
+  if (start === undefined) return { error: `Passage ${a} is not in this text.` };
+  if (b === undefined) return { start, end: start };
+  for (const cand of endCandidates(a, b)) {
+    const end = text.pos.get(cand);
+    if (end !== undefined && end >= start) return { start, end };
+  }
+  const missing = endCandidates(a, b).some(c => text.pos.has(c));
+  return { error: missing ? 'The range ends before it starts.' : `Passage ${endCandidates(a, b)[0]} is not in this text.` };
+}
+
+// ---------------------------------------------------------------------------
+// Commentary relations
+// ---------------------------------------------------------------------------
+
+/**
+ * Scholion–passage pairs from every relation set documented in `datamodels`
+ * as following the commentary model.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {{scholion: string, target: string}[]}
+ */
+function commentaryPairs(release) {
+  const modelled = new Set(release.dataModels()
+    .filter(m => m.model === COMMENTARY_MODEL).map(m => m.collection));
+  /** @type {{scholion: string, target: string}[]} */
+  const pairs = [];
+  for (const rs of release.relationSets()) {
+    if (!modelled.has(rs.urn)) continue;
+    const [c1, c2] = rs.header;
+    for (const row of rs.rows) {
+      pairs.push({ scholion: row.scholion ?? row[c1] ?? '', target: row.iliad ?? row[c2] ?? '' });
+    }
+  }
+  return pairs;
+}
+
+/**
+ * Resolve the passages commented on in one Iliad version to positions in a
+ * text of that version.  Relations that cannot be resolved (for example
+ * `13.UNKNOWN`) are counted, not guessed at.
+ * @param {{scholion: string, target: string}[]} pairs
+ * @param {string} versionUrn
+ * @param {TextIndex} text
+ * @returns {{spans: {scholion: string, start: number, end: number, version: string}[], unresolved: number}}
+ *          `version` of a span is the version its relation names.
+ */
+function commentarySpans(pairs, versionUrn, text) {
+  const spans = [];
+  let unresolved = 0;
+  for (const p of pairs) {
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(p.target);
+    if (!m || ctsVersionOf(m[1]) !== versionUrn) continue;
+    const r = resolveRange(text, m[2], { allowBook: false });
+    if ('error' in r) { unresolved++; continue; }
+    spans.push({ scholion: p.scholion, start: r.start, end: r.end, version: versionUrn });
+  }
+  return { spans, unresolved };
+}
+
+/**
+ * Like `commentarySpans`, but for scholia commenting on the same passages in
+ * *any* version of the Iliad.  A scholion indexed to `1.1-1.3` of Venetus B
+ * counts for 1.1, 1.2 and 1.3 of whichever text is shown.
+ *
+ * Each relation is resolved in the text of the version it names (a range
+ * follows the order of that text, and may run through passages the shown text
+ * lacks), and the passages found are then matched to the shown text by their
+ * references.  Relations that cannot be resolved in their own version, or that
+ * name a version with no text, are counted, not guessed at.  A relation whose
+ * passages are all missing from the shown text is neither a span nor unresolved.
+ * @param {{scholion: string, target: string}[]} pairs
+ * @param {ReturnType<typeof iliadVersions>} versions
+ * @param {Map<string, TextIndex>} textIndex
+ * @param {TextIndex} shown  the text being displayed
+ * @returns {{spans: {scholion: string, start: number, end: number, version: string}[], unresolved: number, relations: number}}
+ *          `relations` is how many Iliad relations were considered (`unresolved` of them could not be resolved).
+ */
+function commentarySpansAllVersions(pairs, versions, textIndex, shown) {
+  /** @type {Map<string, TextIndex | null>} */
+  const own = new Map(versions.map(v => [v.urn, v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null]));
+  const spans = [];
+  let unresolved = 0, relations = 0;
+  for (const p of pairs) {
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(p.target);
+    if (!m || !ILIAD_VERSION.test(ctsVersionOf(m[1]))) continue;      // not a passage of the Iliad
+    relations++;
+    const version = ctsVersionOf(m[1]);
+    const vtext = own.get(version);
+    if (!vtext) { unresolved++; continue; }
+    const r = resolveRange(vtext, m[2], { allowBook: false });
+    if ('error' in r) { unresolved++; continue; }
+    // positions in the shown text of the passages the relation covers, as runs of neighbours
+    let runStart = -1, runEnd = -1;
+    for (let i = r.start; i <= r.end; i++) {
+      const at = shown.pos.get(vtext.refs[i]);
+      if (at === undefined) continue;
+      if (runStart >= 0 && at === runEnd + 1) { runEnd = at; continue; }
+      if (runStart >= 0) spans.push({ scholion: p.scholion, start: runStart, end: runEnd, version });
+      runStart = runEnd = at;
+    }
+    if (runStart >= 0) spans.push({ scholion: p.scholion, start: runStart, end: runEnd, version });
+  }
+  return { spans, unresolved, relations };
+}
+
+/**
+ * The passages of a range with the distinct scholia commenting on each, and
+ * for each passage the same scholia grouped by the version of the Iliad their
+ * relation names (`byVersion`: version URN to scholia; spans without a
+ * version go under the empty string).
+ * @param {TextIndex} text
+ * @param {{start: number, end: number}} range
+ * @param {{scholion: string, start: number, end: number, version?: string}[]} spans
+ * @returns {{lines: {ref: string, text: string, scholia: string[], byVersion: Record<string, string[]>}[], scholiaTotal: number}}
+ */
+function annotateRange(text, range, spans) {
+  /** @type {Map<number, Set<string>>} */
+  const perLine = new Map();
+  /** @type {Map<number, Map<string, Set<string>>>} */
+  const perLineVersion = new Map();
+  const all = new Set();
+  for (const sp of spans) {
+    if (sp.end < range.start || sp.start > range.end) continue;
+    const to = Math.min(sp.end, range.end);
+    for (let i = Math.max(sp.start, range.start); i <= to; i++) {
+      let s = perLine.get(i);
+      if (!s) { s = new Set(); perLine.set(i, s); }
+      s.add(sp.scholion);
+      all.add(sp.scholion);
+      let vs = perLineVersion.get(i);
+      if (!vs) { vs = new Map(); perLineVersion.set(i, vs); }
+      const key = sp.version ?? '';
+      if (!vs.has(key)) vs.set(key, new Set());
+      vs.get(key)?.add(sp.scholion);
+    }
+  }
+  const lines = [];
+  for (let i = range.start; i <= range.end; i++) {
+    const byVersion = Object.fromEntries([...(perLineVersion.get(i) ?? [])].map(([v, set]) => [v, [...set]]));
+    lines.push({ ref: text.refs[i], text: text.texts[i], scholia: [...(perLine.get(i) ?? [])], byVersion });
+  }
+  return { lines, scholiaTotal: all.size };
+}
+
+/**
+ * Lemma and comment of a scholion, taken from the same kind of text
+ * (normalized or diplomatic) as the Iliad being shown when that exists.
+ * @param {Map<string, TextIndex>} textIndex
+ * @param {string} scholionUrn  e.g. `urn:cts:greekLit:tlg5026.msAint.hmt:1.28`
+ * @param {string} kind         e.g. `normalized`
+ * @returns {{label: string, lemma: string, comment: string}}
+ */
+function scholionPassage(textIndex, scholionUrn, kind) {
+  const m = /^(urn:cts:[^:]+:)([^:]+):(.*)$/.exec(scholionUrn);
+  if (!m) return { label: scholionUrn, lemma: '', comment: '' };
+  const { parts } = passageText(textIndex, scholionUrn, kind);
+  const get = (/** @type {string} */ name) => parts.find(p => p.part === name)?.text ?? '';
+  return { label: `${m[2].split('.')[1] ?? m[2]} ${m[3]}`, lemma: get('lemma'), comment: get('comment') };
+}
+
+/**
+ * The passage of the *Iliad* that a set of passages on a page points to, as a CTS URN to open in a text app:
+ * the Iliad lines among them (of the version with the most), from the first to the last in the order of the
+ * text; or, if there are no Iliad lines, the passages the scholia among them are indexed to.
+ * @param {string[]} keys  Passages as DSE keys (version URN + reference), e.g. from `createLocator`.
+ * @param {ReturnType<typeof iliadVersions>} versions
+ * @param {Map<string, TextIndex>} textIndex
+ * @param {{scholion: string, target: string}[]} pairs  The commentary index (see `commentaryPairs`).
+ * @returns {{text: string} | {error: string}}  `text` is `<version URN><first>` or `<version URN><first>-<last>`.
+ */
+function iliadRangeOf(keys, versions, textIndex, pairs) {
+  /** @param {string} version @returns {TextIndex | null} */
+  const textOf = version => {
+    const v = versions.find(x => x.urn === version);
+    return v && v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null;
+  };
+  /** @type {Map<string, {first: number, last: number, n: number}>} */
+  const found = new Map();
+  /** @param {string} version @param {number} start @param {number} end */
+  const note = (version, start, end) => {
+    const f = found.get(version);
+    if (!f) found.set(version, { first: start, last: end, n: 1 });
+    else { f.first = Math.min(f.first, start); f.last = Math.max(f.last, end); f.n++; }
+  };
+  for (const k of keys) {
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec(k);
+    if (!m || !ILIAD_VERSION.test(ctsVersionOf(m[1]))) continue;
+    const text = textOf(ctsVersionOf(m[1]));
+    const at = text?.pos.get(m[2]);
+    if (at !== undefined) note(ctsVersionOf(m[1]), at, at);
+  }
+  if (!found.size) {
+    const wanted = new Set(keys);
+    for (const p of pairs) {
+      const sm = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec(p.scholion);
+      if (!sm || !wanted.has(ctsVersionOf(sm[1]) + sm[2])) continue;
+      const tm = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(p.target);
+      if (!tm || !ILIAD_VERSION.test(ctsVersionOf(tm[1]))) continue;
+      const text = textOf(ctsVersionOf(tm[1]));
+      const r = text && resolveRange(text, tm[2], { allowBook: false });
+      if (r && !('error' in r)) { note(ctsVersionOf(tm[1]), r.start, r.end); }
+    }
+  }
+  let best = '';
+  for (const [v, f] of found) if (!best || f.n > (found.get(best)?.n ?? 0)) best = v;
+  if (!best) return { error: 'No passage of the Iliad can be found for this in the DSE records.' };
+  const text = /** @type {TextIndex} */ (textOf(best));
+  const f = /** @type {{first: number, last: number}} */ (found.get(best));
+  const a = text.refs[f.first], b = text.refs[f.last];
+  return { text: a === b ? best + a : `${best}${a}-${b}` };
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Selecting an indexed region on an image (codices.html, images.html).
+ *
+ * A click on a region (the apps copy its URN and text) also marks it as *selected*: its border is drawn strongly and its fill
+ * almost disappears, so the image shows through.  The passages that go with it are marked too (`related`): for an *Iliad*
+ * passage, the scholia indexed to it; for a scholion, the *Iliad* passage it comments on.  A double click on a region opens that
+ * region of the image, at full resolution, in a new tab.
+ *
+ * The pure functions (`buildCommentaryLinks`, `regionPixels`, `fullResolutionRegion`) need no DOM; `RegionSelect` is the DOM glue.
+ * The rectangles are the `.roi` elements of the viewer's overlay: `data-passage` is the passage URN, and x, y, width and height
+ * are in image pixels.  Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+
+/**
+ * Reference of an *Iliad* passage in its version (`1.5` for `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.5@word`), or null
+ * if the URN is not a passage of the *Iliad*.
+ * @param {string} urn
+ * @returns {string | null}
+ */
+function iliadReference(urn) {
+  if (passageKind(urn) !== 'iliad') return null;
+  const key = dseKey(urn);
+  const m = key ? /^urn:cts:[^:]+:[^:]+:(.+)$/.exec(key) : null;
+  return m ? m[1] : null;
+}
+
+/**
+ * The scholia–*Iliad* relations of the commentary index, in both directions.  An index entry may name a range (`1.1-1.3`) in any
+ * version of the *Iliad*; its passages are found in the text of the version it names, and are matched with the passages of an
+ * image by reference, whichever version the image shows.  An entry that cannot be resolved counts for its reference as written,
+ * if that is a single passage, and otherwise for nothing.
+ * @param {{scholion: string, target: string}[]} pairs  The commentary index (see `commentaryPairs`).
+ * @param {{urn: string, texts: {urn: string}[]}[]} versions  The *Iliad* versions (see `iliadVersions`).
+ * @param {Map<string, {refs: string[], pos: Map<string, number>}>} textIndex
+ */
+function buildCommentaryLinks(pairs, versions, textIndex) {
+  /** @type {Map<string, Set<string>>} */ const scholiaOf = new Map();   // Iliad reference -> keys of the scholia indexed to it
+  /** @type {Map<string, Set<string>>} */ const iliadOf = new Map();     // key of a scholion -> references of the Iliad passages
+  /** @param {string} version */
+  const textOf = version => {
+    const v = versions.find(x => x.urn === version);
+    return v && v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null;
+  };
+  for (const p of pairs) {
+    const scholion = dseKey(p.scholion);
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec(p.target.trim());
+    if (!scholion || !m || passageKind(p.target) !== 'iliad') continue;
+    const text = textOf(ctsVersionOf(m[1]));
+    /** @type {string[]} */ let refs = [];
+    const r = text ? resolveRange(text, m[2], { allowBook: false }) : null;
+    if (text && r && !('error' in r)) refs = text.refs.slice(r.start, r.end + 1);
+    else {
+      const parts = splitReference(m[2]);
+      if (parts.length === 1 && /^\d+\.\d+$/.test(parts[0])) refs = parts;
+    }
+    for (const ref of refs) {
+      if (!scholiaOf.has(ref)) scholiaOf.set(ref, new Set());
+      /** @type {Set<string>} */ (scholiaOf.get(ref)).add(scholion);
+      if (!iliadOf.has(scholion)) iliadOf.set(scholion, new Set());
+      /** @type {Set<string>} */ (iliadOf.get(scholion)).add(ref);
+    }
+  }
+  return {
+    /**
+     * Which passages go with a passage: a test for the other passages of an image, and what they are.
+     * @param {string} passage  Passage URN of a region.
+     * @returns {{what: 'scholia' | 'iliad', test: (other: string) => boolean} | null}  Null for a passage that is neither.
+     */
+    relatedTo(passage) {
+      const kind = passageKind(passage);
+      if (kind === 'iliad') {
+        const ref = iliadReference(passage);
+        const keys = (ref && scholiaOf.get(ref)) || new Set();
+        return { what: 'scholia', test: other => passageKind(other) === 'scholia' && keys.has(dseKey(other) ?? '') };
+      }
+      if (kind === 'scholia') {
+        const refs = iliadOf.get(dseKey(passage) ?? '') ?? new Set();
+        return { what: 'iliad', test: other => { const r = iliadReference(other); return r !== null && refs.has(r); } };
+      }
+      return null;
+    },
+  };
+}
+
+/**
+ * The pixel rectangle of a region, whole numbers inside an image.
+ * @param {{x: number, y: number, w: number, h: number}} rect  In pixels, as drawn.
+ * @param {number} [width]   Image width, if known.
+ * @param {number} [height]
+ */
+function regionPixels(rect, width = Infinity, height = Infinity) {
+  const x = Math.min(Math.max(0, Math.round(rect.x)), Math.max(0, width - 1));
+  const y = Math.min(Math.max(0, Math.round(rect.y)), Math.max(0, height - 1));
+  const w = Math.max(1, Math.min(Math.round(rect.w), width - x));
+  const h = Math.max(1, Math.min(Math.round(rect.h), height - y));
+  return { x, y, w, h };
+}
+
+/**
+ * IIIF region of an image at its full resolution: `x,y,w,h` in pixels and size `full`, which an image server does not scale.
+ * @param {(region: string, size: string) => string} urlFor  The viewer's image URL builder.
+ * @param {{x: number, y: number, w: number, h: number}} rect
+ * @param {number} [width]
+ * @param {number} [height]
+ * @returns {{url: string, w: number, h: number}}
+ */
+function fullResolutionRegion(urlFor, rect, width, height) {
+  const p = regionPixels(rect, width, height);
+  return { url: urlFor(`${p.x},${p.y},${p.w},${p.h}`, 'full'), w: p.w, h: p.h };
+}
+
+/** Pixel rectangle of an overlay element. @param {Element} el */
+function elementRect(el) {
+  const n = (/** @type {string} */ a) => Number(el.getAttribute(a)) || 0;
+  return { x: n('x'), y: n('y'), w: n('width'), h: n('height') };
+}
+
+class RegionSelect {
+  /**
+   * @param {import('./image-viewer.js').IiifViewer} viewer
+   * @param {{
+   *   getLinks: () => ({relatedTo: (passage: string) => ({what: 'scholia' | 'iliad', test: (other: string) => boolean} | null)} | null),
+   *   label: (passage: string) => string,
+   *   toast: (msg: string, bad?: boolean) => void,
+   * }} opts
+   */
+  constructor(viewer, opts) {
+    this.viewer = viewer;
+    this.opts = opts;
+    this.bind();
+  }
+
+  /** @returns {Element[]} the regions of the overlay, as an array */
+  regions() { return [...this.viewer.overlay.querySelectorAll('.roi')]; }
+
+  /** Remove the selection and what goes with it. */
+  clear() {
+    for (const el of this.viewer.overlay.querySelectorAll('.selected, .related')) el.classList.remove('selected', 'related');
+  }
+
+  /**
+   * Select a region, and mark the passages that go with it.
+   * @param {Element} el
+   * @returns {string}  What was marked, to add to the message of the click (empty if nothing goes with the passage).
+   */
+  select(el) {
+    this.clear();
+    el.classList.add('selected');
+    const passage = /** @type {HTMLElement | SVGElement} */ (el).dataset.passage ?? '';
+    const rel = this.opts.getLinks()?.relatedTo(passage);
+    if (!rel) return '';
+    let n = 0;
+    for (const other of this.regions()) {
+      if (other === el) continue;
+      if (rel.test(/** @type {HTMLElement | SVGElement} */ (other).dataset.passage ?? '')) { other.classList.add('related'); n++; }
+    }
+    const kind = rel.what === 'scholia' ? (n === 1 ? 'scholion' : 'scholia') : 'Iliad passage';
+    return n ? ` · ${n} ${kind} marked on this image` : ` · no ${rel.what === 'scholia' ? 'scholia' : 'Iliad passage'} indexed to it on this image`;
+  }
+
+  /** The topmost region under a point of the screen. @param {number} x @param {number} y */
+  regionAt(x, y) {
+    return document.elementsFromPoint(x, y).find(el => el.classList && el.classList.contains('roi')) ?? null;
+  }
+
+  /** Open a region of the open image, at full resolution, in a new tab. @param {Element} el */
+  openFull(el) {
+    const image = this.viewer.image;
+    if (!image) return;
+    const r = fullResolutionRegion(image.urlFor, elementRect(el), image.width, image.height);
+    window.open(r.url, '_blank', 'noopener,noreferrer');
+    const passage = /** @type {HTMLElement | SVGElement} */ (el).dataset.passage ?? '';
+    this.opts.toast(`Opening ${this.opts.label(passage)} at full resolution (${r.w} × ${r.h} pixels) in a new tab`);
+  }
+
+  bind() {
+    // A double click on a region opens it; elsewhere on the image it still zooms in (and with Shift out), as the viewer does.
+    this.viewer.root.addEventListener('dblclick', e => {
+      if (e.shiftKey || (e.target instanceof Element && e.target.closest('.roi-layer'))) return;
+      const el = this.regionAt(e.clientX, e.clientY);
+      if (!el) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      this.select(el);
+      this.openFull(el);
+    }, true);
+  }
+}
+
+</script>
+<script>
+// @ts-check
+/**
  * Markdown code spans in texts.  Releases mark special text with backticks (`` `like this` ``).  In a plain-text display
  * the backticks are left as they are (they are Markdown); in HTML displays they become `<code>` elements, with the
  * backticks themselves dropped.  `codePieces` is the pure part; `codeify` rewrites the text nodes of a DOM element.
@@ -2979,6 +3541,8 @@ if (typeof document !== 'undefined') {
   /** @type {Map<string, Promise<{width: number, height: number}>>} */ const sizes = new Map();
   /** @type {any} */ let viewer = null;
   /** @type {any} */ let roiUi = null;   // regions of interest drawn on the open page image
+  /** @type {any} */ let regionSelect = null;   // the region a click selected, and what goes with it (roi-select.js)
+  /** @type {any} */ let commentaryLinks = null;   // scholia and the Iliad passages they comment on, found when first needed
   let current = -1;            // index of the page in `book.pages`; -1 while the light box shows
   /** @type {Codex | null} */ let gridOf = null;   // the codex whose thumbnails are in the grid
   let renderToken = 0;         // identifies the latest grid, so late thumbnail events can be ignored
@@ -2998,6 +3562,7 @@ if (typeof document !== 'undefined') {
 
   function start(rel) {
     release = rel;
+    commentaryLinks = null;
     textIndex = buildTextIndex(rel);
     titles = catalogTitles(rel);
     bySurface = indexRegionsBySurface(rel).bySurface;
@@ -3227,7 +3792,16 @@ if (typeof document !== 'undefined') {
     if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { images: imgs.join(',') }); }
     document.title = `${page.label || page.id} – Codices`;
     const view = pageView(page, regionsOn(page), catalogImages);
-    if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') }); }
+    if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') });
+      regionSelect = new RegionSelect(viewer, {
+        getLinks: () => {
+          if (!commentaryLinks && release) commentaryLinks = buildCommentaryLinks(commentaryPairs(release), iliadVersions(release, textIndex), textIndex);
+          return commentaryLinks;
+        },
+        label: passage => passageLabel(passage, titles),
+        toast,
+      });
+    }
     viewer.close();
     roiUi.close();
     const note = $('viewer-note');
@@ -3431,16 +4005,17 @@ if (typeof document !== 'undefined') {
     toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
 
-  /** Copy the text of the topmost rectangle under the pointer. */
+  /** Copy the text of the topmost rectangle under the pointer, and select it (with the passages that go with it). A click elsewhere clears the selection. */
   async function copyAt(clientX, clientY) {
     const el = document.elementsFromPoint(clientX, clientY).find(e => e.classList && e.classList.contains('roi'));
-    if (!el) return;
+    if (!el) { if (regionSelect) regionSelect.clear(); return; }
+    const note = regionSelect ? regionSelect.select(el) : '';
     const passage = el.dataset.passage;
     const label = passageLabel(passage, titles);
     const text = passageString(passage);
-    if (!text) { toast(`No text of ${label} in this release`, true); return; }
+    if (!text) { toast(`No text of ${label} in this release${note}`, true); return; }
     // the passage URN, then its text
-    toast((await copyText(`${passage}\n${text}`)) ? `Copied the URN and text of ${label} to the clipboard` : `Could not copy ${label}`, false);
+    toast((await copyText(`${passage}\n${text}`)) ? `Copied the URN and text of ${label} to the clipboard${note}` : `Could not copy ${label}${note}`, false);
   }
 
   function showTipAt(clientX, clientY) {

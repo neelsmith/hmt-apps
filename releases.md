@@ -2,7 +2,12 @@
 
 ## Repository version tag
 
-Current version:  **0.22.0**
+Current version:  **0.22.1**
+
+
+
+**0.22.1**, *Dec. 14, 2026*:
+
 
 **0.22.0**, *Dec. 14, 2026*:
 
@@ -145,6 +150,12 @@ Current version:  **0.22.0**
 ## Facsimile views
 
 ### `codices.html`
+
+
+**0.4.4**, *Dec. 14, 2026*: 
+
+- single click on RoI now highlights passages and related texts in addition to copying text content to clipboard
+- double click extracts RoI from source image and opens in new tab
 
 **0.4.3**, *Dec. 1, 2026*: 
 
@@ -307,6 +318,11 @@ Current version:  **0.22.0**
 
 **0.1.0**, *Nov. 28, 2026*: Browse multiple versions of *Iliad* and *scholia* in parallel column view.
 
+
+
+### `abstract-text.html`
+
+**0.1.0**, *Dec. 13, 2026*: initial release. Read selected passages of text independent of context on manuscript page.
 
 ## Text searching apps
 

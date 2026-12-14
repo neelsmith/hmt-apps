@@ -17,7 +17,9 @@ Version 0.6.2. Browses the image collections of a release. Choose a collection t
 - **← Images** (or Esc), **‹** and **›** (or `[` and `]`), the image title, the count, and **Rights** (a foldable statement of the image rights).
 - When the image has DSE regions, checkboxes for the layers **Iliad**, **Scholia** and **Other** show or hide their rectangles.
 - **−**, **+** (or `-`, `+`), **Fit** (or `0`), and **Select** (or Shift-drag) to mark regions of interest, listed in a panel with Copy, Copy all and Clear all, as in `codices.html`. Drag to pan; scroll or pinch to zoom.
-- Hovering over a rectangle shows the diplomatic text of the passage; a click copies the passage URN and text.
+- Hovering over a rectangle shows the diplomatic text of the passage.
+- A click on a rectangle copies the passage URN and text, and *selects* the region: thick yellow border, fill almost gone. Passages that go with it get a thick dashed pink border: the scholia indexed to an *Iliad* passage, or the *Iliad* passage a scholion comments on (even if their layer is switched off). The message says how many were marked, or that none is indexed to it on this image. Clicking another region moves the selection; clicking where there is no region clears it.
+- A double-click on a rectangle opens that region at full resolution in a new tab. Double-clicking elsewhere still zooms in; Shift-double-click zooms out.
 - Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
@@ -34,13 +36,15 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 - `#!datamodels`, `#!citecollections` and `#!citedata`: the image collections (those that follow the image model, `urn:cite2:cite:datamodels.v1:imagemodel`) and their images, captions and rights; and the codices.
 - `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`) for the regions, and, for `page` and `text`, the pages.
 - `#!ctscatalog` and `#!ctsdata`: the labels and text of the passages.
+- The commentary index (`urn:cite2:hmt:commentary.v1:all`, in `#!citerelationset`), read the first time a region is clicked, to mark the scholia or *Iliad* passage that go with it.
 - `#!citelibrary`: the release name in the status line.
 - Images come from the project's IIIF image server (`http://www.homermultitext.org/iipsrv`, `https` when the page is): thumbnails, sizes from `info.json`, and tiles; they are not in the release, so they need network access.
 - The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
 
 ## Output options
 
-- Copy to the clipboard only: all or selected image URNs, a region URN (image URN plus `@x,y,w,h`), or a clicked passage's URN and text. Nothing is saved to a file.
+- Double-click on a region opens it at full resolution in a new tab.
+- Copy to the clipboard: all or selected image URNs, a region URN (image URN plus `@x,y,w,h`), or a clicked passage's URN and text. Nothing is saved to a file.
 
 ## Links
 
