@@ -2,8 +2,12 @@
 
 ## Repository version tag
 
-Current version:  **0.22.0**
+Current version:  **0.22.1**
 
+
+**0.22.1**, *?*:
+
+- updates unit tests optionally looking for `scratch/hmt-current.cex` so that they work correctly with successive edits of the archive.
 
 
 **0.22.0**, *Dec. 14, 2026*:

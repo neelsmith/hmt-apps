@@ -194,12 +194,12 @@ test('real release: DSE index and passage text', { skip: !existsSync(REAL) }, ()
   const release = parseRelease(readFileSync(REAL, 'utf8'));
   const d = indexDse(release);
   assert.equal(d.found, true);
-  assert.equal(d.rows, 26666);
+  assert.ok(d.rows > 20000, `${d.rows} DSE rows`);
   const va = [...d.byImage.entries()].filter(([k]) => k.startsWith('urn:cite2:hmt:vaimg.2017a:'));
-  assert.equal(va.length, 631);
   assert.ok(va.length > 600 && va.length < 700, `${va.length} Venetus A images have regions`);
-  assert.equal(d.byImage.get('urn:cite2:hmt:vaimg.2017a:VA012RN_0013').length, 48);
-  assert.equal(d.skipped, 1);                       // the msA.v1:91r row, which has no region
+  const first = d.byImage.get('urn:cite2:hmt:vaimg.2017a:VA012RN_0013');
+  assert.ok(first.length > 0 && first.some(r => r.passage === 'urn:cts:greekLit:tlg0012.tlg001.msA:1.1'), 'the image of the first page of the Iliad has Iliad 1.1');
+  assert.ok(d.skipped < 50, `${d.skipped} DSE rows without a usable region`);   // e.g. the msA.v1:91r row, which has no region
   const idx = buildTextIndex(release);
   const kinds = { iliad: 0, scholia: 0, other: 0 }, missing = [];
   for (const [, list] of va) for (const r of list) {

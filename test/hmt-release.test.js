@@ -91,7 +91,7 @@ test('getBlock drops repeated header lines of fixed-header types', () => {
 
 test('typed accessors', () => {
   const r = parseRelease(GOOD);
-  assert.equal(r.cexVersion, '3.0.2');
+  assert.match(r.cexVersion, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(r.library, {
     name: 'Test library', urn: 'urn:cite2:test:lib.v1:all', license: 'Public domain',
     namespaces: [
@@ -165,17 +165,20 @@ test('URN helpers', () => {
 
 // The real 2024c release is kept in scratch/ (git-ignored); skip if absent.
 const REAL = new URL('../scratch/hmt-current.cex', import.meta.url);
-test('real release: shape and counts (2024c)', { skip: !existsSync(REAL) }, () => {
+test('real release: shape', { skip: !existsSync(REAL) }, () => {
   const t0 = Date.now();
   const r = new HmtRelease(readFileSync(REAL, 'utf8'));
   assert.equal(r.cexVersion, '3.0.2');
   assert.match(r.library.name, /Homer Multitext project/);
-  assert.equal(r.collections().length, 23);
-  assert.equal(r.ctsCatalog().length, 16);
-  assert.equal(r.ctsData().length, 80970);
-  assert.equal(r.citeData().length, 22);
-  assert.equal(r.relationSets().length, 13);
-  assert.equal(r.getBlock('ctsdata').length, 80970);
+  assert.ok(r.collections().length > 0);
+  assert.ok(r.ctsCatalog().length > 0);
+  assert.ok(r.ctsData().length > 50000, `${r.ctsData().length} passages of text`);
+  assert.ok(r.citeData().length > 0);
+  assert.ok(r.relationSets().length > 0);
+  assert.equal(r.getBlock('ctsdata').length, r.ctsData().length);
+  // every catalogued text has passages, and every passage belongs to a catalogued version
+  const versions = new Set(r.ctsCatalog().map(c => c.urn));
+  assert.ok(r.ctsData().every(p => versions.has(/^(urn:cts:[^:]+:[^:]+)(\.[^.:]+)?:/.test(p.urn) ? ctsVersionOf(p.urn.slice(0, p.urn.lastIndexOf(':') + 1)) : '')), 'a passage names a version that is not in the catalog');
   const warnings = r.validate();
   assert.ok(warnings.length < 100, `unexpectedly many warnings: ${warnings.length}`);
   assert.ok(Date.now() - t0 < 5000, 'parsing should take well under 5 s');
