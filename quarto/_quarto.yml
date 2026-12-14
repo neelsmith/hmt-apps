@@ -29,7 +29,7 @@ website:
       - text: "About" 
         file: about.qmd
       - text: "Starting points"
-        file: archive/index.qmd
+        file: start/index.qmd
       - text: "The apps"
         file: apps/index.qmd
       - text: "Docs"
