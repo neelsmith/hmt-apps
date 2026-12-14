@@ -1,16 +1,21 @@
-# archive.html — Build a release from the HMT archive
+# archive.html — HMT archive release builder
 
 ## Summary
 
-Builds a CEX release of the HMT archive from a clone of the `hmt-archive` repository (its `archive` directory) and of the `hmt-authlists` repository, and saves it as `hmt-<release id>.cex`. It is the counterpart of `hmt-mom.html`, which builds a working release from an editorial repository. Code: `src/archive.js` (the release), `src/mom.js` (the editions and indexes, shared with `hmt-mom.html`) and `src/apps/archive/`.
+Version 0.1.1. Builds a complete CEX release of the Homer Multitext archive from two folders on your computer, the `archive` directory of the `hmt-archive` repository and the `hmt-authlists` repository, and saves it as `hmt-<id>.cex`. The diplomatic and normalized editions, the index of scholia to *Iliad* passages and the three name indexes are made from the TEI XML, in the same way as `hmt-mom.html` makes them. Nothing is sent anywhere: files are read where they are.
 
 ## User options and display
 
-- **Archive folder:** the `archive` directory of `hmt-archive` (the one with `library`, `datamodels`, `tei-editions`, `textconfigs`, …). A folder that holds `archive/library/header.cex` (the repository itself) is accepted too, and its `archive` directory used. **Authority lists folder:** the root of `hmt-authlists`. Both are chosen with the browser's folder picker; the files are read in the browser and nothing is sent anywhere.
-- **Release id:** four digits and one or more letters (`2026a`), or for a release candidate that id, `-rc` and one or more digits (`2026h-rc1`). The **Build the release** button is enabled when both folders are chosen and the id is valid.
-- When the release is built it is saved as `hmt-<id>.cex`: with the browser's "save as" dialog where it has one (Chrome, Edge), otherwise as a download into the browser's downloads folder. **Save the release again** saves it once more.
-- A report lists the 15 parts with their lines, the editions made from the XML (with their passage counts), the rows of the DSE and of each index, and the warnings; a warning about lines or passages unfolds to list them.
-- A file the release needs that cannot be read is an error naming the file; no release is saved then.
+- **Archive folder**: choose the `archive` directory of `hmt-archive` (the one with `library`, `datamodels`, `tei-editions`, `textconfigs` and the other directories). If you choose the repository root instead, the `archive` directory inside it is used.
+- **Authority lists folder**: choose the root of the `hmt-authlists` repository (the one with `catalog` and `data`).
+- **Release id**: four digits for the year and one or more letters (`2026a`); for a release candidate add `-rc` and digits (`2026h-rc1`). The **Build the release** button is enabled only when both folders are chosen and the id is valid.
+- After a build the page shows:
+  - a summary: number of editions and passages made from the XML, DSE records, scholion-to-*Iliad* rows and rows in each name index;
+  - **The 15 parts of the release**: a table of each part, where it came from and its number of lines (1 introductory comment; 2 library header; 3 data models; 4 diplomatic editions; 5 normalized editions; 6 text catalog; 7 DSE; 8 codices; 9 images; 10 authority lists; 11 scholia-to-*Iliad* index; 12 personal names; 13 place names; 14 ethnic groups; 15 relation sets);
+  - **Editions made from XML**: URN, source file and number of passages of each;
+  - **Warnings**: a count, with each warning unfolding to the passages or lines behind it.
+- The status line reports the number of lines of the release built. A problem (a missing file, a bad id) is shown under the form and nothing is saved.
+- The release is saved as soon as it is built (see Output options); **Save the release again** saves it a second time.
 
 ## Optional URL parameters
 
@@ -18,28 +23,18 @@ None.
 
 ## Data sources
 
-The release has 15 parts, in this order, separated by blank lines:
+Files are read from the two folders you choose; no release is fetched, and a release cannot be dropped on this app.
 
-1. A comment naming the release id and the version of `archive.html`.
-2. `library/header.cex`, a template: comment lines (`//`) are removed and `RELEASE_ID` is replaced by the release id.
-3. `datamodels/datamodels.cex`, as it is.
-4. The **diplomatic** editions, and 5. the **normalized** editions, made from the TEI XML as `hmt-mom.html` makes them (see `hmt-mom.md`; the citation schemes `TEIDivLine`, `TEIDivDivLine`, `TEIThreeDivsGrouped`, `TEIDivAb` and `simpleAb`). `textconfigs/citation.cex` names each XML file (columns after the third are ignored); a file is found as written, under `tei-editions/`, or by its name anywhere under `tei-editions/`.
-6. `textconfigs/catalog.cex`, as it is.
-7. The DSE: `dse-catalog/dse-header.cex`, then the three-column data lines of every `.cex` file in `dse-data/`; the configuration at the top of each of those files (`#!citerelationset`, `urn|…`, `label|…` and the line of column names) is ignored, and a line without three values is left out, with a warning that lists it.
-8. All `.cex` files of `codices/`, 9. of `images/`, in file-name order (numbers in numeric order; the directory listing order of the file system is not used, since a browser cannot know it).
-10. The authority lists, from `hmt-authlists`: `catalog/catalog-data.cex`, `data/astronomy.cex`, `data/citedworks.cex`, `data/hmtnames.cex` and `data/hmtplaces.cex`.
-11. `headers/commentary.cex`, then the rows of the index of scholia to *Iliad* passages made from the XML.
-12. `headers/personalnames.cex`, 13. `headers/placenames.cex`, 14. `headers/ethnics.cex`, each followed by the rows of that index of names made from the XML (see *Name indexes* in `hmt-mom.md`).
-15. All `.cex` files of `relations/`.
-
-Only `.cex` files are used in `codices/`, `images/` and `relations/`; other files are ignored. In every part the trailing white space of a file is trimmed.
+- From the `archive` directory: `library/header.cex` (a template, with the release id filled in), `datamodels/datamodels.cex`, `textconfigs/catalog.cex`, `textconfigs/citation.cex` (which names each TEI XML file and how it is cited), the TEI XML in `tei-editions`, `dse-catalog/dse-header.cex` and the rows in `dse-data`, `codices`, `images`, `headers/commentary.cex`, `headers/personalnames.cex`, `headers/placenames.cex`, `headers/ethnics.cex`, and `relations`.
+- From `hmt-authlists`: `catalog/catalog-data.cex`, `data/astronomy.cex`, `data/citedworks.cex`, `data/hmtnames.cex`, `data/hmtplaces.cex`.
+- The introductory comment of the release records the release id and the version of this app.
+- Editions are made from the TEI with the citation schemes `hmt-mom.html` understands (`TEIDivLine`, `TEIDivDivLine`, `TEIThreeDivsGrouped`, `TEIDivAb`, `simpleAb`).
 
 ## Output options
 
-The file `hmt-<release id>.cex`.
+- A CEX file named `hmt-<id>.cex` (for example `hmt-2026a.cex`). Where the browser offers a save-file dialog, you choose where it goes; otherwise it is downloaded to the browser's downloads folder, and the page says which happened. Cancelling the dialog leaves the release built and unsaved; use **Save the release again**.
+- The tables of parts and editions and the warnings are shown on the page only; there is no CSV.
 
 ## Links
 
-The header has the link to the apps home page and to these docs.
-
-The warning about names with an `n` that is not a CITE2 URN unfolds to list those names, each as the row of the name index (passage and name, then the `n` as written).
+None to other apps. The header has links to the home page of the apps and to this app's documentation, both absolute. This app has no **Relative links** switch and no *Release:* name in the header.

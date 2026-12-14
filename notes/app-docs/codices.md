@@ -2,63 +2,57 @@
 
 ## Summary
 
-Page images of every codex in the release, with a rectangle over each text passage the DSE indexes, a documents bar to show or hide each text, and tools to mark and cite regions of interest. Code: `src/apps/codices/`.
+Version 0.4.3. Browses the manuscript pages of the codices in a release. Choose a codex to see its pages as a light box of thumbnails, open a page, and see the page image with a rectangle over each text passage the DSE indexes to it. Hovering over a rectangle shows the text of the passage; clicking copies it.
 
 ## User options and display
 
-- Choose a **Codex**: its pages appear as a **light box** of thumbnails, in order, like the images app. A number on a page is how many indexed text passages it has. **Find** narrows the pages by name, **Only pages with indexed text** hides the rest, and **Size** changes the thumbnails. Choose a page to open it (the single-page view below); **← Pages** or Esc returns to the light box, with its Find text and scroll position kept. In the page view step with **‹ ›** or the `[` `]` keys.
-- The page image is shown with a rectangle over each indexed passage. Hovering a rectangle shows its text (diplomatic at first, or normalized, as chosen with the radio buttons in the page bar).
-- Drag to pan; scroll or pinch to zoom; or use the narrow **tools column** at the left of the image: **+**, **−**, **Fit** and **Select** (keys `+`, `-`, `0`).
-- In the page view the page's CITE2 URN is shown, small and grey, right after the bold page label (e.g. **Venetus A (Marciana 454 = 822), folio 12, recto** `urn:cite2:hmt:msA.v1:12r`); you can select it to copy.
-- When the address has `text=<passage URN>` (for a range, its first passage), every document starts switched off and only the regions of that passage are drawn (heavier outline). Check a box to show a document again. The address keeps `text` next to `page`/`image` (e.g. `?page=…&text=…`); going to another page drops it.
+**Light box**
 
-### Documents bar
+- **Codex** menu: each codex with its number of pages and of pages with indexed text.
+- **Find**: keeps the pages whose name contains the text typed. **Only pages with indexed text** keeps the pages with at least one DSE region. **Size** slider: size of the thumbnails. A line says how many pages are shown.
+- Each thumbnail has the page name and, if the page has indexed text, a badge with the number of indexed passages. If the first thumbnails all fail to load, a note says the image server may be unreachable.
+- Choosing a thumbnail opens the page. The light box keeps its scroll position while a page is open.
 
-Under the page controls, the bar lists every **document** with at least one indexed region on the open page, e.g. *Iliad — Venetus A (24)*, *Scholia — Venetus A interior (12)*, *… exterior*, *… interlinear*, *… intermarginal*; it changes with the page.
+**Page view**
 
-- A document is a text *version* (the version-level CTS URN of a region's passage, e.g. `urn:cts:greekLit:tlg5026.msAint.hmt:`), named from the `#!ctscatalog` as "work title — version label". Hovering the entry shows the URN.
-- Each document has its own colour (fixed across pages: the Iliad first, then scholia, then other texts, each in catalog order; the palette repeats after 12), a checkbox and a count of its regions on the page. **All** and **None** switch every document on the page on or off. A document switched off stays off on other pages. A page with no indexed text says so.
-- The list can be **folded up**: click its heading (**▾ 24 documents:**) to hide the checkboxes and All/None; the heading then reads **▸ 24 documents · 5 shown**. Click again to unfold. Folded or not, the regions stay as set; the state is kept from page to page (not between visits).
-
-### Marking regions of interest
-
-On the open image you can mark rectangular regions and cite them. Hold **Shift** and drag to draw one at any time, or press **Select** and drag (the way on a touch screen). With Select on, drag a region to move it, drag a corner handle to resize it, or click a region to make it current; Delete removes the current region and Esc leaves Select. A region is kept as fractions of the whole image, so it bounds the same part of the image however you pan or zoom.
-
-The **Regions of interest** panel under the image lists each region as the page image's CITE2 URN plus `@x,y,w,h` (four decimals, each from 0 to 1), e.g. `urn:cite2:hmt:vaimg.2017a:VA051RN_0052@0.2140,0.5184,0.1710,0.0225`. **Copy** puts one URN on the clipboard, **Copy all** puts them all, one per line. Regions are kept for each image while the page stays open; they are not saved or written to the address.
-
-### Other images of the page
-
-When the illustration index has images whose `illustrated` value is the page's URN, the page bar shows a link **N images** (or **1 image**) after the page count. The link is not shown for a page with no entries.
-
-- **Code spans:** text that a release marks with backticks (Markdown `` `like this` ``) is shown in `<code>` elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+- A bar with **← Pages** (or Esc), **‹** and **›** for the previous and next page of the codex (or `[` and `]`, PageUp and PageDown), the page title and URN, “N of M · codex”, and, when the release lists other images of the page (an illustration index), a link “N images”.
+- Radio buttons **diplomatic** / **normalized**: which text is shown on hover and copied on click.
+- A list of the **documents** on the page: each text version that has a region there (the *Iliad* of the Venetus A, each zone of its scholia, and so on), with its own colour, count of regions and a checkbox to show or hide its rectangles; **All** and **None** buttons; the list can be folded. The choice is kept from page to page.
+- Image tools: **+** and **−** (or `+`, `-`), **Fit** (or `0`), drag to pan, scroll or pinch to zoom.
+- **Hover** over a rectangle (a tap on a touch screen) to see a tooltip with the label and text of the passage or passages there (at most four, with “+ N more here”); long texts are cut. **Click** copies the passage URN and its text to the clipboard, and a message confirms it.
+- **Select** (or hold Shift and drag at any time) marks regions of interest on the image. A panel lists each region as the image URN with an `@x,y,w,h` extension (fractions of the image width and height), with **Copy**, remove, **Copy all** and **Clear all**; regions can be moved and resized with Select on. Regions are kept for each image while the page is open.
+- A note under the image gives the page name, the number of indexed passages, and how many regions are on another image of the page and not shown.
+- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
 
-Query-string parameters (`?name=value`), never `#` tags.
+Query-string parameters (`?name=value`), never `#` tags. The address follows what is on the screen, so links, bookmarks and the Back button work. With no parameter the app opens at the light box with no codex chosen. When several parameters are given, the page to open is chosen in this order: `page`, then `image`, then `text`.
 
-- Priority: `page`, then `image`, then `text`.
-- `page` — a codex URN (`?page=urn:cite2:hmt:msA.v1:`) opens the **light box** of that codex; a page URN (`?page=urn:cite2:hmt:msA.v1:12r`) opens the **single-page view**. A `page` that names no codex or page is passed over for the next parameter. With no parameter the app opens at the light box with no codex chosen.
-- `image` — an image URN, with or without a region (`…:VA012RN_0013@0.2,0.3,0.1,0.1`): opens the single-page view of the page the DSE (or the catalog) gives that image. **With a region**, that region is marked on the image (outlined, numbered and listed in the Regions of interest panel as a citable URN) and every document starts switched off. Without a region the documents stay on. If the image is on several pages (a bifolio), the page the `text` is on is chosen, else the first. An image that goes with no page gives a message in the light box.
-- `text` — a passage URN: opens the single-page view of the page the DSE puts it on; for a range, the page of its first passage (one page is shown at a time; move on with the page buttons).
-- A `text` given along with `page` or `image` does not change the page; it marks its own region.
-- The address of an `image` is kept as typed (`?image=…`), so a reload or a copied link does the same; an address with `page` or `text` becomes `?page=…` (with the `text`, if any, as `?page=…&text=…`). The page buttons and the light box give `?page=…` and drop the `text`. Bookmarks, links and Back and Forward work. A value that matches no page gives a message in the light box.
+- `page` — a CITE2 URN: a codex URN (`urn:cite2:hmt:msA.v1:`) opens the light box of that codex; a page URN (`urn:cite2:hmt:msA.v1:12r`) opens that page. A value that names neither falls through to the other parameters.
+- `image` — a CITE2 URN of an image: opens the page that has that image (if several, one the `text` is on, else the first). A region on the URN, `…@x,y,w,h`, is marked on the image and every document layer starts off. The address stays as given.
+- `text` — a CTS URN of a passage (or the start of a range): opens the page the DSE puts it on. On its own, the address becomes `?page=<page URN>&text=<passage>`; the passage's own region stays visible and the other layers start off. Given with `page` or `image`, it marks that passage on the page.
+- A value that matches nothing shows the light box with a message.
 
 ## Data sources
 
-- `#!datamodels` (codex model `urn:cite2:hmt:datamodels.v1:codexmodel`; image model), `#!citecollections` and `#!citedata`: the codices, their pages (in sequence) and their images.
-- `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`).
-- `#!ctscatalog` and `#!ctsdata`: the diplomatic and normalized text shown for each region, and the names of the documents.
-- `#!citerelationset` following the illustration model (`urn:cite2:cite:datamodels.v1:illustrationmodel`, listed in `#!datamodels`), with the heading `image|illustrated`: each row gives an image and the object (here a page) it illustrates. Optional: releases without it show no link. (A relation set with `image` and `illustrated` columns is also used if the release does not list it in `#!datamodels`.)
-- `#!citelibrary`: the release name in the status line. The page images come from the IIIF service named in the data.
-- The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
-- **Dropped release:** a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as *Release: name*. Plain clicks only; see `notes/links.md`.
+- `#!datamodels`, `#!citecollections`, `#!citedata`: the codices (collections that follow the codex model, `urn:cite2:hmt:datamodels.v1:codexmodel`) and their pages, with the image named for each page.
+- `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`), which gives each passage's region (`imageroi`) and page (`surface`); and, if the release has one, the illustration index (relation sets with `image|illustrated` columns, model `urn:cite2:cite:datamodels.v1:illustrationmodel`) for the “N images” link.
+- Image collections (those that follow `urn:cite2:cite:datamodels.v1:imagemodel`): the catalog that an image must be in for its regions to be drawn.
+- `#!ctscatalog` and `#!ctsdata`: the labels and text shown on hover and copied.
+- `#!citelibrary`: the release name in the status line.
+- Images come from the project's IIIF image server (`http://www.homermultitext.org/iipsrv`, with `https` when the page is served over `https`): thumbnails, each image's size from its `info.json`, and the tiles of the viewer. They are not in the release, so the page images need network access even when the release was loaded from a file.
+- The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
+- A dropped or chosen release is named in the header (*Release: name*) and carried to the apps this one's links open (plain clicks only).
 
 ## Output options
 
-- Clicking a region **copies its passage URN and its text to the clipboard** (URN on the first line, the text on the second; a message confirms). The text is the diplomatic or the normalized edition, as chosen in the page bar.
-- **Copy** / **Copy all** on the Regions of interest panel put region URNs on the clipboard. Nothing is saved to a file.
+- Clicking a region copies the passage URN and the text (in the diplomatic or normalized edition chosen) to the clipboard.
+- The Select tool's panel copies the URN of a region (image URN plus `@x,y,w,h`), or every URN, one per line.
+- Nothing is saved to a file.
 
 ## Links
 
-- **Other images of the page:** the **N images** link opens `images.html?images=URN1,URN2,…` in a new tab, which shows just those images in a light box.
-- **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.
+- **N images:** the link beside the page count goes to `images.html?images=<comma-separated image URNs>`, the other images of the page, in a new tab.
+- Linked from: `iliad-scholia`, `editorial`, `all-scholia` and `iliad-scholia-image` (`page` under each page heading, `text` on line numbers and scholion headings); `iliad-scholia-columns` (`text`); `abstract-text` (`text`); `stringsearch`, `stringcounter`, `lemmatizedsearch` and `propernamesearch` (the same page-view links); `propernames` and `charusage` (`text`, “in codex”); `dse-check`, `dsecheck-paginated`, `dsecheck-books` and `dsecheck-viz` (`page`); `hmt-mom` and `hmt-mom-archive` (`page`).
+- Links are relative (`images.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

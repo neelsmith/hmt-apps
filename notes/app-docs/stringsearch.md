@@ -2,28 +2,30 @@
 
 ## Summary
 
-Find the passages containing a Greek string, and see each on its manuscript page.
+Version 0.3.2. Finds the passages of the *Iliad* and the scholia that contain a string of Greek letters, ignoring accents, breathings, capitals and punctuation, and shows the manuscript page of a chosen passage with the matches marked.
 
 ## User options and display
 
-- Type a Greek string (at least two letters; accents, breathings, capitals and punctuation do not matter). Press **Search**; typing also searches after a short pause.
-- Choose where to search: **all texts**, **Iliad** or **scholia**; and the text searched and shown: **diplomatic** or **normalized**.
-- Matching passages are listed under the word forms that contain the string, by version (60 at a time, with a "show more" button). Choosing one shows its manuscript page: the *Iliad* lines and scholia on it, every match marked, the scholia panels with a match unfolded.
-- Every manuscript page in the page view has **‹ Previous page** and **Next page ›** buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.
-- **Code spans:** text that a release marks with backticks (Markdown `` `like this` ``) is shown in `<code>` elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+- A search box for Greek letters, without accents, and a **Search** button; the string must have at least two letters.
+- **Where to search**: *all texts*, *Iliad* or *scholia*. **Text searched and shown**: *diplomatic* or *normalized*.
+- The matching passages are listed in groups, one per word token that contains the string (a token is a word as folded for the search), each with a count; each group shows 60 passages at a time (**Show more**).
+- Choosing a passage shows its page in a pane beside the list, with the matches marked.
+- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
 
-This app keeps its state in a `#` hash, not in query-string parameters; the address follows the search, so bookmarks and Back and Forward work.
+The search apps use `#` tags, not a query string.
 
-- `#q=<string>&s=<all|iliad|scholia>&t=<diplomatic|normalized>[&p=<passage>]` — the string; where to search (`s`, default `all`); the text searched and shown (`t`, default `diplomatic`); and the passage chosen (`p`).
+- `#q=<string>&s=<all|iliad|scholia>&t=<diplomatic|normalized>[&p=<passage>]` — `q` the string, `s` where to search, `t` the text, `p` the chosen passage. The address follows the search, so a link repeats it.
 
 ## Data sources
 
-- `#!ctscatalog` and `#!ctsdata`: the texts searched.
-- For the page view of a chosen passage: `#!citerelationset` (the DSE `urn:cite2:hmt:hmtdse.v1:all` and the commentary index `urn:cite2:hmt:commentary.v1:all`, found through `#!datamodels`), `#!datamodels`, `#!citecollections` and `#!citedata` (codex pages and their labels); `#!citelibrary` (release name in the status line).
-- The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
-- **Dropped release:** a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as *Release: name*. Plain clicks only; see `notes/links.md`.
+- `#!ctscatalog` and `#!ctsdata`: the passages searched.
+- `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`), to place the passages on pages; `#!datamodels`, `#!citecollections` and `#!citedata`: the codices and pages.
+- `#!citelibrary`: the release name in the status line.
+- The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
+- A dropped or chosen release is named in the header (*Release: name*) and carried to the apps this one's links open (plain clicks only).
 
 ## Output options
 
@@ -31,7 +33,5 @@ None.
 
 ## Links
 
-- **Page URN:** the page URN under each page heading links to `codices.html?page=<page URN>`, in a new tab (so your place here is kept).
-- **Passage links:** in the page view, each *Iliad* line number (and the number of any other text passage) and each scholion heading ("Scholion 1.13 (main) on 1.9") links to `codices.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
-- **Passage links in the list:** the reference at the top of each passage in the list (for example `1.1`) links to `codices.html?text=<passage URN>` (new tab). Clicking elsewhere on the row chooses the passage; Tab to a row and press Enter does the same.
-- **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.
+- The page view links the page and its passages to `codices.html` (`page=` and `text=`), as the readers do.
+- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

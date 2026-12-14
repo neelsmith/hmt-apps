@@ -60,6 +60,7 @@ website:
           - docs/all-scholia/index.qmd
           - docs/editorial/index.qmd   
           - docs/iliad-scholia-columns/index.qmd       
+          - docs/abstract-text/index.qmd
           - "---"
           - docs/stringsearch/index.qmd
           - docs/stringcounter/index.qmd

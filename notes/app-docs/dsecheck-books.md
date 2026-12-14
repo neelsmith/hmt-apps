@@ -2,37 +2,39 @@
 
 ## Summary
 
-The scholia of the textual editions that no DSE record names, grouped by the book of the *Iliad* they comment on, one book at a time. (The same list grouped by manuscript page is `dsecheck-paginated.html`.) Findings are warnings only.
+Version 0.1.3. Lists the scholia of the editions that no DSE record names, one book of the *Iliad* at a time. The book of a scholion is that of the *Iliad* passage the commentary index says it comments on (not the number in its own reference), and the manuscript pages with errors in each book are listed after its scholia. Findings are warnings only.
 
 ## User options and display
 
-- A row of 24 buttons, one per book, each with the number of scholia (grey when none), plus a "—" button for scholia with no book. **‹ Previous book** and **Next book ›** (or the `[` and `]` keys, PageUp and PageDown) step through the books.
-- The chosen book lists its scholia as references, in groups by the scholia edition (interior, main, interlinear and so on). **Hover over** (or Tab to) a reference to read the scholion, with the *Iliad* passage it comments on.
-- The book is the book of the *Iliad* passage the index says the scholion comments on (a scholion on 1.62 is under book 1), not the number in the scholion's own reference. A scholion that comments on passages of several books is listed under each; the count at the top is of distinct scholia. A scholion the index does not place (no entry, `UNKNOWN`, or a book outside 1-24) is under "no book"; `13.UNKNOWN` counts as book 13.
-- **Manuscript pages with errors in book N** (not shown for "no book"): below the scholia, a chip for each manuscript page that has an error in that book — scholia without a DSE record, or DSE records for a line not in the text, on the page; hovering gives the counts.
-- If the release has no DSE records every scholion is listed; if it has no commentary index every scholion is under "no book"; the page says so.
-- **Code spans:** text that a release marks with backticks (Markdown `` `like this` ``) is shown in `<code>` elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+- An intro line with the totals, and a row of numbered buttons for books 1–24, each with the number of scholia as a tooltip. A last button (—) stands for the scholia the index does not place in a book (no entry, or an entry such as UNKNOWN); it appears only when there are such scholia.
+- **‹ Previous book** and **Next book ›** buttons (or `[` and `]`) move through the books the row has. The heading shows the book, with a badge counting its scholia (green “OK, none” when every scholion on the book has a DSE record), and a note says what the list is.
+- The scholia are grouped by the text version they are in (for example the Venetus A main scholia), each group a folding heading with a count and a chip for each scholion reference. A scholion that comments on passages of several books is listed under each of them. A scholion's lemma and comment are one passage; subreferences are ignored.
+- Hovering over or tabbing to a chip (one that has text) shows the scholion in a popover; clicking or pressing Enter copies its diplomatic text (the first available text if it has no diplomatic one), and the popover confirms it.
+- For a numbered book, a section **Manuscript pages with errors in book N**: a chip for each page where scholia without a DSE record comment on lines of the book that the DSE puts on the page, or where DSE records name lines of the book that are not in the text. When several codices have such pages, the chip begins with the codex. Hovering over a chip says how many scholia and records are involved.
+- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts shown in the popovers; the choice is remembered in the browser.
+- Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
 
 Query-string parameters (`?name=value`), never `#` tags.
 
-- `book` — a number 1 to 24 opens that book; `none` opens the scholia the index does not place in a book. With no `book` (or a value that is not one of these) the page opens at the first book that has scholia.
-- The address follows the book shown, and Back and Forward move between the books you looked at.
+- `book` — a number from 1 to 24, or `none` for the scholia that the index does not place in a book. Without it the app opens at the first book the list has. The address follows the book chosen (Back returns to the previous one).
 
 ## Data sources
 
-- `#!ctscatalog` and `#!ctsdata`: the editions; the scholia are the versions `tlg5026.<ms>.<hmt>` (a scholion's lemma and comment count as one passage; every exemplar's text is kept for display).
-- `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`), to see which scholia a record names (same comparison as dse-check: by version, any exemplar, subreferences ignored); and the index of scholia to *Iliad* passages (a relation set the `#!datamodels` block documents as following the commentary model, `urn:cite2:cite:datamodels.v1:commentarymodel`), to place each scholion in a book.
+- `#!citerelationset`: the commentary index (`urn:cite2:hmt:commentary.v1:all`) for the book of each scholion, and the DSE (`urn:cite2:hmt:hmtdse.v1:all`).
+- `#!ctscatalog` and `#!ctsdata`: the editions of the scholia and of the *Iliad*, and the text of the chips.
+- `#!datamodels`, `#!citecollections` and `#!citedata`: the codices and their pages (for the pages with errors).
 - `#!citelibrary`: the release name in the status line.
-- The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
-- **Dropped release:** a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as *Release: name*. Plain clicks only; see `notes/links.md`.
+- The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
+- A dropped or chosen release is named in the header (*Release: name*) and carried to the app the links open (plain clicks only).
 
 ## Output options
 
-- Clicking a scholion's reference **copies its diplomatic text to the clipboard** (its first exemplar's text if it has no diplomatic one); the popover and the status line say so. Nothing is saved to a file.
+Clicking a chip copies the diplomatic text of the scholion to the clipboard. Nothing is saved to a file.
 
 ## Links
 
-- **Page chips:** in "Manuscript pages with errors in book N", each page chip links to `codices.html?page=<page URN>`.
-- **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.
+- Each page chip in the pages-with-errors section links to `codices.html?page=<page URN>`, in a new tab.
+- `hmt-mom.html` and `hmt-mom-archive.html` link here (page summaries).
+- Links are relative by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The home and Docs links in the header are always absolute.

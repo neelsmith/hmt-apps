@@ -2,19 +2,24 @@
 
 ## Summary
 
-The relational inconsistencies of the DSE records of a release, and the runs of codex pages that no DSE record covers. Findings are warnings only.
+Version 0.2.3. Summarizes the inconsistencies between the DSE records of a release (`passage|imageroi|surface`) and the rest of the release: text passages with no DSE record, DSE records for passages that are not in the editions, DSE records for images that are not in the image catalog, and pages of a codex that no record names. Findings are warnings only.
 
 ## User options and display
 
-- Two summary tables: **By text** (passages, DSE records, passages missing from the DSE, records not in the text) and **By codex** (pages, pages with DSE records, pages without, runs of pages without).
-- **By text** is in subgroups, one per codex, each with a heading line giving the totals of its texts; the texts follow, indented. A text belongs to the codex whose pages most of its DSE records name as their surface; a text with no records goes to the codex whose name (without "manuscript") its label contains (e.g. "Venetus B"); the rest are last, under "Texts with no DSE records naming a codex page". Codices are in the order of the "By codex" table.
-- Four groups, each with a count badge, each folding open to a list (200 at a time, with a "show more" button):
-  1. **Text passage missing from DSE** — grouped by codex like the table: a heading per codex (with its number of passages) and, under it, the texts of that codex that have passages missing, each folding up. Only texts with missing passages appear. Hovering or focusing (Tab) a passage reference opens a popover with the passage's text in every exemplar that has it (diplomatic and normalized, labelled); Escape closes it. Passages with no text have no popover. Clicking a reference (or Enter/Space) copies the passage's diplomatic text (the first exemplar with text if there is no diplomatic one); the popover and status line confirm the copy, or say it failed.
-  2. **DSE record for text passage not in textual editions** — grouped by codex the same way (a heading per codex with its record count, the texts with such records under it); records whose passage is not a text passage at all (no usable CTS URN) follow, under the heading "Records with no passage of a text".
-  3. **Reference to image not in catalog** — not grouped.
-  4. **Codex pages without DSE records** — for each codex, the pages are taken in codex order, and a page counts as covered if any DSE record names it as its surface. The pages that are not covered are reported as runs of consecutive pages (e.g. *inside front cover to folio 11, verso (25 pages)*, then *folio 211, verso*). A codex that no record mentions at all is reported as a single run and flagged. A DSE surface that is not a page of the codex (such as `211v1` of the Venetus A) is ignored here.
-- **Pages with DSE problems, by book of the *Iliad*:** a table below "By codex": a row for each book that has any, a column for each *Iliad* version with DSE records for lines that are not in the textual edition (group 2). Each cell lists the pages those records name as surface, in codex order, consecutive pages joined (`12r–13v`); hover for the number of records. Records whose passage is not a numbered line of books 1–24 are counted in a note under the table.
-- **Code spans:** text that a release marks with backticks (Markdown `` `like this` ``) is shown in `<code>` elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.
+- A summary line for each manuscript at the top, and an introductory line with the totals.
+- **Download report as CSV** (see Output options).
+- **By text**: a table grouped by the codex whose pages the texts' DSE records name, with a line of totals for each group and a row per text: *Text passages*, *DSE records*, *Missing from DSE*, *Not in text*.
+- **By codex**: *Pages*, *Pages with DSE records*, *Pages without* and *Runs without* (runs of consecutive pages that no record names).
+- **Pages with DSE problems, by book of the *Iliad***: a table of the pages with problems in each book, per manuscript, each page a link to the codices app.
+- Four groups of findings, each with a count badge (“OK, none” when clean) and folding lists, in steps of 200 (**Show more**):
+  1. **Text passage missing from DSE**: passages of the textual editions that no DSE record names, by codex and text, as chips of passage references.
+  2. **DSE record for text passage not in textual editions**: the record's row number, image and region, and surface, including records whose passage is not a CTS passage URN at all.
+  3. **Reference to image not in catalog**: the image (or collection) that is missing, with the records that cite it.
+  4. **Codex pages without DSE records**: the runs of pages, in codex order, with the page where each run begins and ends.
+- Hovering or tabbing to a passage chip shows its text in a popover; clicking or pressing Enter copies its diplomatic text (the first available text if it has none), and the popover confirms it.
+- How passages are compared: by version, so a line counts as in the DSE if any record names it in either exemplar; a scholion's lemma and comment are one passage; subreferences (`1.1@word`) are ignored. A codex page counts as covered if any record names it as its surface.
+- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts shown in the popovers; normalized texts are never changed. The choice is remembered in the browser.
+- Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
 
@@ -22,20 +27,22 @@ None.
 
 ## Data sources
 
-- `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`, `passage|imageroi|surface`).
-- `#!ctscatalog` and `#!ctsdata`: the passages of the editions, to compare with the DSE.
-- `#!datamodels`, `#!citecollections` and `#!citedata`: the image collections, to check image references; and the codices (collections of the codex model: their pages in sequence), to find the pages no DSE record names as its surface.
+- `#!citerelationset`: the DSE (`urn:cite2:hmt:hmtdse.v1:all`).
+- `#!ctscatalog` and `#!ctsdata`: the text passages the records are checked against, and the labels of the texts.
+- Image collections (those that follow `urn:cite2:cite:datamodels.v1:imagemodel` in `#!datamodels`, `#!citecollections`, `#!citedata`): the image catalog.
+- `#!datamodels`, `#!citecollections` and `#!citedata`: the codices and their pages.
 - `#!citelibrary`: the release name in the status line.
-- The release (`hmt-current.cex`) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.
-- **Dropped release:** a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as *Release: name*. Plain clicks only; see `notes/links.md`.
+- The release (`hmt-current.cex`) is fetched from the HMT archive on GitHub when the page opens; if the app was opened by a link from an app that holds a dropped release, that release is used instead. If loading fails, a saved copy can be dropped anywhere on the page or chosen with the file picker.
+- A dropped or chosen release is named in the header (*Release: name*) and carried to the apps this one's links open (plain clicks only).
 
 ## Output options
 
-- **Download report as CSV** of all findings (`dse-check.csv`), one line per finding with a group name; a codex page run is a line in the group `codex page without DSE record` (the codex in the version column, the first page of the run in the surface column, and the run described in the detail column).
-- Clicking a passage reference in group 1 copies its text (above).
+- **Download report as CSV** saves `dse-check.csv`, a line per inconsistency, with the columns `group`, `version`, `passage`, `image`, `surface`, `detail`. The `group` values are *text passage missing from DSE*, *DSE record for text passage not in textual editions*, *reference to image not in catalog* and *codex page without DSE record*. For a codex page, `version` holds the codex and `surface` the first page of the run.
+- Clicking a passage chip copies its diplomatic text to the clipboard.
 
 ## Links
 
-- **Pages in the by-book table:** each page links to `codices.html?page=<page's full CITE2 URN>` (for a range, each end links to its own page).
-- **Group 2 images:** the image of each record links to `images.html?image=<image reference as written>`, region included, so the images app opens that image with the region highlighted. (The image references of "Reference to image not in catalog" are not linked: those images are not in the catalog.)
-- **Relative links:** the addresses above are relative (`codices.html?…`), so the target is found in the same folder or on the same site. The header checkbox **Relative links** (on by default) makes them go to `https://neelsmith.github.io/hmt-apps/…` instead. See `notes/links.md`.
+- **Pages by book of the *Iliad*:** each page name links to `codices.html?page=<page URN>`, in a new tab.
+- **Image references** in the records of the second group link to `images.html?image=<image URN with region>`, in a new tab; the images app marks the region.
+- No other app links to this one.
+- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
