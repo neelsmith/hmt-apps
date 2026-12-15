@@ -18,7 +18,7 @@
     "href": "apps/index.html#evalute-the-editorial-status-of-the-release",
     "title": "Apps to work with HMT data sets",
     "section": "Evalute the editorial status of the release",
-    "text": "Evalute the editorial status of the release\nUtilities to help the HMT team identify and clean up issues in the HMT project’s archival data sets.\n\nSee summaries of editorial work in each manuscript.\nFind referential inconsistencies in editorial indexing.\nBook-by-book summaries of indexing inconsistencies.\nPage-by-page summaries of indexing inconsistencies.\nLight tray image browser of indexing inconsistencies.\nFind referential inconsistencies in indexing of scholia to Iliad\nCheck Unicode character set usage\nSummarize named-entity tagging (proper names)\nApply HMT MOM to pages in a HMT release\nSee a visual overview of HMT MOM results for a whole manuscript"
+    "text": "Evalute the editorial status of the release\nUtilities to help the HMT team identify and clean up issues in the HMT project’s archival data sets.\n\nSee summaries of editorial work in each manuscript.\nFind referential inconsistencies in editorial indexing.\nBook-by-book summaries of indexing inconsistencies.\nPage-by-page summaries of indexing inconsistencies.\nLight tray image browser of indexing inconsistencies.\nFind referential inconsistencies in indexing of scholia to Iliad\nCheck Unicode character set usage\nSummarize named-entity tagging (proper names)\nApply HMT MOM to pages in a HMT release\nSee a visual overview of HMT MOM results for a whole manuscript\nApply HMT MOM to a published release"
   },
   {
     "objectID": "apps/index.html#ongoing-editing",

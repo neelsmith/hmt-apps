@@ -60,6 +60,7 @@ Utilities to help the HMT team identify and clean up issues in the HMT project's
 1. Summarize [named-entity tagging](../propernames.html) (proper names)
 1. Apply [HMT MOM](../hmt-archive-mom.html) to pages in a HMT release
 1. See a visual overview of [HMT MOM results for a whole manuscript](../hmt-mom-viz.html)
+1. Apply [HMT MOM to a published release](../hmt-mom-archive.html)
 
 
 ## Ongoing editing
