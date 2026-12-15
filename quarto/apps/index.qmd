@@ -18,8 +18,8 @@ Each app displays an individual version number. Github release numbers refer to 
 
 ### 1. Manuscript facsimiles
 
-1. [Codex facsimiles](../codices.html): browse a facsimile of a codex, see indexed images, and overlay texts where HMT editions exist.
-1. [Interwoven text/image](../iliad-scholia-image.html): an  edition juxtaposing text with documentary images linked to code facsimiles.
+1. [Manuscript facsimiles](../codices.html): browse a facsimile of a manuscript, see indexed images, and overlay texts where HMT editions exist.
+1. [Interwoven text/image](../iliad-scholia-image.html): an  edition juxtaposing text with documentary images linked to manuscript facsimiles.
 
 ### 2. Browsing images
 
@@ -30,8 +30,8 @@ Each app displays an individual version number. Github release numbers refer to 
 
 1. [Read texts by manuscript page](../physical-text.html): select a passage and view edition of texts on that manuscript page.
 1. [Abstract text reader](../abstract-text.html): select passages of text to read independently of organization on manuscript page. 
-1. [Cross-manuscript *scholia* reader](../all-scholia.html): select a passage of the *Iliad* in a given version, and view the passage together with *scholia* from *all* edited versions.
-1. [Interwoven diplomatic/normalized reader](../editorial.html): read *Iliad* and *scholia* texts in diplomatic transcription with editorial normalizations in parentheses.
+1. [Cross-manuscript *scholia* reader](../all-scholia.html): select a passage of text and view the passage together with *scholia* from *all* edited versions.
+1. [Interwoven diplomatic/normalized reader](../editorial.html): read texts in diplomatic transcription with editorial normalizations in parentheses.
 1. [Side-by-side reader](../iliad-scholia-columns.html): read *Iliad* and *scholia* texts in parallel multitextual view across manuscripts.
 
 
