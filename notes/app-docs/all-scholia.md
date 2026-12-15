@@ -39,7 +39,7 @@ None.
 
 ## Links
 
-- **Page URN** under each page heading: `codices.html?page=<page URN>`, in a new tab.
-- **Passage links:** each line number (and the number of any other passage) and each scholion heading in the page view link to `codices.html?text=<passage URN>`, in a new tab. The buttons you choose a passage from are not links.
+- **Page URN** under each page heading: `manuscripts.html?page=<page URN>`, in a new tab.
+- **Passage links:** each line number (and the number of any other passage) and each scholion heading in the page view link to `manuscripts.html?text=<passage URN>`, in a new tab. The buttons you choose a passage from are not links.
 - No other app links to this one.
-- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+- Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

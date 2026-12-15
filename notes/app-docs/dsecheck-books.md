@@ -35,6 +35,6 @@ Clicking a chip copies the diplomatic text of the scholion to the clipboard. Not
 
 ## Links
 
-- Each page chip in the pages-with-errors section links to `codices.html?page=<page URN>`, in a new tab.
+- Each page chip in the pages-with-errors section links to `manuscripts.html?page=<page URN>`, in a new tab.
 - `hmt-mom.html` and `hmt-mom-archive.html` link here (page summaries).
 - Links are relative by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The home and Docs links in the header are always absolute.

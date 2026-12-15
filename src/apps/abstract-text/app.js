@@ -183,15 +183,15 @@
     setQuery({ text: text.urn + ref }, true);   // the address is now a bookmark of this passage
   }
 
-  /** A link to a passage in the codices app.  @param {string} urn @param {string} label */
+  /** A link to a passage in the manuscripts app.  @param {string} urn @param {string} label */
   function plink(urn, label) {
     const a = document.createElement('a');
     a.className = 'plink';
     a.textContent = label;
-    appLink(a, 'codices', { text: urn });
+    appLink(a, 'manuscripts', { text: urn });
     a.target = '_blank';
     a.rel = 'noopener';
-    a.title = 'Open this passage in the codices app';
+    a.title = 'Open this passage in the manuscripts app';
     return a;
   }
 

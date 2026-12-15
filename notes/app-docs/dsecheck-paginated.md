@@ -34,6 +34,6 @@ Clicking a chip copies the diplomatic text of a scholion, or the passage URN of 
 
 ## Links
 
-- The page name in the heading (“Scholia on 12r”) links to `codices.html?page=<page URN>`, in a new tab.
+- The page name in the heading (“Scholia on 12r”) links to `manuscripts.html?page=<page URN>`, in a new tab.
 - `hmt-mom.html` and `hmt-mom-archive.html` link here with `page=<page URN>`.
 - Links are relative by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The home and Docs links in the header are always absolute.

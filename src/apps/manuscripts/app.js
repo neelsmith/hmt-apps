@@ -1,4 +1,4 @@
-// Browser UI for the codices app: choose a codex, browse its pages as a light box of thumbnails, open one; the page image
+// Browser UI for the manuscripts app: choose a codex, browse its pages as a light box of thumbnails, open one; the page image
 // of the DSE records is shown with a rectangle over each indexed text passage,
 // hovering a rectangle shows the diplomatic text, and clicking it copies the
 // text to the clipboard.  Uses the shared sources

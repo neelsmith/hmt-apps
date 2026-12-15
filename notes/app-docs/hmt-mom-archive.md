@@ -10,7 +10,7 @@ Version 0.1.1. Works like `hmt-mom.html` (a codex and page menu, the page's deta
 - **Codex** and **Page** menus (the page menu lists the pages of the codex chosen). Choosing a page shows its details: codex, page, page URN, sequence, number of text passages the DSE indexes to it, and image.
 - For the chosen page, three lists of links to the other apps, each opening the page there:
   - **Validate**: “Character set usage” (`charusage.html`), “DSE check by page” (`dsecheck-paginated.html`), “Commentary check: scholia not indexed” and “Commentary check: indexed to another page” (both `commentary-check.html`), each with the number of problems found on the page;
-  - **Verify**: “DSE completeness” (`codices.html`), “DSE accuracy” (`text-image.html`) and “Named entity tagging” (`propernames.html`);
+  - **Verify**: “DSE completeness” (`manuscripts.html`), “DSE accuracy” (`text-image.html`) and “Named entity tagging” (`propernames.html`);
   - **Page summaries**: `hmt-mom-viz.html` (light table of the codex), `charusage.html` for the whole codex, and `dsecheck-books.html`.
 - The status line gives the library name and the number of passages of text and of pages.
 - No **Quantity marks** switch: the app shows no passage text.
@@ -35,4 +35,4 @@ None.
 
 - The Validate, Verify and Page summaries links, as in `hmt-mom.html`; they carry a dropped release along.
 - `hmt-mom-viz.html` links here (`page=<page URN>`).
-- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+- Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

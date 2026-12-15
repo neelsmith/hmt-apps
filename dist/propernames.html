@@ -1017,7 +1017,7 @@ function imageMatches(item, query) {
 <script>
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *
@@ -2129,12 +2129,12 @@ async function loadRelease() {
 // @ts-check
 /**
  * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
- * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
  * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
  * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
  * is shared by the apps (and tabs) that can read it.
  *
- * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
  * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
  * switch to its header (`.appmeta`).
  *
@@ -2463,8 +2463,8 @@ if (typeof document !== 'undefined') {
       const iliad = passageKind(o.urn) === 'iliad';
       const t = textOf(textIndex, o);
       const a = document.createElement('a');
-      // an Iliad passage opens in the reader of the Iliad and scholia (in the diplomatic exemplar); any other in the codices app
-      if (iliad) appLink(a, 'physical-text', { text: t ? t.urn : o.urn }); else appLink(a, 'codices', { text: o.key });
+      // an Iliad passage opens in the reader of the Iliad and scholia (in the diplomatic exemplar); any other in the manuscripts app
+      if (iliad) appLink(a, 'physical-text', { text: t ? t.urn : o.urn }); else appLink(a, 'manuscripts', { text: o.key });
       a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `${textName(o)} ${refOf(o)}`;
       a.dataset.i = String(i);
@@ -2477,9 +2477,9 @@ if (typeof document !== 'undefined') {
       if (iliad) {
         const c = document.createElement('a');
         c.className = 'cx'; c.textContent = 'in codex';
-        appLink(c, 'codices', { text: o.key });
+        appLink(c, 'manuscripts', { text: o.key });
         c.target = '_blank'; c.rel = 'noopener';
-        c.title = 'Open this passage on its manuscript page, in the codices app';
+        c.title = 'Open this passage on its manuscript page, in the manuscripts app';
         li.appendChild(c);
       }
       frag.appendChild(li);

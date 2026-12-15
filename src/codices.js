@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *

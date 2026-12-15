@@ -1,9 +1,9 @@
 ---
-title: "`codices`"
+title: "`manuscripts`"
 ---
 
 *Human-written docs not yet available.*
-# codices.html — Codices
+# manuscripts.html — Manuscripts
 
 ## Summary
 

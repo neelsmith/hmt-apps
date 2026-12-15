@@ -215,8 +215,8 @@
       const iliad = passageKind(o.urn) === 'iliad';
       const t = textOf(textIndex, o);
       const a = document.createElement('a');
-      // an Iliad passage opens in the reader of the Iliad and scholia (in the diplomatic exemplar); any other in the codices app
-      if (iliad) appLink(a, 'physical-text', { text: t ? t.urn : o.urn }); else appLink(a, 'codices', { text: o.key });
+      // an Iliad passage opens in the reader of the Iliad and scholia (in the diplomatic exemplar); any other in the manuscripts app
+      if (iliad) appLink(a, 'physical-text', { text: t ? t.urn : o.urn }); else appLink(a, 'manuscripts', { text: o.key });
       a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `${textName(o)} ${refOf(o)}`;
       a.dataset.i = String(i);
@@ -229,9 +229,9 @@
       if (iliad) {
         const c = document.createElement('a');
         c.className = 'cx'; c.textContent = 'in codex';
-        appLink(c, 'codices', { text: o.key });
+        appLink(c, 'manuscripts', { text: o.key });
         c.target = '_blank'; c.rel = 'noopener';
-        c.title = 'Open this passage on its manuscript page, in the codices app';
+        c.title = 'Open this passage on its manuscript page, in the manuscripts app';
         li.appendChild(c);
       }
       frag.appendChild(li);

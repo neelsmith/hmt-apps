@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Selecting an indexed region on an image (codices.html, images.html).
+ * Selecting an indexed region on an image (manuscripts.html, images.html).
  *
  * A click on a region (the apps copy its URN and text) also marks it as *selected*: its border is drawn strongly and its fill
  * almost disappears, so the image shows through.  The passages that go with it are marked too (`related`): for an *Iliad*

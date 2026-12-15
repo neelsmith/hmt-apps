@@ -34,5 +34,5 @@ None.
 
 ## Links
 
-- Each *Iliad* line number, and each scholion heading, links to `codices.html?text=<passage URN>`, in a new tab.
-- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+- Each *Iliad* line number, and each scholion heading, links to `manuscripts.html?text=<passage URN>`, in a new tab.
+- Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

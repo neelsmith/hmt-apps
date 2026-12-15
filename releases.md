@@ -5,12 +5,13 @@
 Current version:  **0.23.0**
 
 
-**0.23.0**, *Dec. 14, 2026*:
+**0.23.0**, *Dec. 15, 2026*:
 
-
-- adds to `codices.html` new cross linking to a text browsing app configured by user 
-- renames `iliad-scholia.html` to `physical-text.html`; generalizes it to support selecting a reference to any text in a MS
-- renames `iliad-scholia-image.html` to `text-image.html` and generalizes its support of texts
+- renames `codices.html` to `manuscripts.html`
+- adds to `manuscripts.html` new cross linking to a text browsing app configured by user 
+- renames `iliad-scholia.html` to `physical-text.html`
+- renames `iliad-scholia-image.html` to `text-image.html` 
+- generalizes support for selecting a reference to any text in a MS in `physical-text.html`, `text-image.html`, `all-scholia.html` and `editorial.html`
 - updates unit tests optionally looking for `scratch/hmt-current.cex` so that they work correctly with successive edits of the archive.
 
 
@@ -155,10 +156,11 @@ Current version:  **0.23.0**
 
 ## Facsimile views
 
-### `codices.html`
+### `manuscripts.html`
 
 **0.5.0**, *Dec. 14, 2026*: 
 
+- renames app from `codices.html` to `manuscripts.html`
 - adds new cross linking to a text browsing app configured by user 
 
 **0.4.4**, *Dec. 14, 2026*: 
@@ -286,6 +288,11 @@ Current version:  **0.23.0**
 
 ### `all-scholia.html`
 
+
+**0.4.3**, *Dec. 14, 2026*: 
+
+- now supports browsing by citation of *any* text in a MS, not just *Iliad* passages
+
 **0.4.2**, *Dec. 9, 2026*: 
 
 - adds option for display of quantity marks
@@ -305,6 +312,10 @@ Current version:  **0.23.0**
 **0.1.0**, *Nov. 19, 2026*: initial release. Same functionality as `iliad-scholia.html` except links edited scholia on the given passage from *all* edited MSS.
 
 ### `editorial.html`
+
+**0.3.3**, *Dec. 14, 2026*: 
+
+- now supports browsing by citation of *any* text in a MS, not just *Iliad* passages
 
 **0.3.2**, *Dec. 9, 2026*: 
 

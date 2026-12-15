@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="app-version" content="0.5.0">
-<title>Codices</title>
+<title>Manuscripts</title>
 <style>
   :root {
     --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
@@ -162,9 +162,9 @@
 </head>
 <body data-layers="documents">
 <header>
-  <h1>Codices</h1>
+  <h1>Manuscripts</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.5.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/codices/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.5.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/manuscripts/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -1386,7 +1386,7 @@ function setQuery(params, replace = false) {
 <script>
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *
@@ -2972,7 +2972,7 @@ function iliadRangeOf(keys, versions, textIndex, pairs) {
 <script>
 // @ts-check
 /**
- * Selecting an indexed region on an image (codices.html, images.html).
+ * Selecting an indexed region on an image (manuscripts.html, images.html).
  *
  * A click on a region (the apps copy its URN and text) also marks it as *selected*: its border is drawn strongly and its fill
  * almost disappears, so the image shows through.  The passages that go with it are marked too (`related`): for an *Iliad*
@@ -3393,12 +3393,12 @@ async function loadRelease() {
 // @ts-check
 /**
  * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
- * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
  * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
  * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
  * is shared by the apps (and tabs) that can read it.
  *
- * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
  * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
  * switch to its header (`.appmeta`).
  *
@@ -3510,7 +3510,7 @@ if (typeof document !== 'undefined') {
 
 </script>
 <script>
-// Browser UI for the codices app: choose a codex, browse its pages as a light box of thumbnails, open one; the page image
+// Browser UI for the manuscripts app: choose a codex, browse its pages as a light box of thumbnails, open one; the page image
 // of the DSE records is shown with a rectangle over each indexed text passage,
 // hovering a rectangle shows the diplomatic text, and clicking it copies the
 // text to the clipboard.  Uses the shared sources

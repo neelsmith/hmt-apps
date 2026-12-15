@@ -37,8 +37,8 @@ None.
 
 ## Links
 
-- **Page URN:** the page URN under each page heading links to `codices.html?page=<page URN>`, in a new tab.
-- **Passage links:** each *Iliad* line number (and the number of any other text passage) and each scholion heading links to `codices.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
-- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+- **Page URN:** the page URN under each page heading links to `manuscripts.html?page=<page URN>`, in a new tab.
+- **Passage links:** each *Iliad* line number (and the number of any other text passage) and each scholion heading links to `manuscripts.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
+- Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
 - **Region pictures** link to `images.html?image=<image URN>@x,y,w,h`, in a new tab; the images app marks the region.
 - `hmt-mom.html` and `hmt-mom-archive.html` link here (verify list).

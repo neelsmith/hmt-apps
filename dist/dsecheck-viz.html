@@ -145,7 +145,7 @@
     <span id="shown"></span>
     <span id="legend"><span class="badge bad">3</span> inconsistencies on the page · <span class="badge ok">✓</span> indexed text, none · <span class="badge none">0</span> no indexed text</span>
   </div>
-  <p id="intro">Choose a codex. Its pages appear here, each with the number of DSE inconsistencies found on it (a check mark if the page has indexed text and no inconsistencies). Hover a page for the details; choose a page to open it in the codices app.</p>
+  <p id="intro">Choose a codex. Its pages appear here, each with the number of DSE inconsistencies found on it (a check mark if the page has indexed text and no inconsistencies). Hover a page for the details; choose a page to open it in the manuscripts app.</p>
   <p id="note" hidden></p>
   <div id="grid"></div>
   <p id="empty" hidden>No pages match.</p>
@@ -1267,7 +1267,7 @@ function setQuery(params, replace = false) {
 <script>
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *
@@ -2748,12 +2748,12 @@ async function loadRelease() {
 // @ts-check
 /**
  * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
- * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
  * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
  * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
  * is shared by the apps (and tabs) that can read it.
  *
- * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
  * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
  * switch to its header (`.appmeta`).
  *
@@ -2867,7 +2867,7 @@ if (typeof document !== 'undefined') {
 <script>
 // Browser UI for the DSE check light table: choose a codex, see all its pages as thumbnails, each with a badge with
 // the number of DSE inconsistencies on the page, or a check mark if there are none (see src/page-problems.js).
-// Choosing a page opens it in the codices app.  Uses the shared sources inlined ahead of this file (see index.html).
+// Choosing a page opens it in the manuscripts app.  Uses the shared sources inlined ahead of this file (see index.html).
 //
 // Address: `?codex=<codex URN>` opens the light table of a codex; `?page=<page URN>` opens the light table of the codex the page
 // is in and marks the page (a codex URN as `page` opens that codex, as `codex` does).
@@ -2998,7 +2998,7 @@ if (typeof document !== 'undefined') {
         badge.className = `badge ${pr.total ? 'bad' : clean ? 'ok' : 'none'}`;
         badge.textContent = clean ? '✓' : String(pr.total);
         b.append(thumb, lbl, badge);
-        b.addEventListener('click', () => openApp(appUrl('codices', { page: page.urn })));
+        b.addEventListener('click', () => openApp(appUrl('manuscripts', { page: page.urn })));
         frag.appendChild(b);
       });
       grid.appendChild(frag);

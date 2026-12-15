@@ -18,7 +18,7 @@
     return e;
   }
 
-  /** Address of the codices app on GitHub Pages. */
+  /** Address of the manuscripts app on GitHub Pages. */
   /** Address of the images app on GitHub Pages. */
 
   /** Passage of each chip with text, for the popover. @type {WeakMap<Element, {ref: string, texts: {exemplar: string, text: string}[]}>} */
@@ -190,7 +190,7 @@
     // pages with problems, by book of the Iliad
     const pageLink = pg => {
       const a = el('a', '', pg.id);
-      appLink(a, 'codices', { page: pg.urn });
+      appLink(a, 'manuscripts', { page: pg.urn });
       a.title = pg.urn;
       return a;
     };

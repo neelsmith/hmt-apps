@@ -16,7 +16,7 @@ Version 0.6.2. Browses the image collections of a release. Choose a collection t
 
 - **← Images** (or Esc), **‹** and **›** (or `[` and `]`), the image title, the count, and **Rights** (a foldable statement of the image rights).
 - When the image has DSE regions, checkboxes for the layers **Iliad**, **Scholia** and **Other** show or hide their rectangles.
-- **−**, **+** (or `-`, `+`), **Fit** (or `0`), and **Select** (or Shift-drag) to mark regions of interest, listed in a panel with Copy, Copy all and Clear all, as in `codices.html`. Drag to pan; scroll or pinch to zoom.
+- **−**, **+** (or `-`, `+`), **Fit** (or `0`), and **Select** (or Shift-drag) to mark regions of interest, listed in a panel with Copy, Copy all and Clear all, as in `manuscripts.html`. Drag to pan; scroll or pinch to zoom.
 - Hovering over a rectangle shows the diplomatic text of the passage.
 - A click on a rectangle copies the passage URN and text, and *selects* the region: thick yellow border, fill almost gone. Passages that go with it get a thick dashed pink border: the scholia indexed to an *Iliad* passage, or the *Iliad* passage a scholion comments on (even if their layer is switched off). The message says how many were marked, or that none is indexed to it on this image. Clicking another region moves the selection; clicking where there is no region clears it.
 - A double-click on a rectangle opens that region at full resolution in a new tab. Double-clicking elsewhere still zooms in; Shift-double-click zooms out.
@@ -49,4 +49,4 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 ## Links
 
 - No links to other apps and no **Relative links** switch. The home and Docs links in the header are absolute.
-- Linked from `codices.html` (the “N images” link), `text-image.html` (region pictures) and `dse-check.html` (image references).
+- Linked from `manuscripts.html` (the “N images” link), `text-image.html` (region pictures) and `dse-check.html` (image references).

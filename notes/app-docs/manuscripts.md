@@ -1,4 +1,4 @@
-# codices.html — Codices
+# manuscripts.html — Manuscripts
 
 ## Summary
 

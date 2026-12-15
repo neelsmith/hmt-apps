@@ -23,7 +23,7 @@
     { list: 'validate-list', name: 'dsecheck-paginated', count: 'dse', label: 'DSE check by page', what: 'scholia the DSE does not index, and DSE records for scholia the editions lack, on the page' },
     { list: 'validate-list', name: 'commentary-check', count: 'unindexed', label: 'Commentary check: scholia not indexed', what: 'scholia on the page that the commentary index does not name' },
     { list: 'validate-list', name: 'commentary-check', count: 'offPage', label: 'Commentary check: indexed to another page', what: 'scholia on the page indexed to an Iliad passage on a different page' },
-    { list: 'verify-list', name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
+    { list: 'verify-list', name: 'manuscripts', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
     { list: 'verify-list', name: 'text-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
     { list: 'verify-list', name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
   ];
