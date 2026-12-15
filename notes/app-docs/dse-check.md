@@ -10,7 +10,7 @@ Version 0.2.3. Summarizes the inconsistencies between the DSE records of a relea
 - **Download report as CSV** (see Output options).
 - **By text**: a table grouped by the codex whose pages the texts' DSE records name, with a line of totals for each group and a row per text: *Text passages*, *DSE records*, *Missing from DSE*, *Not in text*.
 - **By codex**: *Pages*, *Pages with DSE records*, *Pages without* and *Runs without* (runs of consecutive pages that no record names).
-- **Pages with DSE problems, by book of the *Iliad***: a table of the pages with problems in each book, per manuscript, each page a link to the codices app.
+- **Pages with DSE problems, by book of the *Iliad***: a table of the pages with problems in each book, per manuscript, each page a link to the manuscripts app.
 - Four groups of findings, each with a count badge (“OK, none” when clean) and folding lists, in steps of 200 (**Show more**):
   1. **Text passage missing from DSE**: passages of the textual editions that no DSE record names, by codex and text, as chips of passage references.
   2. **DSE record for text passage not in textual editions**: the record's row number, image and region, and surface, including records whose passage is not a CTS passage URN at all.
@@ -42,7 +42,7 @@ None.
 
 ## Links
 
-- **Pages by book of the *Iliad*:** each page name links to `codices.html?page=<page URN>`, in a new tab.
+- **Pages by book of the *Iliad*:** each page name links to `manuscripts.html?page=<page URN>`, in a new tab.
 - **Image references** in the records of the second group link to `images.html?image=<image URN with region>`, in a new tab; the images app marks the region.
 - No other app links to this one.
-- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+- Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

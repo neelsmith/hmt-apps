@@ -9,7 +9,7 @@ title: "`all-scholia`"
 
 ## Summary
 
-Like `iliad-scholia.html` (same code and form, `<body data-scholia="all">`), but the count for each *Iliad* line includes the scholia indexed to the same passage in *any* version of the *Iliad*.
+Like `physical-text.html` (same code and form, `<body data-scholia="all">`), but the count for each *Iliad* line includes the scholia indexed to the same passage in *any* version of the *Iliad*.
 
 ## User options and display
 

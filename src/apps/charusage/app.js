@@ -140,8 +140,8 @@
       const li = document.createElement('li');
       const iliad = passageKind(p.urn) === 'iliad';
       const a = document.createElement('a');
-      // an Iliad passage opens in the reader of the Iliad and scholia (in this exemplar); any other in the codices app
-      if (iliad) appLink(a, 'iliad-scholia', { text: p.urn }); else appLink(a, 'codices', { text: dseKey(p.urn) || p.urn });
+      // an Iliad passage opens in the reader of the Iliad and scholia (in this exemplar); any other in the manuscripts app
+      if (iliad) appLink(a, 'physical-text', { text: p.urn }); else appLink(a, 'manuscripts', { text: dseKey(p.urn) || p.urn });
       a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `${textName(p)} ${p.ref}`;
       a.dataset.i = String(i);
@@ -151,9 +151,9 @@
       if (iliad) {
         const c = document.createElement('a');
         c.className = 'cx'; c.textContent = 'in codex';
-        appLink(c, 'codices', { text: dseKey(p.urn) || p.urn });
+        appLink(c, 'manuscripts', { text: dseKey(p.urn) || p.urn });
         c.target = '_blank'; c.rel = 'noopener';
-        c.title = 'Open this passage on its manuscript page, in the codices app';
+        c.title = 'Open this passage on its manuscript page, in the manuscripts app';
         li.appendChild(c);
       }
       if (p.count > 1) { const c = document.createElement('span'); c.className = 'n'; c.textContent = `×${n(p.count)}`; li.appendChild(c); }

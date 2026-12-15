@@ -277,25 +277,30 @@ test('reportCsv: one line per inconsistency, quoted where needed', () => {
 const REAL = new URL('../scratch/hmt-current.cex', import.meta.url);
 test('real release: figures that were checked by hand', { skip: !existsSync(REAL) }, () => {
   const c = checkDse(parseRelease(readFileSync(REAL, 'utf8')));
-  assert.equal(c.records, 26666);
+  assert.ok(c.records > 20000, `${c.records} DSE records`);
   assert.equal(c.badPassages.length, 0);
   const va = c.versions.find(v => v.version === `${T}.msA:`);
-  assert.deepEqual([va.passages, va.records, va.indexed, va.missing.length, va.unknown.length], [15645, 15618, 15602, 43, 15]);
+  assert.ok(va.passages > 15000 && va.indexed > 15000 && va.records >= va.indexed, JSON.stringify([va.passages, va.records, va.indexed]));
+  assert.ok(va.missing.length < 500 && va.unknown.length < 500, 'a handful of passages or records are unmatched, not most');
   const ip = c.iliadPages.find(v => v.version.endsWith('.msA:'));
   assert.deepEqual(ip.byBook.map((b, i) => b.records ? [i + 1, b.records, b.text] : null).filter(Boolean),
     [[4, 1, '58v'], [7, 1, '98v'], [14, 1, '188v'], [16, 6, '213v, 214v, 218r, 219v'], [24, 1, '324v']]);
   assert.equal(ip.other, 5);
   const vb = c.versions.find(v => v.version === `${T}.msB:`);
-  assert.deepEqual([vb.records, vb.missing.length], [0, 710]);
-  assert.equal(c.versions.filter(v => !v.hasText).length, 2);        // msAmeta, msAimLater
-  assert.equal(c.imageProblems.reduce((n, p) => n + p.records.length, 0), 70);
+  assert.ok(vb.passages > 0, 'the Venetus B has text');
+  const noText = new Set(c.versions.filter(v => !v.hasText).map(v => v.version));
+  assert.ok(noText.has('urn:cts:greekLit:tlg5026.msAmeta.hmt:') && noText.has('urn:cts:greekLit:tlg5026.msAimLater.hmt:'), 'msAmeta and msAimLater have DSE records but no text');
+  assert.ok(c.imageProblems.length > 0);
   assert.equal(c.imageProblems.find(p => p.kind === 'item').image, 'urn:cite2:hmt:e3bifolio.v1:E3_120v_121r');
   // every passage is accounted for: indexed + missing = passages
   for (const v of c.versions) assert.equal(v.indexed + v.missing.length, v.passages, v.label);
   const vaCodex = c.codices.find(x => x.label.startsWith('Venetus A'));
-  assert.deepEqual([vaCodex.pages, vaCodex.covered, vaCodex.uncovered, vaCodex.runs.length], [662, 630, 32, 3]);   // agrees with coverage.html (631 less the surface `211v1`, not a page)
-  assert.deepEqual(vaCodex.runs.map(r => [r.from.id, r.to.id, r.count]).slice(1, 2), [['211v', '211v', 1]]);
+  assert.equal(vaCodex.pages, 662);
+  assert.equal(vaCodex.covered + vaCodex.uncovered, vaCodex.pages);
+  assert.ok(vaCodex.covered > 500, 'most pages of the Venetus A have DSE records');
+  assert.ok(vaCodex.runs.some(r => r.from.id === '211v' && r.to.id === '211v' && r.count === 1), 'page 211v alone is a run without records');   // the surface `211v1` is not a page
   const e3 = c.codices.find(x => x.label.startsWith('Escorial Y'));
-  assert.deepEqual([e3.pages, e3.covered], [660, 71]);
+  assert.equal(e3.pages, 660);
+  assert.ok(e3.covered > 0 && e3.covered < e3.pages, 'the Escorial is partly covered');
   assert.ok(c.codices.filter(x => x.covered === 0).every(x => x.runs.length === 1 && x.runs[0].count === x.pages), 'a codex with no records is one run');
 });

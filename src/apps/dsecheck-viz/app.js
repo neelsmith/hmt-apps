@@ -1,6 +1,6 @@
 // Browser UI for the DSE check light table: choose a codex, see all its pages as thumbnails, each with a badge with
 // the number of DSE inconsistencies on the page, or a check mark if there are none (see src/page-problems.js).
-// Choosing a page opens it in the codices app.  Uses the shared sources inlined ahead of this file (see index.html).
+// Choosing a page opens it in the manuscripts app.  Uses the shared sources inlined ahead of this file (see index.html).
 //
 // Address: `?codex=<codex URN>` opens the light table of a codex; `?page=<page URN>` opens the light table of the codex the page
 // is in and marks the page (a codex URN as `page` opens that codex, as `codex` does).
@@ -131,7 +131,7 @@
         badge.className = `badge ${pr.total ? 'bad' : clean ? 'ok' : 'none'}`;
         badge.textContent = clean ? '✓' : String(pr.total);
         b.append(thumb, lbl, badge);
-        b.addEventListener('click', () => openApp(appUrl('codices', { page: page.urn })));
+        b.addEventListener('click', () => openApp(appUrl('manuscripts', { page: page.urn })));
         frag.appendChild(b);
       });
       grid.appendChild(frag);

@@ -1,4 +1,4 @@
-// Browser UI for the codices app: choose a codex, browse its pages as a light box of thumbnails, open one; the page image
+// Browser UI for the manuscripts app: choose a codex, browse its pages as a light box of thumbnails, open one; the page image
 // of the DSE records is shown with a rectangle over each indexed text passage,
 // hovering a rectangle shows the diplomatic text, and clicking it copies the
 // text to the clipboard.  Uses the shared sources
@@ -499,6 +499,23 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
+  const BROWSE_KEY = 'hmt-apps.codices.browse-app';
+  try { const saved = localStorage.getItem(BROWSE_KEY); if (saved && [...$('browse-app').options].some(o => o.value === saved)) $('browse-app').value = saved; } catch (e) { /* no storage */ }
+  $('browse-app').addEventListener('change', () => { try { localStorage.setItem(BROWSE_KEY, $('browse-app').value); } catch (e) { /* no storage */ } });
+
+
+  /**
+   * Option-click: open the passage of the topmost rectangle under the pointer in the text browsing app chosen in the menu,
+   * with the passage URN as its `text` parameter.  All three apps read any text of a manuscript.
+   */
+  function openAt(clientX, clientY) {
+    const el = document.elementsFromPoint(clientX, clientY).find(e => e.classList && e.classList.contains('roi'));
+    if (!el) return;
+    const passage = /** @type {string} */ (el.dataset.passage);
+    const app = $('browse-app').value;
+    openApp(appUrl(app, { text: passage }));
+    toast(`Opened ${passageLabel(passage, titles)} in ${app}.html`, false);
+  }
 
   /** Copy the text of the topmost rectangle under the pointer, and select it (with the passages that go with it). A click elsewhere clears the selection. */
   async function copyAt(clientX, clientY) {
@@ -554,6 +571,7 @@
       if (viewer.dragging) return;
       if (e.target instanceof Element && e.target.closest('.roi-layer')) return;   // clicking a region of interest of your own
       if (e.pointerType !== 'mouse') showTipAt(e.clientX, e.clientY);   // touch has no hover: a tap shows the text too
+      if (e.altKey) { openAt(e.clientX, e.clientY); return; }   // Option-click opens the passage in a text app
       copyAt(e.clientX, e.clientY);
     });
     root.addEventListener('wheel', () => hideTip(), { passive: true });

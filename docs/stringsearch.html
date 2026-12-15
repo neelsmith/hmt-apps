@@ -1166,7 +1166,7 @@ function imageMatches(item, query) {
 <script>
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *
@@ -2090,7 +2090,7 @@ function parseNameHash(hash) {
 /**
  * Shared view of a manuscript page: the Iliad lines and scholia the DSE records
  * put on it, each scholion under the Iliad line it comments on, as in
- * `iliad-scholia.html`.  Used by the proper names and string search apps.
+ * `physical-text.html`.  Used by the proper names and string search apps.
  *
  * The app decides what is *marked* in the text: it supplies `fillText` (writes
  * the text of one passage into an element, with its marks) and `isHit` (does
@@ -2107,7 +2107,7 @@ function parseNameHash(hash) {
 
 
 
-/** The codices app on GitHub Pages, where the URN of a page links to. */
+/** The manuscripts app on GitHub Pages, where the URN of a page links to. */
 
 /** Version URN of a passage key (version URN + reference). @param {string} pk */
 const versionOf = pk => ctsVersionOf(/** @type {RegExpExecArray} */ (/^(urn:cts:[^:]+:[^:]+:)/.exec(pk))[1]);
@@ -2154,7 +2154,7 @@ function groupByVersion(textIndex, keys, versionOrder) {
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 /**
- * A link to a passage in the codices app on GitHub Pages (`codices.html?text=<passage URN>`), opened in a new tab.
+ * A link to a passage in the manuscripts app on GitHub Pages (`manuscripts.html?text=<passage URN>`), opened in a new tab.
  * @param {string} urn  CTS URN of the passage
  * @param {string} text  What the link says
  * @returns {HTMLAnchorElement}
@@ -2163,10 +2163,10 @@ function pvPassageLink(urn, text) {
   const a = /** @type {HTMLAnchorElement} */ (document.createElement('a'));
   a.className = 'plink';
   a.textContent = text;
-  appLink(a, 'codices', { text: urn });
+  appLink(a, 'manuscripts', { text: urn });
   a.target = '_blank';
   a.rel = 'noopener';
-  a.title = 'Open this passage in the codices app';
+  a.title = 'Open this passage in the manuscripts app';
   return a;
 }
 
@@ -2228,7 +2228,7 @@ const pvPlural = (/** @type {number} */ n, /** @type {string} */ one, /** @type 
  * @property {boolean} [scroll]                        Scroll the first chosen passage into view (default true).
  * @property {boolean} [skipEmpty]                     Previous/Next go to the nearest page with indexed passages (default: the page next door).
  * @property {(pk: string) => HTMLElement | null} [extra]   Something shown below the text of an Iliad line and in the body of a scholion (a picture of its region, say); null for none.
- * @property {(surface: string) => void} [onNavigate]  Called with the page Previous/Next chose; the app shows it.  Default: the view shows it in place.
+ * @property {(surface: string, dir: number) => void} [onNavigate]  Called with the page Previous/Next chose and the direction (-1 or 1); the app shows it.  Default: the view shows it in place.
  */
 
 /**
@@ -2333,10 +2333,10 @@ function createPageView(data) {
     box.appendChild(pvEl('h2', '', pageLabels.get(surface) ?? surface));
     const sub = pvEl('p', 'sub');
     const link = /** @type {HTMLAnchorElement} */ (pvEl('a', 'pageurn', surface));
-    appLink(link, 'codices', { page: surface });
+    appLink(link, 'manuscripts', { page: surface });
     link.target = '_blank';
     link.rel = 'noopener';
-    link.title = 'Open this page in the codices app';
+    link.title = 'Open this page in the manuscripts app';
     sub.appendChild(link);
     if (surfaces.length > 1) {
       sub.append(' · also on: ');
@@ -2358,7 +2358,7 @@ function createPageView(data) {
       if (target) {
         b.title = pageLabels.get(target) ?? target;
         b.addEventListener('click', () => {
-          if (o.onNavigate) { o.onNavigate(target); return; }
+          if (o.onNavigate) { o.onNavigate(target, dir); return; }
           box.textContent = '';
           renderPage(box, target, current, [target], o);
           if (!box.querySelector('.cur') || o.scroll === false) box.scrollIntoView({ block: 'start' });
@@ -3031,12 +3031,12 @@ async function loadRelease() {
 // @ts-check
 /**
  * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
- * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
  * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
  * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
  * is shared by the apps (and tabs) that can read it.
  *
- * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
  * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
  * switch to its header (`.appmeta`).
  *

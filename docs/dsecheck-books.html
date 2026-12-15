@@ -90,7 +90,7 @@
     A scholion is listed here if the editions have it and no DSE record names it (its lemma and comment are one passage; subreferences are ignored).
     The book is the book of the <i>Iliad</i> passage the index of scholia says it comments on, not the number in the scholion's own reference; a scholion
     that comments on passages of several books is listed under each of them, and one the index does not place is under "no book".
-    At the end of each book, the manuscript pages with errors in it are listed, linked to the codices app: pages where scholia without a DSE record comment on
+    At the end of each book, the manuscript pages with errors in it are listed, linked to the manuscripts app: pages where scholia without a DSE record comment on
     lines of the book that the DSE puts on the page, or where DSE records name lines of the book that are not in the text.
     Hover over (or focus) a reference to read the scholion; click it to copy its diplomatic text. Findings are warnings only.
   </footer>
@@ -1181,7 +1181,7 @@ function setQuery(params, replace = false) {
 <script>
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *
@@ -2674,12 +2674,12 @@ async function loadRelease() {
 // @ts-check
 /**
  * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
- * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
  * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
  * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
  * is shared by the apps (and tabs) that can read it.
  *
- * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
  * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
  * switch to its header (`.appmeta`).
  *
@@ -2964,7 +2964,7 @@ if (typeof document !== 'undefined') {
       g.appendChild(chips);
       groups.appendChild(g);
     }
-    // manuscript pages with errors in this book, each linked to the codices app
+    // manuscript pages with errors in this book, each linked to the manuscripts app
     const ep = errorPages.get(b) ?? [];
     if (b !== 0) {
       const sec = el('section', 'vgroup');
@@ -2976,7 +2976,7 @@ if (typeof document !== 'undefined') {
       const chips = el('div', 'chips');
       for (const x of ep) {
         const a = el('a', 'chip', multi && x.codex ? `${x.codex} ${x.label}` : x.label);
-        appLink(a, 'codices', { page: x.page });
+        appLink(a, 'manuscripts', { page: x.page });
         const why = [];
         if (x.scholia) why.push(`${plural(x.scholia, 'scholion', 'scholia')} without a DSE record`);
         if (x.records) why.push(`${plural(x.records, 'DSE record', 'DSE records')} for a line not in the text`);

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="app-version" content="@@VERSION@@">
 <title>Cross-manuscript scholia reader</title>
-<!-- @inline-style src/apps/iliad-scholia/style.css -->
+<!-- @inline-style src/apps/physical-text/style.css -->
 <!-- @inline-style src/page-text.css -->
 </head>
-<body data-scholia="all">
+<body data-scholia="all" data-texts="any">
 <main>
   <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/all-scholia/">Docs</a></p>
   <h1>Cross-manuscript scholia reader</h1>
@@ -25,11 +25,15 @@
 
   <form class="card" id="form" autocomplete="off">
     <div class="field">
-      <label for="version">Version of the <em>Iliad</em></label>
+      <label for="codex">Manuscript</label>
+      <select id="codex" disabled></select>
+    </div>
+    <div class="field">
+      <label for="version">Text</label>
       <select id="version" disabled></select>
     </div>
     <div class="field" id="kind-field" hidden>
-      <fieldset class="radios"><legend>Text</legend><span id="kinds"></span></fieldset>
+      <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
     </div>
     <div class="field">
       <div class="row">
@@ -67,10 +71,11 @@
 <!-- @inline src/locate.js -->
 <!-- @inline src/iliad-scholia.js -->
 <!-- @inline src/propernames.js -->
+<!-- @inline src/abstract-text.js -->
 <!-- @inline src/page-view.js -->
 <!-- @inline src/code-spans.js -->
 <!-- @inline src/release-share.js -->
 <!-- @inline src/app-links.js -->
-<!-- @inline src/apps/iliad-scholia/app.js -->
+<!-- @inline src/apps/physical-text/app.js -->
 </body>
 </html>

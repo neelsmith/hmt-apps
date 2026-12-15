@@ -40,6 +40,6 @@ None.
 
 ## Links
 
-- Every reference to a passage (the passage itself, the *Iliad* lines a scholion comments on, and scholion headings under a line) links to `codices.html?text=<passage URN>`, in a new tab.
+- Every reference to a passage (the passage itself, the *Iliad* lines a scholion comments on, and scholion headings under a line) links to `manuscripts.html?text=<passage URN>`, in a new tab.
 - No other app links to this one.
-- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+- Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

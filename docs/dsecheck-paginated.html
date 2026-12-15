@@ -1177,7 +1177,7 @@ function setQuery(params, replace = false) {
 <script>
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *
@@ -2670,12 +2670,12 @@ async function loadRelease() {
 // @ts-check
 /**
  * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
- * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
  * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
  * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
  * is shared by the apps (and tabs) that can read it.
  *
- * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
  * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
  * switch to its header (`.appmeta`).
  *
@@ -2947,8 +2947,8 @@ if (typeof document !== 'undefined') {
     if (data.page) {
       title.appendChild(document.createTextNode('Scholia on '));
       const a = el('a', '', nameOf(data));
-      appLink(a, 'codices', { page: data.page });
-      a.title = `Open ${data.page} in the codices app`;
+      appLink(a, 'manuscripts', { page: data.page });
+      a.title = `Open ${data.page} in the manuscripts app`;
       title.appendChild(a);
     } else title.textContent = 'Scholia with no page';
     const bits = [];

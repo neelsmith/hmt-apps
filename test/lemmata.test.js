@@ -172,26 +172,6 @@ test('locateToken: the elision mark may be part of the word or a token of its ow
   }
 });
 
-const SAMPLE_FILE = new URL('../scratch/sample.cex', import.meta.url);
-test('a sample of the real lemmatization data', { skip: !existsSync(SAMPLE_FILE) || !existsSync(new URL('../scratch/hmt-current.cex', import.meta.url)) }, () => {
-  const d = parseLemmata(readFileSync(SAMPLE_FILE, 'utf8'));
-  assert.equal(d.malformed, 0, 'every line is read');
-  assert.ok(d.lexical > 0 && d.punctuation > 0);
-  const ti = buildTextIndex(parseRelease(readFileSync(new URL('../scratch/hmt-current.cex', import.meta.url), 'utf8')));
-  let n = 0;
-  for (const e of d.list) for (let i = 0; i < e.t.length; i++) {
-    const o = occurrenceOf(d, e, i);
-    assert.ok(o.key, o.tokenUrn);
-    const parts = passageText(ti, o.key, 'normalized').parts;
-    assert.ok(parts.length, `${o.tokenUrn}: passage ${o.key} is in the release`);
-    const loc = locateToken(parts, o.token, o.n);
-    assert.equal(loc.how, 'number', `${o.tokenUrn} ${o.token}`);
-    assert.equal(loc.hits.length, 1);
-    n++;
-  }
-  assert.equal(n, d.lexical);
-});
-
 const FULL_FILE = new URL('../scratch/lemmata-current.cex', import.meta.url);
 test('the whole lemmatization data set: every line read, every token in a passage of the release, nearly all located', { skip: !existsSync(FULL_FILE) || !existsSync(new URL('../scratch/hmt-current.cex', import.meta.url)) }, () => {
   const d = parseLemmata(readFileSync(FULL_FILE, 'utf8'));

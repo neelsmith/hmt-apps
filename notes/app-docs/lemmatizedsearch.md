@@ -32,5 +32,5 @@ None.
 
 ## Links
 
-- The page view links to `codices.html` (`page=`, `text=`).
-- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+- The page view links to `manuscripts.html` (`page=`, `text=`).
+- Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.

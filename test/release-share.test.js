@@ -36,7 +36,7 @@ test('a holder opens links with an opener and answers the window it opened; the 
   globalThis.window = parent;
   const P = await fresh();
   P.setSharedRelease('my.cex', CEX);
-  const w = P.openApp('codices.html?page=x');
+  const w = P.openApp('manuscripts.html?page=x');
   const child = parent.opened[0].win;
   assert.equal(w, child);
   assert.equal(parent.opened[0].features, undefined);       // no `noopener`: the child keeps its opener
@@ -57,7 +57,7 @@ test('without a shared release links open as plain noopener tabs', async () => {
   const parent = fakeWindow('parent');
   globalThis.window = parent;
   const P = await fresh();
-  assert.equal(P.openApp('codices.html'), null);
+  assert.equal(P.openApp('manuscripts.html'), null);
   assert.equal(parent.opened[0].features, 'noopener');
   assert.equal(parent.opened.length, 1);
 });

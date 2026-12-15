@@ -10,7 +10,7 @@ Version 0.1.1. A light table of the pages of a codex, shown as thumbnails of the
 - **Find**: keeps the pages whose name contains the text typed. **Only pages with inconsistencies**: keeps the pages with at least one problem. **Size**: size of the cells.
 - The pages are shown in codex order as thumbnails of the page image (from the project's IIIF image server, so they need network access), each with the page name and a badge: the number of inconsistencies, a check mark if the page has indexed text and none, or 0 if it has no indexed text. A legend explains the badges. Hovering over a cell gives the details: scholia without a DSE record, and DSE records for a scholion not in the editions.
 - If the thumbnails fail to load, the cells are shown without images.
-- Clicking a cell opens the page in the codices app (see Links).
+- Clicking a cell opens the page in the manuscripts app (see Links).
 - A summary line gives the number of pages shown and with problems. The app shows no passage text, so there is no **Quantity marks** switch.
 
 ## Optional URL parameters
@@ -36,6 +36,6 @@ None.
 
 ## Links
 
-- A cell opens `codices.html?page=<page URN>`, through the app-opening routine that carries a dropped release along.
+- A cell opens `manuscripts.html?page=<page URN>`, through the app-opening routine that carries a dropped release along.
 - No app links to this one.
 - Links are relative by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The home and Docs links in the header are always absolute.

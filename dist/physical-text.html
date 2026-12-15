@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.1.2">
-<title>Iliad + scholia reader, with images</title>
+<meta name="app-version" content="0.5.0">
+<title>Read text by MS page</title>
 <style>
   :root {
     --cur: #f3ecdc; --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5;
@@ -126,22 +126,12 @@
   a.plink { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
   a.plink:hover { color: var(--accent); border-bottom-style: solid; }
 </style>
-<style>
-/* Pictures of regions of interest under the text (see src/roi-images.js). */
-.roi-pics { margin: .15rem 0 .5rem 4.5rem; }
-.roi-pic { margin: .2rem 0; padding: 0; }
-.roi-pic img { display: block; max-width: 100%; height: auto; min-height: 1.25rem; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
-.roi-pic.missing img { min-width: 8rem; color: var(--muted); font-size: .8125rem; }
-.scholion .body .roi-pics { margin-left: 0; }
-@media (max-width: 36rem) { .roi-pics { margin-left: 0; } }
-.roi-pic a { display: block; }
-</style>
 </head>
-<body data-roi="image">
+<body data-texts="any">
 <main>
-  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.2</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/iliad-scholia-image/">Docs</a></p>
-  <h1><em>Iliad</em> + <em>scholia</em> reader, with images</h1>
-  <p class="sub">Read a passage of the <em>Iliad</em> in a Homer Multitext edition and see how many scholia comment on each line, in the context of the manuscript page it is on. Under each line is the image of the region of the page it is indexed to, and an unfolded scholion shows the image of its own region.</p>
+  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.5.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/physical-text/">Docs</a></p>
+  <h1>Read text by MS page</h1>
+  <p class="sub">Choose a manuscript and one of its texts, name a passage, and read it in the context of the manuscript page it is on. On a page, each scholion is shown with the <em>Iliad</em> line it comments on, and each line says how many scholia comment on it.</p>
 
   <div class="card" id="loading-panel">
     <p id="status" role="status">Loading the current HMT release…</p>
@@ -154,11 +144,15 @@
 
   <form class="card" id="form" autocomplete="off">
     <div class="field">
-      <label for="version">Version of the <em>Iliad</em></label>
+      <label for="codex">Manuscript</label>
+      <select id="codex" disabled></select>
+    </div>
+    <div class="field">
+      <label for="version">Text</label>
       <select id="version" disabled></select>
     </div>
     <div class="field" id="kind-field" hidden>
-      <fieldset class="radios"><legend>Text</legend><span id="kinds"></span></fieldset>
+      <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
     </div>
     <div class="field">
       <div class="row">
@@ -1200,33 +1194,6 @@ function imageMatches(item, query) {
 <script>
 // @ts-check
 /**
- * Building IIIF Image API URLs.  No DOM access.
- */
-
-/**
- * IIIF Image API URL.
- * @param {string} service  Image service base URL.
- * @param {string} region   `full` or `x,y,w,h` in pixels.
- * @param {string} size     e.g. `256,` (width 256, height by aspect ratio).
- */
-function iiifImageUrl(service, region, size) {
-  return `${service}/${region}/${size}/0/default.jpg`;
-}
-
-/**
- * Use https for an http image service when the page itself is served over
- * https, since browsers block mixed content.  Other pages keep the URL as is.
- * @param {string} url
- * @param {string} pageProtocol  `location.protocol`, e.g. `https:`.
- */
-function matchProtocol(url, pageProtocol) {
-  return pageProtocol === 'https:' ? url.replace(/^http:\/\//i, 'https://') : url;
-}
-
-</script>
-<script>
-// @ts-check
-/**
  * What the address of a page can say, shared by the apps that open at a text, a page or an image:
  * optional query parameters (`?name=value`, never a `#` fragment), each a URN.
  *
@@ -1298,7 +1265,7 @@ function setQuery(params, replace = false) {
 <script>
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *
@@ -2348,127 +2315,252 @@ function parseNameHash(hash) {
 <script>
 // @ts-check
 /**
- * Pictures of the regions of interest (RoIs) that the DSE records index passages to: for a passage key, the part of the
- * manuscript image the region covers, cut out by the IIIF image service.  The page view of `iliad-scholia-image.html`
- * puts one under each Iliad line and under the text of each scholion.
+ * Logic for the abstract-text app: the texts of a manuscript, passages of a text without regard to manuscript pages,
+ * moving by a number of passages, and the *Iliad* lines a scholion comments on.  Pure functions; no DOM access.
  *
- * `roisByPassage` and `regionRequest` are plain functions; `createRoiImages` makes DOM elements (browser only).
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
 
 
 
 
-/** The images app on GitHub Pages, which a picture links to. */
+/** @typedef {import('./text-index.js').TextIndex} TextIndex */
 
-/** Widest picture asked of the image service, in pixels. */
-const RI_MAX_WIDTH = 1200;
+/** Version-level URN of any version of the *Iliad*. */
+const ABSTRACT_ILIAD = /^urn:cts:[^:]+:tlg0012\.tlg001\.[^.:]+:$/;
+
+/** Is this version URN a version of the *Iliad*?  @param {string} versionUrn */
+function isIliadVersion(versionUrn) { return ABSTRACT_ILIAD.test(versionUrn); }
 
 /**
- * The regions of every passage in the DSE, by passage key (see `dseKey`), in index order.
- * @param {import('./hmt-release.js').HmtRelease} release
- * @returns {Map<string, {image: string, roi: import('./dse.js').Roi}[]>}
+ * One text of a manuscript, as the menu offers it.
+ * @typedef {Object} ManuscriptText
+ * @property {string} version  Version-level URN, `urn:cts:greekLit:tlg0012.tlg001.msA:`.
+ * @property {string} label    What the menu says: the title of the work, with the version's label when the manuscript has two texts of one title.
  */
-function roisByPassage(release) {
-  /** @type {Map<string, {image: string, roi: import('./dse.js').Roi}[]>} */
-  const out = new Map();
-  for (const [image, regions] of indexDse(release).byImage) {
-    for (const r of regions) {
-      const key = dseKey(r.passage);
-      if (!key) continue;
-      const list = out.get(key) ?? [];
-      list.push({ image, roi: r.roi });
-      out.set(key, list);
+
+/**
+ * The texts of each codex that have an online text in the release.  A text belongs to a codex when the DSE puts a passage
+ * of it on a page of the codex.  Codices with no such text are left out.  Texts keep the order of the CTS catalog.
+ * @param {{urn: string, label: string}[]} codexes
+ * @param {Map<string, string[]>} surfacesOf  Passage key (version URN + reference) to the pages it is on (`indexPages`).
+ * @param {Map<string, TextIndex>} textIndex
+ * @param {{urn: string, workTitle: string, versionLabel: string}[]} catalog  `release.ctsCatalog()`.
+ * @returns {{codex: {urn: string, label: string}, texts: ManuscriptText[]}[]}
+ */
+function codexTexts(codexes, surfacesOf, textIndex, catalog) {
+  /** @type {Map<string, Set<string>>} */
+  const versionsOf = new Map();
+  for (const [key, surfaces] of surfacesOf) {
+    const m = /^(urn:cts:[^:]+:[^:]+:)/.exec(key);
+    if (!m) continue;
+    const version = ctsVersionOf(m[1]);
+    for (const s of surfaces) {
+      const codex = collectionOfObject(s);
+      if (!codex) continue;
+      let set = versionsOf.get(codex);
+      if (!set) { set = new Set(); versionsOf.set(codex, set); }
+      set.add(version);
     }
+  }
+  const out = [];
+  for (const codex of codexes) {
+    const have = versionsOf.get(codex.urn);
+    if (!have) continue;
+    const entries = catalog.filter(c => have.has(c.urn) && textsOfVersion(textIndex, c.urn).length > 0);
+    const titles = entries.map(c => c.workTitle || c.urn);
+    const texts = entries.map((c, i) => ({
+      version: c.urn,
+      label: titles.filter(t => t === titles[i]).length > 1 && c.versionLabel ? `${titles[i]} — ${c.versionLabel}` : titles[i],
+    }));
+    if (texts.length) out.push({ codex: { urn: codex.urn, label: codex.label }, texts });
   }
   return out;
 }
 
 /**
- * Parameters of a link to the image with its region in the images app: `image=<image URN>@x,y,w,h`, which opens the
- * image with the region highlighted.
- * @param {string} image
- * @param {import('./dse.js').Roi} roi
+ * The passages of a text as the reader cites them.  Most texts have one unit per reference.  The scholia, stored as
+ * `book.scholion.lemma` and `book.scholion.comment`, have one per scholion (`book.scholion`), with both parts.
+ * @typedef {Object} Units
+ * @property {string} urn          Work-component URN of the text, ending in ":".
+ * @property {string[]} refs       The references of the units, in the order of the text.
+ * @property {Map<string, number>} pos
+ * @property {{i: number, part: string}[][]} parts  Per unit: positions in the text, with the name of the part (`lemma`, `comment` or "").
+ * @property {string[]} texts      Unused (the text is read from the text index when shown); here so that units can be used as a text index.
  */
-function imageRoiParams(image, roi) {
-  return { image: `${image}@${roi.x},${roi.y},${roi.w},${roi.h}` };
-}
 
-/** Address of that link under the current setting of relative links (see app-links.js). @param {string} image @param {import('./dse.js').Roi} roi */
-function imageRoiLink(image, roi) {
-  return appUrl('images', imageRoiParams(image, roi));
+/**
+ * @param {TextIndex} text
+ * @returns {Units}
+ */
+function textUnits(text) {
+  const grouped = text.refs.length > 0 && sectionOf(ctsVersionOf(text.urn) + text.refs[0]) === 'scholia';
+  /** @type {string[]} */ const refs = [];
+  /** @type {Map<string, number>} */ const pos = new Map();
+  /** @type {{i: number, part: string}[][]} */ const parts = [];
+  text.refs.forEach((full, i) => {
+    let ref = full, part = '';
+    if (grouped) {
+      const m = /^(.*)\.(lemma|comment)$/.exec(full);
+      if (m) { ref = m[1]; part = m[2]; }
+    }
+    let at = pos.get(ref);
+    if (at === undefined) { at = refs.length; pos.set(ref, at); refs.push(ref); parts.push([]); }
+    parts[at].push({ i, part });
+  });
+  return { urn: text.urn, refs, pos, parts, texts: [] };
 }
 
 /**
- * The region and size parts of an IIIF request for a region of interest.  With the image's size in pixels the region is
- * in pixels; without it, as percentages (which the IIIF Image API also allows).
- * @param {import('./dse.js').Roi} roi
- * @param {{width: number, height: number} | null} size  Image size, if known.
- * @returns {{region: string, size: string}}
+ * The text of a unit: its parts (a scholion has `lemma` and `comment`; other passages one part with no name).
+ * @param {TextIndex} text
+ * @param {Units} units
+ * @param {number} u
+ * @returns {{part: string, text: string}[]}
  */
-function regionRequest(roi, size) {
-  if (!size) {
-    const pct = (/** @type {number} */ v) => String(Math.round(v * 1e4) / 100);
-    return { region: `pct:${pct(roi.x)},${pct(roi.y)},${pct(roi.w)},${pct(roi.h)}`, size: `${RI_MAX_WIDTH},` };
+function unitText(text, units, u) {
+  return units.parts[u].map(p => ({ part: p.part, text: text.texts[p.i] }));
+}
+
+/** First and last unit that is the reference or lies under it (`9.387` holds `9.387.1`).  @param {Units} units @param {string} x */
+function underRef(units, x) {
+  let first = -1, last = -1;
+  for (let i = 0; i < units.refs.length; i++) {
+    const r = units.refs[i];
+    if (r === x || r.startsWith(x + '.')) { if (first < 0) first = i; last = i; }
   }
-  const x = Math.round(roi.x * size.width), y = Math.round(roi.y * size.height);
-  const w = Math.max(1, Math.min(Math.round(roi.w * size.width), size.width - x));
-  const h = Math.max(1, Math.min(Math.round(roi.h * size.height), size.height - y));
-  return { region: `${x},${y},${w},${h}`, size: `${Math.min(w, RI_MAX_WIDTH)},` };
+  return first < 0 ? null : { first, last };
 }
 
 /**
- * A maker of RoI pictures for a release.
- * @param {import('./hmt-release.js').HmtRelease} release
- * @param {string} pageProtocol  `location.protocol`
- * @returns {(pk: string) => HTMLElement | null}  The element for a passage key, or null if the DSE has no region for it.
+ * Resolve a reference to positions among the units.  A reference is a passage (`1.5`), a range (`1.1-1.10`, `1.1-10`),
+ * a whole book (`1`), or any part of the reference scheme that more than one passage lies under (`9.387`, the poem 387
+ * of book 9 of the Anthology), also at the ends of a range.  Both ends are inclusive.
+ * @param {Units} units
+ * @param {string} input
+ * @returns {{start: number, end: number} | {error: string}}
  */
-function createRoiImages(release, pageProtocol) {
-  const byPassage = roisByPassage(release);
-  /** @type {Map<string, Promise<{width: number, height: number} | null>>} */
-  const sizes = new Map();
-  const sizeOf = (/** @type {string} */ service) => {
-    let p = sizes.get(service);
-    if (!p) {
-      p = fetch(matchProtocol(`${service}/info.json`, pageProtocol))
-        .then(r => (r.ok ? r.json() : null))
-        .then(parseInfo)
-        .catch(() => null);
-      sizes.set(service, p);
+function resolveUnits(units, input) {
+  const direct = resolveRange(/** @type {any} */ (units), input);
+  if (!('error' in direct)) return direct;
+  const [a, b] = splitReference(input);
+  if (!a) return direct;
+  const first = underRef(units, a);
+  if (!first) return direct;
+  if (b === undefined) return { start: first.first, end: first.last };
+  const dot = a.lastIndexOf('.');
+  const candidates = [b, ...(dot >= 0 && !b.includes('.') ? [a.slice(0, dot + 1) + b] : [])];
+  for (const c of candidates) {
+    const last = underRef(units, c);
+    if (last && last.last >= first.first) return { start: first.first, end: last.last };
+  }
+  return { error: candidates.some(c => underRef(units, c)) ? 'The range ends before it starts.' : `Passage ${b} is not in this text.` };
+}
+
+/**
+ * The reference that names a range of units: the reference of one, or `first-last`.
+ * @param {Units} units
+ * @param {{start: number, end: number}} range
+ */
+function rangeRef(units, range) {
+  const a = units.refs[range.start], b = units.refs[range.end];
+  return a === b ? a : `${a}-${b}`;
+}
+
+/**
+ * The range a step before or after another: the next `step` units, or the `step` before.  The last range may be shorter than
+ * the step; nothing after the last unit or before the first gives null.
+ * @param {Units} units
+ * @param {{start: number, end: number}} range
+ * @param {1 | -1} dir
+ * @param {number} step  How many units to move by (the number shown when the reader chose the passage).
+ * @returns {{start: number, end: number} | null}
+ */
+function shiftRange(units, range, dir, step) {
+  const last = units.refs.length - 1;
+  const n = Math.max(1, step);
+  if (dir > 0) {
+    const start = range.end + 1;
+    return start > last ? null : { start, end: Math.min(last, start + n - 1) };
+  }
+  const end = range.start - 1;
+  return end < 0 ? null : { start: Math.max(0, end - n + 1), end };
+}
+
+/**
+ * Suggested references for a text, for the example buttons: its first passage, its first ten passages, and the first of its
+ * books (or other top-level division).
+ * @param {Units} units
+ * @returns {{one: string, range: string, book: string}}
+ */
+function exampleRefs(units) {
+  if (!units.refs.length) return { one: '', range: '', book: '' };
+  const first = units.refs[0];
+  const lastOfTen = units.refs[Math.min(9, units.refs.length - 1)];
+  const top = first.split('.')[0];
+  return { one: first, range: first === lastOfTen ? first : `${first}-${lastOfTen}`, book: top !== first ? top : '' };
+}
+
+/**
+ * The scholia on each unit of a range of an *Iliad* text: for each position the distinct scholia whose commentary relation
+ * (as positions in the same text, `commentarySpans`) covers it.
+ * @param {{scholion: string, start: number, end: number}[]} spans
+ * @param {{start: number, end: number}} range
+ * @returns {Map<number, string[]>}
+ */
+function scholiaOnRange(spans, range) {
+  /** @type {Map<number, Set<string>>} */
+  const by = new Map();
+  for (const sp of spans) {
+    if (sp.end < range.start || sp.start > range.end) continue;
+    for (let i = Math.max(sp.start, range.start); i <= Math.min(sp.end, range.end); i++) {
+      let s = by.get(i);
+      if (!s) { s = new Set(); by.set(i, s); }
+      s.add(sp.scholion);
     }
-    return p;
-  };
-  return pk => {
-    const key = dseKey(pk);
-    const regions = key ? byPassage.get(key) : null;
-    if (!regions || !regions.length) return null;
-    const box = document.createElement('div');
-    box.className = 'roi-pics';
-    for (const { image, roi } of regions) {
-      const service = imageService(image);
-      if (!service) continue;
-      const fig = document.createElement('figure');
-      fig.className = 'roi-pic';
-      const link = document.createElement('a');
-      appLink(link, 'images', imageRoiParams(image, roi));
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.title = `Open ${image} with this region in the images app`;
-      const img = document.createElement('img');
-      img.alt = `Region of the manuscript image indexed to ${pk.slice(pk.lastIndexOf(':') + 1)}`;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.addEventListener('error', () => { fig.classList.add('missing'); img.alt = `Could not load the region of ${image}`; });
-      link.appendChild(img);
-      fig.appendChild(link);
-      box.appendChild(fig);
-      sizeOf(service).then(size => {
-        const r = regionRequest(roi, size);
-        img.src = matchProtocol(iiifImageUrl(service, r.region, r.size), pageProtocol);
-      });
-    }
-    return box.childElementCount ? box : null;
-  };
+  }
+  return new Map([...by].map(([i, s]) => [i, [...s]]));
+}
+
+/**
+ * The passages each scholion is indexed to, from the commentary index.
+ * @param {{scholion: string, target: string}[]} pairs
+ * @returns {Map<string, string[]>}  Scholion (version URN + `book.scholion`) to the target URNs, in the order of the index.
+ */
+function commentaryTargets(pairs) {
+  /** @type {Map<string, string[]>} */
+  const map = new Map();
+  for (const p of pairs) {
+    const key = p.scholion.trim();
+    const list = map.get(key) ?? [];
+    if (!list.includes(p.target)) list.push(p.target);
+    map.set(key, list);
+  }
+  return map;
+}
+
+/**
+ * The lines a commentary target names, in the text of the version it names (of the kind asked for if the version has it).
+ * A target that names no line of an online text gives a reason instead.
+ * @param {string} target  e.g. `urn:cts:greekLit:tlg0012.tlg001.msA:1.5-1.8` or `…:1.5@word`.
+ * @param {Map<string, TextIndex>} textIndex
+ * @param {string} kind
+ * @returns {{version: string, ref: string, sub: string, text: TextIndex, start: number, end: number} | {version: string, ref: string, error: string}}
+ */
+function resolveTarget(target, textIndex, kind) {
+  const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(target.trim());
+  if (!m) return { version: '', ref: target, error: 'not a CTS URN' };
+  const version = ctsVersionOf(m[1]);
+  const at = m[2].indexOf('@');
+  const ref = (at < 0 ? m[2] : m[2].slice(0, at)).trim();
+  const sub = at < 0 ? '' : m[2].slice(at + 1);
+  const texts = textsOfVersion(textIndex, version);
+  const pick = texts.find(t => t.kind === kind) ?? texts[0];
+  const text = pick && textIndex.get(pick.urn);
+  if (!text) return { version, ref, error: 'no online text' };
+  const r = resolveRange(text, ref, { allowBook: false });
+  if ('error' in r) return { version, ref, error: r.error };
+  return { version, ref, sub, text, start: r.start, end: r.end };
 }
 
 </script>
@@ -2477,7 +2569,7 @@ function createRoiImages(release, pageProtocol) {
 /**
  * Shared view of a manuscript page: the Iliad lines and scholia the DSE records
  * put on it, each scholion under the Iliad line it comments on, as in
- * `iliad-scholia.html`.  Used by the proper names and string search apps.
+ * `physical-text.html`.  Used by the proper names and string search apps.
  *
  * The app decides what is *marked* in the text: it supplies `fillText` (writes
  * the text of one passage into an element, with its marks) and `isHit` (does
@@ -2494,7 +2586,7 @@ function createRoiImages(release, pageProtocol) {
 
 
 
-/** The codices app on GitHub Pages, where the URN of a page links to. */
+/** The manuscripts app on GitHub Pages, where the URN of a page links to. */
 
 /** Version URN of a passage key (version URN + reference). @param {string} pk */
 const versionOf = pk => ctsVersionOf(/** @type {RegExpExecArray} */ (/^(urn:cts:[^:]+:[^:]+:)/.exec(pk))[1]);
@@ -2541,7 +2633,7 @@ function groupByVersion(textIndex, keys, versionOrder) {
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 /**
- * A link to a passage in the codices app on GitHub Pages (`codices.html?text=<passage URN>`), opened in a new tab.
+ * A link to a passage in the manuscripts app on GitHub Pages (`manuscripts.html?text=<passage URN>`), opened in a new tab.
  * @param {string} urn  CTS URN of the passage
  * @param {string} text  What the link says
  * @returns {HTMLAnchorElement}
@@ -2550,10 +2642,10 @@ function pvPassageLink(urn, text) {
   const a = /** @type {HTMLAnchorElement} */ (document.createElement('a'));
   a.className = 'plink';
   a.textContent = text;
-  appLink(a, 'codices', { text: urn });
+  appLink(a, 'manuscripts', { text: urn });
   a.target = '_blank';
   a.rel = 'noopener';
-  a.title = 'Open this passage in the codices app';
+  a.title = 'Open this passage in the manuscripts app';
   return a;
 }
 
@@ -2615,7 +2707,7 @@ const pvPlural = (/** @type {number} */ n, /** @type {string} */ one, /** @type 
  * @property {boolean} [scroll]                        Scroll the first chosen passage into view (default true).
  * @property {boolean} [skipEmpty]                     Previous/Next go to the nearest page with indexed passages (default: the page next door).
  * @property {(pk: string) => HTMLElement | null} [extra]   Something shown below the text of an Iliad line and in the body of a scholion (a picture of its region, say); null for none.
- * @property {(surface: string) => void} [onNavigate]  Called with the page Previous/Next chose; the app shows it.  Default: the view shows it in place.
+ * @property {(surface: string, dir: number) => void} [onNavigate]  Called with the page Previous/Next chose and the direction (-1 or 1); the app shows it.  Default: the view shows it in place.
  */
 
 /**
@@ -2720,10 +2812,10 @@ function createPageView(data) {
     box.appendChild(pvEl('h2', '', pageLabels.get(surface) ?? surface));
     const sub = pvEl('p', 'sub');
     const link = /** @type {HTMLAnchorElement} */ (pvEl('a', 'pageurn', surface));
-    appLink(link, 'codices', { page: surface });
+    appLink(link, 'manuscripts', { page: surface });
     link.target = '_blank';
     link.rel = 'noopener';
-    link.title = 'Open this page in the codices app';
+    link.title = 'Open this page in the manuscripts app';
     sub.appendChild(link);
     if (surfaces.length > 1) {
       sub.append(' · also on: ');
@@ -2745,7 +2837,7 @@ function createPageView(data) {
       if (target) {
         b.title = pageLabels.get(target) ?? target;
         b.addEventListener('click', () => {
-          if (o.onNavigate) { o.onNavigate(target); return; }
+          if (o.onNavigate) { o.onNavigate(target, dir); return; }
           box.textContent = '';
           renderPage(box, target, current, [target], o);
           if (!box.querySelector('.cur') || o.scroll === false) box.scrollIntoView({ block: 'start' });
@@ -3099,12 +3191,12 @@ async function loadRelease() {
 // @ts-check
 /**
  * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
- * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
  * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
  * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
  * is shared by the apps (and tabs) that can read it.
  *
- * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
  * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
  * switch to its header (`.appmeta`).
  *
@@ -3233,13 +3325,19 @@ if (typeof document !== 'undefined') {
   const MAX_PAGES = 40;
   const WOVEN = document.body.dataset.text === 'interwoven';
   const ALL = document.body.dataset.scholia === 'all';
-  const ROI_PICS = document.body.dataset.roi === 'image';   // iliad-scholia-image: the picture of each region under its text
+  const ANY = document.body.dataset.texts === 'any';   // physical-text: any text of a manuscript, not only the Iliad
+  const ROI_PICS = document.body.dataset.roi === 'image';   // text-image: the picture of each region under its text
   const $ = id => document.getElementById(id);
 
   /** @type {any} */ let release = null;
   /** @type {Map<string, any>} */ let textIndex = new Map();
   /** @type {any[]} */ let pairs = [];
   /** @type {any[]} */ let versions = [];
+  /** ANY: the manuscripts with the texts they hold (`codexTexts`), and a version entry for each of those texts. */
+  /** @type {any[]} */ let listing = [];
+  /** @type {any[]} */ let allVersions = [];
+  /** @type {Map<string, any>} */ const unitCache = new Map();
+  /** @type {Map<string, {prev: string | null, next: string | null}> | null} */ let neighbours = null;
   /** Resolved commentary spans, per text URN. */
   const spanCache = new Map();
   /** The manuscript pages of the passages (from the DSE records), and the view that shows one. */
@@ -3256,6 +3354,8 @@ if (typeof document !== 'undefined') {
     pairs = commentaryPairs(rel);
     versions = iliadVersions(rel, textIndex);
     spanCache.clear();
+    unitCache.clear();
+    neighbours = null;
     pageIndex = indexPages(rel);
     locator = createLocator(rel);
     if (ROI_PICS) roiPics = createRoiImages(rel, location.protocol);
@@ -3267,31 +3367,112 @@ if (typeof document !== 'undefined') {
       surfacesOf: pageIndex.surfacesOf, passagesOn: pageIndex.passagesOn,
     });
 
-    const sel = $('version');
-    sel.textContent = '';
-    for (const v of versions) {
-      const o = document.createElement('option');
-      o.value = v.urn;
-      o.textContent = v.online ? v.label : `${v.label} (no online text)`;
-      o.disabled = !v.online;
-      sel.appendChild(o);
+    if (ANY) {
+      const catalog = rel.ctsCatalog();
+      listing = codexTexts(codices(rel), pageIndex.surfacesOf, textIndex, catalog);
+      /** @type {Map<string, any>} */ const seen = new Map();
+      for (const e of listing) for (const t of e.texts) {
+        if (seen.has(t.version)) continue;
+        const c = catalog.find(x => x.urn === t.version);
+        seen.set(t.version, {
+          urn: t.version, online: true, texts: textsOfVersion(textIndex, t.version),
+          label: isIliadVersion(t.version) ? (c ? c.versionLabel : t.version) : `${c && c.workTitle ? c.workTitle : t.label} — ${c ? c.versionLabel : t.version}`,
+        });
+      }
+      allVersions = [...seen.values()];
+      fillCodexes();
+    } else {
+      const sel = $('version');
+      sel.textContent = '';
+      for (const v of versions) {
+        const o = document.createElement('option');
+        o.value = v.urn;
+        o.textContent = v.online ? v.label : `${v.label} (no online text)`;
+        o.disabled = !v.online;
+        sel.appendChild(o);
+      }
+      const firstOnline = versions.find(v => v.online);
+      if (firstOnline) sel.value = firstOnline.urn;
+      for (const id of ['version', 'ref', 'go']) $(id).disabled = !firstOnline;
+      renderKinds();
+      updateCoverage();
     }
-    const firstOnline = versions.find(v => v.online);
-    if (firstOnline) sel.value = firstOnline.urn;
-    for (const id of ['version', 'ref', 'go']) $(id).disabled = !firstOnline;
-    renderKinds();
-    updateCoverage();
     $('load-error').hidden = true;
     $('drop').hidden = true;
-    setStatus(`${rel.library.name}: ${versions.filter(v => v.online).length} of ${versions.length} Iliad versions have an online text.`);
+    setStatus(ANY
+      ? (listing.length
+        ? `${rel.library.name}: ${listing.length} manuscript${listing.length === 1 ? '' : 's'} with online texts.`
+        : `${rel.library.name}: the DSE records place no online text on a manuscript page.`)
+      : `${rel.library.name}: ${versions.filter(v => v.online).length} of ${versions.length} Iliad versions have an online text.`);
     $('results').hidden = true;
     applyUrnParam();
+  }
+
+  // --- the menus of a manuscript's texts (ANY) -----------------------------------
+
+  function fillCodexes() {
+    const sel = $('codex');
+    sel.textContent = '';
+    for (const x of listing) sel.appendChild(new Option(x.codex.label, x.codex.urn));
+    const ok = listing.length > 0;
+    for (const id of ['codex', 'version', 'ref', 'go']) $(id).disabled = !ok;
+    if (ok) { sel.value = listing[0].codex.urn; fillTexts(); } else $('version').textContent = '';
+  }
+
+  /** The texts of the chosen manuscript; `preferred` (a version URN) is chosen if it is among them. @param {string} [preferred] */
+  function fillTexts(preferred) {
+    const entry = listing.find(x => x.codex.urn === $('codex').value);
+    const sel = $('version');
+    sel.textContent = '';
+    for (const t of entry ? entry.texts : []) sel.appendChild(new Option(t.label, t.version));
+    if (preferred) sel.value = preferred;
+    renderKinds();
+    updateCoverage();
+    updateExamples();
+  }
+
+  /** ANY: the passage box starts with the first passages of the text, and the example buttons suit its references. */
+  function updateExamples() {
+    if (!ANY) return;
+    const cur = currentText();
+    if (!cur) return;
+    const ex = exampleRefs(unitsFor(cur.text));
+    $('ref').value = ex.range;
+    const hint = $('ref-hint');
+    hint.textContent = '';
+    const btn = ref => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = ref;
+      b.addEventListener('click', () => { $('ref').value = ref; $('ref').focus(); });
+      const span = document.createElement('span');
+      span.className = 'examples'; span.appendChild(b);
+      return span;
+    };
+    hint.append('A passage (', btn(ex.one), '), a range (', btn(ex.range), ')');
+    if (ex.book) hint.append(', or a whole book (', btn(ex.book), ')');
+    hint.append('. Passages follow the order of the text.');
+  }
+
+  /** The passages of a text as the reader cites them (a scholion is one passage). @param {any} text */
+  function unitsFor(text) {
+    let u = unitCache.get(text.urn);
+    if (!u) { u = textUnits(text); unitCache.set(text.urn, u); }
+    return u;
+  }
+
+  /** The passages of a range of units, in the shape the page view takes (no scholia counts: those are for the Iliad). */
+  function generalLines(text, units, range) {
+    const lines = [];
+    for (let u = range.start; u <= range.end; u++) {
+      lines.push({ ref: units.refs[u], text: unitText(text, units, u).map(p => p.text).join(' '), scholia: [], byVersion: {} });
+    }
+    return { lines, scholiaTotal: 0 };
   }
 
   /**
    * Open at the version and passage given in the address of the page (`text`, no `#`), or at the passages on the
    * page (`page`) or image (`image`) of a manuscript, as in
-   * `iliad-scholia.html?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`.
+   * `physical-text.html?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`.
    * The URN names the version, optionally a text of it (`…msA.normalized`),
    * and optionally the passage or range, which is then shown at once.
    */
@@ -3310,18 +3491,45 @@ if (typeof document !== 'undefined') {
   }
 
   /** Show the Previous or Next page the page view chose: the Iliad lines on it (or what its scholia comment on). */
-  function openPage(surface) {
+  function openPage(surface, dir) {
+    const cur = ANY ? currentText() : null;
+    if (cur && !isIliadVersion(cur.version.urn)) { openPageOfText(cur, surface, dir || 1); return; }
     const found = iliadRangeOf(locator.passagesOnPage(surface), versions, textIndex, pairs);
     if ('error' in found) { $('error').textContent = `${surface}: ${found.error}`; return; }
     openText(found.text);
   }
 
+  /**
+   * Previous/Next page while reading a text other than the Iliad: the passages of that text on the page, or on the nearest
+   * page in that direction that has some.
+   * @param {any} cur @param {string} surface @param {number} dir
+   */
+  function openPageOfText(cur, surface, dir) {
+    if (!neighbours) neighbours = pageNeighbours(codices(release));
+    const units = unitsFor(cur.text);
+    const vurn = cur.version.urn;
+    /** @type {string | null} */ let s = surface;
+    while (s) {
+      const at = locator.passagesOnPage(s).filter(k => versionOf(k) === vurn).map(k => units.pos.get(refOf(k))).filter(i => i !== undefined);
+      if (at.length) { openText(vurn + rangeRef(units, { start: Math.min(...at), end: Math.max(...at) })); return; }
+      const nb = neighbours.get(s);
+      s = nb ? nb[dir < 0 ? 'prev' : 'next'] : null;
+    }
+    $('error').textContent = `${cur.version.label}: no ${dir < 0 ? 'earlier' : 'later'} page of this manuscript has a passage of this text.`;
+  }
+
   /** Open at a version, text and passage given as one CTS URN (see `parseUrnParam`). @param {string} param */
   function openText(param) {
-    const r = parseUrnParam(versions, param);
-    if ('error' in r) { $('error').textContent = r.error; return; }
-    $('version').value = r.version.urn;
-    renderKinds();
+    const r = parseUrnParam(ANY ? allVersions : versions, param);
+    if ('error' in r) { $('error').textContent = ANY ? r.error.replace(' of the Iliad', ' of a text on a manuscript page') : r.error; return; }
+    if (ANY) {
+      const has = e => e.texts.some(t => t.version === r.version.urn);
+      const entry = listing.find(e => e.codex.urn === $('codex').value && has(e)) || listing.find(has);
+      if (entry) { $('codex').value = entry.codex.urn; fillTexts(r.version.urn); }
+    } else {
+      $('version').value = r.version.urn;
+      renderKinds();
+    }
     if (r.kind && !WOVEN) {
       const radio = [...document.querySelectorAll('input[name=kind]')].find(i => i.value.endsWith('.' + r.kind + ':'));
       if (radio) radio.checked = true;
@@ -3331,7 +3539,7 @@ if (typeof document !== 'undefined') {
     if (r.note) $('error').textContent = r.note;
   }
 
-  function currentVersion() { return versions.find(v => v.urn === $('version').value); }
+  function currentVersion() { return (ANY ? allVersions : versions).find(v => v.urn === $('version').value); }
 
   function renderKinds() {
     if (WOVEN) return;
@@ -3399,22 +3607,24 @@ if (typeof document !== 'undefined') {
     $('error').textContent = '';
     if (!cur) return;
     const input = $('ref').value;
-    const range = resolveRange(cur.text, input);
+    const general = ANY && !isIliadVersion(cur.version.urn);
+    const units = general ? unitsFor(cur.text) : null;
+    const range = general ? resolveUnits(units, input) : resolveRange(cur.text, input);
     if ('error' in range) {
       $('error').textContent = `${cur.version.label}: ${range.error}`;
       $('results').hidden = true;
       return;
     }
-    const { spans, unresolved, relations } = spansFor(cur.version, cur.text);
-    const out = annotateRange(cur.text, range, spans);
+    const { spans, unresolved, relations } = general ? { spans: [], unresolved: 0, relations: 0 } : spansFor(cur.version, cur.text);
+    const out = general ? generalLines(cur.text, units, range) : annotateRange(cur.text, range, spans);
     const shown = out.lines.slice(0, MAX_ROWS);
 
     const first = out.lines[0].ref, last = out.lines[out.lines.length - 1].ref;
     const n = out.lines.length;
     $('summary').textContent =
       `${cur.version.label}, ${first === last ? first : first + '–' + last}: ` +
-      `${n} passage${n === 1 ? '' : 's'}, ${out.scholiaTotal} scholi${out.scholiaTotal === 1 ? 'on' : 'a'}` +
-      (ALL ? ' in any version of the Iliad' : '');
+      `${n} passage${n === 1 ? '' : 's'}` + (general ? '' : `, ${out.scholiaTotal} scholi${out.scholiaTotal === 1 ? 'on' : 'a'}`) +
+      (ALL && !general ? ' in any version of the Iliad' : '');
     const notes = [];
     if (n > shown.length) notes.push(`Showing the first ${shown.length} passages.`);
     if (unresolved) {
@@ -3478,10 +3688,10 @@ if (typeof document !== 'undefined') {
       pageView.showPage(pb, surface, wanted, o);
       holder.appendChild(pb);
     }
-    if (ALL) {                                   // the scholia indexed to a requested line in any version
+    if (ALL && !lines.every(l => !l.scholia.length)) {   // the scholia indexed to a requested line in any version
       const byRef = new Map(lines.map(l => [l.ref, l]));
       for (const row of holder.querySelectorAll('.line.cur')) {
-        const line = byRef.get(row.dataset.passage.slice(version.length));
+        const line = byRef.get((row.dataset.passage || '').slice(version.length));
         if (line && line.scholia.length) row.after(renderBreakdown(versionGroups(line)));
       }
     }
@@ -3647,7 +3857,12 @@ if (typeof document !== 'undefined') {
   });
 
   $('form').addEventListener('submit', e => { e.preventDefault(); show(); });
-  $('version').addEventListener('change', () => { renderKinds(); updateCoverage(); if (!$('results').hidden) show(); });
+  if (ANY) $('codex').addEventListener('change', () => { $('results').hidden = true; $('error').textContent = ''; fillTexts(); });
+  $('version').addEventListener('change', () => {
+    renderKinds(); updateCoverage();
+    if (ANY) { updateExamples(); $('results').hidden = true; $('error').textContent = ''; return; }
+    if (!$('results').hidden) show();
+  });
   if (!WOVEN) $('kinds').addEventListener('change', () => { if (!$('results').hidden) show(); });
   for (const b of document.querySelectorAll('.examples button')) {
     b.addEventListener('click', () => { $('ref').value = b.textContent; $('ref').focus(); });

@@ -1,12 +1,12 @@
-# iliad-scholia-image.html — *Iliad* + *scholia* reader, with images
+# text-image.html — Read text with images
 
 ## Summary
 
-Version 0.1.2. The reader of `iliad-scholia.html` (same page, same data), with a picture of the region of the manuscript page that each line or scholion is indexed to.
+Version 0.1.2. The reader of `physical-text.html` (same page, same data), with a picture of the region of the manuscript page that each line or scholion is indexed to.
 
 ## User options and display
 
-- **Version of the *Iliad***, **Text** (diplomatic or normalized, when the version has both), **Passage**, **Show**, the example buttons, the lines grouped by manuscript page (at most 2,000 lines and 40 pages), the scholia counts and unfolding, **Unfold all scholia** and the **‹ Previous page** / **Next page ›** buttons work as in `iliad-scholia.html`.
+- **Manuscript** and **Text** (any text of the manuscript the DSE places on its pages, as in `physical-text.html`), **Edition** (diplomatic or normalized, when the text has both), **Passage**, **Show**, the example buttons, the lines grouped by manuscript page (at most 2,000 lines and 40 pages), the scholia counts and unfolding, **Unfold all scholia** and the **‹ Previous page** / **Next page ›** buttons work as in `physical-text.html`.
 - Under each line is the image of the region of the page the DSE puts it on; an unfolded scholion shows the image of its own region.
 - Clicking a picture opens the region in the images app (see Links).
 - Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
@@ -37,8 +37,8 @@ None.
 
 ## Links
 
-- **Page URN:** the page URN under each page heading links to `codices.html?page=<page URN>`, in a new tab.
-- **Passage links:** each *Iliad* line number (and the number of any other text passage) and each scholion heading links to `codices.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
-- Links are relative (`codices.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+- **Page URN:** the page URN under each page heading links to `manuscripts.html?page=<page URN>`, in a new tab.
+- **Passage links:** each *Iliad* line number (and the number of any other text passage) and each scholion heading links to `manuscripts.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
+- Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
 - **Region pictures** link to `images.html?image=<image URN>@x,y,w,h`, in a new tab; the images app marks the region.
 - `hmt-mom.html` and `hmt-mom-archive.html` link here (verify list).

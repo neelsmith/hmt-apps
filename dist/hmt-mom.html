@@ -982,7 +982,7 @@ function imageMatches(item, query) {
 <script>
 // @ts-check
 /**
- * Logic for the codices app: the codices (manuscripts) of a release, their
+ * Logic for the manuscripts app: the codices (manuscripts) of a release, their
  * pages, and for each page the image and indexed text regions given by the
  * DSE records.  Pure functions; no DOM access.
  *
@@ -5231,12 +5231,12 @@ async function loadRelease() {
 // @ts-check
 /**
  * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
- * system or a web server) or be used on GitHub Pages.  By default a link is relative (`codices.html?text=…`), which
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
  * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
  * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
  * is shared by the apps (and tabs) that can read it.
  *
- * A link is made with `appLink(anchor, 'codices', {text: urn})`, which sets its address now and again whenever the
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
  * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
  * switch to its header (`.appmeta`).
  *
@@ -5373,8 +5373,8 @@ if (typeof document !== 'undefined') {
     { list: 'validate-list', name: 'dsecheck-paginated', count: 'dse', label: 'DSE check by page', what: 'scholia the DSE does not index, and DSE records for scholia the editions lack, on the page' },
     { list: 'validate-list', name: 'commentary-check', count: 'unindexed', label: 'Commentary check: scholia not indexed', what: 'scholia on the page that the commentary index does not name' },
     { list: 'validate-list', name: 'commentary-check', count: 'offPage', label: 'Commentary check: indexed to another page', what: 'scholia on the page indexed to an Iliad passage on a different page' },
-    { list: 'verify-list', name: 'codices', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
-    { list: 'verify-list', name: 'iliad-scholia-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
+    { list: 'verify-list', name: 'manuscripts', label: 'DSE completeness', what: 'the page image with its indexed text regions' },
+    { list: 'verify-list', name: 'text-image', label: 'DSE accuracy', what: 'the Iliad lines and scholia on the page, with the images of their regions' },
     { list: 'verify-list', name: 'propernames', label: 'Named entity tagging', what: 'the forms of the proper names on the page' },
   ];
 

@@ -158,8 +158,8 @@
     if (data.page) {
       title.appendChild(document.createTextNode('Scholia on '));
       const a = el('a', '', nameOf(data));
-      appLink(a, 'codices', { page: data.page });
-      a.title = `Open ${data.page} in the codices app`;
+      appLink(a, 'manuscripts', { page: data.page });
+      a.title = `Open ${data.page} in the manuscripts app`;
       title.appendChild(a);
     } else title.textContent = 'Scholia with no page';
     const bits = [];

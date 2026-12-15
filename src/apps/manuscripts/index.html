@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="app-version" content="@@VERSION@@">
-<title>Codices</title>
-<!-- @inline-style src/apps/codices/style.css -->
+<title>Manuscripts</title>
+<!-- @inline-style src/apps/manuscripts/style.css -->
 <style>
   /* One colour for each document on the page (a text version: the Iliad of the Venetus A, each zone of its scholia, ...). */
   .roi.doc { fill: var(--c); stroke: var(--c); }
@@ -26,9 +26,9 @@
 </head>
 <body data-layers="documents">
 <header>
-  <h1>Codices</h1>
+  <h1>Manuscripts</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/codices/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/manuscripts/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -64,6 +64,13 @@
       <label><input type="radio" name="kind" value="diplomatic" checked>diplomatic</label>
       <label><input type="radio" name="kind" value="normalized">normalized</label>
     </span>
+    <label class="group" title="Option-click (Alt-click) a region to open its passage in this app">Option-click opens
+      <select id="browse-app" autocomplete="off">
+        <option value="physical-text" selected>physical-text.html</option>
+        <option value="all-scholia">all-scholia.html</option>
+        <option value="editorial">editorial.html</option>
+      </select>
+    </label>
   </div>
   <div id="doc-bar" role="group" aria-label="Documents on this page"></div>
   <div id="viewer-row">
@@ -104,6 +111,6 @@
 <!-- @inline src/code-spans.js -->
 <!-- @inline src/release-share.js -->
 <!-- @inline src/app-links.js -->
-<!-- @inline src/apps/codices/app.js -->
+<!-- @inline src/apps/manuscripts/app.js -->
 </body>
 </html>

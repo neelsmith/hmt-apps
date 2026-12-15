@@ -28,11 +28,12 @@ Each app displays an individual version number. Github release numbers refer to 
 
 ### 3. Browsing texts
 
-1. [*Iliad* + *scholia* reader](../iliad-scholia.html): select passage of the *Iliad* and view any *scholia* on the selected lines
-1. [Cross-manuscript *scholia* reader](../all-scholia.html): select passage of the *Iliad* in a given version, and view passage together with *scholia* from *all* edited versions
+1. [Read texts by manuscript page](../physical-text.html): select a passage and view edition of texts on that manuscript page.
+1. [Abstract text reader](../abstract-text.html): select passages of text to read independently of organization on manuscript page. 
+1. [Cross-manuscript *scholia* reader](../all-scholia.html): select a passage of the *Iliad* in a given version, and view the passage together with *scholia* from *all* edited versions.
 1. [Interwoven diplomatic/normalized reader](../editorial.html): read *Iliad* and *scholia* texts in diplomatic transcription with editorial normalizations in parentheses.
-1. [Side-by-side reader](../iliad-scholia-columns.html): read *Iliad* and *scholia* texts in parallel versions across manuscripts.
-1. [Abstract text reader](../abstract-text.html): select passages of text to read independently of organization on MS page. 
+1. [Side-by-side reader](../iliad-scholia-columns.html): read *Iliad* and *scholia* texts in parallel multitextual view across manuscripts.
+
 
 ### 4. Searching text contents
 

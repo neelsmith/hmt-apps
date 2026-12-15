@@ -1,10 +1,10 @@
 ---
-title: "*Iliad* + *scholia* reader"
+title: "Read texts by manuscript page"
 ---
 
 ## Overview
 
-[`iliad-scholia`](https://neelsmith.github.io/hmt-apps/iliad-scholia.html):  Read a passage of the *Iliad* in a Homer Multitext edition together with *scholia* on the passage, in the context of the manuscript page it is on.
+[`physical-text`](https://neelsmith.github.io/hmt-apps/physical-text.html):  Read a passage of text in a Homer Multitext edition in the context of the manuscript page where it is found.
 
 ## User options and display
 

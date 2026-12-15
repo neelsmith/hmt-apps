@@ -171,7 +171,7 @@
       g.appendChild(chips);
       groups.appendChild(g);
     }
-    // manuscript pages with errors in this book, each linked to the codices app
+    // manuscript pages with errors in this book, each linked to the manuscripts app
     const ep = errorPages.get(b) ?? [];
     if (b !== 0) {
       const sec = el('section', 'vgroup');
@@ -183,7 +183,7 @@
       const chips = el('div', 'chips');
       for (const x of ep) {
         const a = el('a', 'chip', multi && x.codex ? `${x.codex} ${x.label}` : x.label);
-        appLink(a, 'codices', { page: x.page });
+        appLink(a, 'manuscripts', { page: x.page });
         const why = [];
         if (x.scholia) why.push(`${plural(x.scholia, 'scholion', 'scholia')} without a DSE record`);
         if (x.records) why.push(`${plural(x.records, 'DSE record', 'DSE records')} for a line not in the text`);

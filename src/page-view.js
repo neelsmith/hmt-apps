@@ -2,7 +2,7 @@
 /**
  * Shared view of a manuscript page: the Iliad lines and scholia the DSE records
  * put on it, each scholion under the Iliad line it comments on, as in
- * `iliad-scholia.html`.  Used by the proper names and string search apps.
+ * `physical-text.html`.  Used by the proper names and string search apps.
  *
  * The app decides what is *marked* in the text: it supplies `fillText` (writes
  * the text of one passage into an element, with its marks) and `isHit` (does
@@ -20,7 +20,7 @@ import { iliadVersions, commentaryPairs, commentarySpansAllVersions } from './il
 import { passageKey, sectionOf, attachScholia } from './propernames.js';
 import { codices, pageNeighbours } from './codices.js';
 
-/** The codices app on GitHub Pages, where the URN of a page links to. */
+/** The manuscripts app on GitHub Pages, where the URN of a page links to. */
 
 /** Version URN of a passage key (version URN + reference). @param {string} pk */
 export const versionOf = pk => ctsVersionOf(/** @type {RegExpExecArray} */ (/^(urn:cts:[^:]+:[^:]+:)/.exec(pk))[1]);
@@ -67,7 +67,7 @@ export function groupByVersion(textIndex, keys, versionOrder) {
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 /**
- * A link to a passage in the codices app on GitHub Pages (`codices.html?text=<passage URN>`), opened in a new tab.
+ * A link to a passage in the manuscripts app on GitHub Pages (`manuscripts.html?text=<passage URN>`), opened in a new tab.
  * @param {string} urn  CTS URN of the passage
  * @param {string} text  What the link says
  * @returns {HTMLAnchorElement}
@@ -76,10 +76,10 @@ function pvPassageLink(urn, text) {
   const a = /** @type {HTMLAnchorElement} */ (document.createElement('a'));
   a.className = 'plink';
   a.textContent = text;
-  appLink(a, 'codices', { text: urn });
+  appLink(a, 'manuscripts', { text: urn });
   a.target = '_blank';
   a.rel = 'noopener';
-  a.title = 'Open this passage in the codices app';
+  a.title = 'Open this passage in the manuscripts app';
   return a;
 }
 
@@ -141,7 +141,7 @@ const pvPlural = (/** @type {number} */ n, /** @type {string} */ one, /** @type 
  * @property {boolean} [scroll]                        Scroll the first chosen passage into view (default true).
  * @property {boolean} [skipEmpty]                     Previous/Next go to the nearest page with indexed passages (default: the page next door).
  * @property {(pk: string) => HTMLElement | null} [extra]   Something shown below the text of an Iliad line and in the body of a scholion (a picture of its region, say); null for none.
- * @property {(surface: string) => void} [onNavigate]  Called with the page Previous/Next chose; the app shows it.  Default: the view shows it in place.
+ * @property {(surface: string, dir: number) => void} [onNavigate]  Called with the page Previous/Next chose and the direction (-1 or 1); the app shows it.  Default: the view shows it in place.
  */
 
 /**
@@ -246,10 +246,10 @@ export function createPageView(data) {
     box.appendChild(pvEl('h2', '', pageLabels.get(surface) ?? surface));
     const sub = pvEl('p', 'sub');
     const link = /** @type {HTMLAnchorElement} */ (pvEl('a', 'pageurn', surface));
-    appLink(link, 'codices', { page: surface });
+    appLink(link, 'manuscripts', { page: surface });
     link.target = '_blank';
     link.rel = 'noopener';
-    link.title = 'Open this page in the codices app';
+    link.title = 'Open this page in the manuscripts app';
     sub.appendChild(link);
     if (surfaces.length > 1) {
       sub.append(' · also on: ');
@@ -271,7 +271,7 @@ export function createPageView(data) {
       if (target) {
         b.title = pageLabels.get(target) ?? target;
         b.addEventListener('click', () => {
-          if (o.onNavigate) { o.onNavigate(target); return; }
+          if (o.onNavigate) { o.onNavigate(target, dir); return; }
           box.textContent = '';
           renderPage(box, target, current, [target], o);
           if (!box.querySelector('.cur') || o.scroll === false) box.scrollIntoView({ block: 'start' });
