@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Hexameter scansion</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --foot: #b9b1a1; --caes: #8a2f1d;
+    --multi: #fff3d6; --none: #fde3df;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --foot: #6d665a; --caes: #e0896f;
+            --multi: #4a3d1c; --none: #4f2520; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  button { font: inherit; }
+  main { padding: 1rem; max-width: 70rem; }
+  textarea { width: 100%; min-height: 8rem; padding: .5rem; font: 1.15rem/1.5 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); resize: vertical; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0 1rem; }
+  #summary { color: var(--muted); font-size: .875rem; }
+  .line { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .75rem; margin: 0 0 .75rem; }
+  .line.multi { background: var(--multi); }
+  .line.none { background: var(--none); }
+  .line h2 { font-size: .8125rem; font-weight: normal; color: var(--muted); margin: 0 0 .3rem; }
+  .line h2 b { color: var(--fg); }
+  .scan { display: flex; flex-wrap: wrap; align-items: flex-end; margin: .2rem 0 .5rem; }
+  .syl { display: inline-flex; flex-direction: column; align-items: center; padding: 0 .08rem; min-width: .9rem; }
+  .syl .q { font-size: 1.05rem; line-height: 1.2; color: var(--accent); font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; }
+  .syl .t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
+  .syl.foot { border-left: 1px solid var(--foot); margin-left: .25rem; padding-left: .3rem; }
+  .syl.gap { margin-right: .5rem; }
+  .caes { align-self: stretch; display: flex; align-items: center; color: var(--caes); font-weight: bold; padding: 0 .1rem; }
+  .problem { color: var(--err); margin: 0; }
+  .orig { font: 1.1rem/1.4 "Gentium Plus", "Cardo", "Palatino Linotype", serif; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hexameter scansion</h1>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hexametergrid/">Docs</a></span>
+</header>
+
+<main>
+  <p><label for="input">Lines of the <i>Iliad</i> (or other Homeric verse), one line of verse on each line of the box:</label></p>
+  <textarea id="input" lang="grc" spellcheck="false" placeholder="Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος"></textarea>
+  <div class="controls">
+    <button type="button" id="example">Insert Iliad 1.1–1.5</button>
+    <button type="button" id="clear">Clear</button>
+    <label><input type="checkbox" id="show-caesura"> Show caesura</label>
+    <span id="summary" role="status"></span>
+  </div>
+  <div id="out" aria-live="polite"></div>
+  <footer>
+    The meter is scanned in your browser by a rule-based analyzer (correption and synizesis allowed); nothing is sent anywhere. Above each syllable:
+    <b>–</b> long, <b>⏑</b> short, <b>×</b> anceps (the last syllable of the line). A thin vertical rule begins each foot after the first;
+    With <b>Show caesura</b> ticked, <b>‖</b> marks the main caesura. A line that can be scanned in more than one way is shown once for each reading (yellow);
+    a line with no scansion is shown in red. The quantity marks <code>_ ^ +</code> are removed before scanning.
+  </footer>
+</main>
+
+<!-- @inline src/hexameter.js -->
+<!-- @inline src/apps/hexametergrid/app.js -->
+</body>
+</html>

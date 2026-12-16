@@ -2,7 +2,7 @@
 
 ## Summary
 
-Version 0.4.2. Reads a passage of the *Iliad* in a Homer Multitext edition and counts, for each line, the scholia indexed to the same passage in *any* version of the *Iliad*, not only the version being read. The lines are shown in the context of the manuscript page they are on.
+Version 0.4.3. Reads a passage of the *Iliad* in a Homer Multitext edition and counts, for each line, the scholia indexed to the same passage in *any* version of the *Iliad*, not only the version being read. The lines are shown in the context of the manuscript page they are on.
 
 ## User options and display
 

@@ -1,0 +1,1432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="0.1.0">
+<title>Reconcile scansions</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4;
+    --ok: #2e7d4f; --multi: #fff3d6; --none: #fde3df; --edited: #d8e8ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824;
+            --ok: #7fd49a; --multi: #4a3d1c; --none: #4f2520; --edited: #243d5e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  button, select, input { font: inherit; }
+  main { padding: 1rem; }
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  .files { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1rem; align-items: center; margin: 0 0 .75rem; }
+  .report { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .9rem; margin: 0 0 1rem; }
+  .report ul { margin: .25rem 0; padding-left: 1.2rem; }
+  .report details { margin: .2rem 0; }
+  .report .urns { max-height: 12rem; overflow: auto; font: .8125rem/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: .25rem 0; white-space: pre; }
+  #problem { color: var(--err); }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; margin: 0 0 .6rem; }
+  .controls label { display: inline-flex; gap: .4rem; align-items: center; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; max-width: 60rem; }
+  .sr { position: absolute; left: -9999px; }
+  .empty { padding: 1rem; color: var(--muted); }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+<style>
+/* The scansion grid (src/scan-grid.js). Uses the page variables --line --panel --head --muted --err --multi --none --edited --focus. */
+#filter { width: 11rem; }
+#filter-msg { color: var(--err); font-size: .875rem; }
+#summary { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; min-height: 1.3em; }
+progress { width: 14rem; vertical-align: middle; }
+.pager { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .5rem 0; font-size: .9rem; }
+.pager input[type=number] { width: 5rem; }
+.tablewrap { max-height: 72vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: max-content; min-width: 100%; }
+th, td { padding: .2rem .55rem; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { position: sticky; top: 0; background: var(--head); z-index: 1; font-size: .8125rem; white-space: nowrap; }
+th button.sort { all: unset; cursor: pointer; font: inherit; font-weight: bold; white-space: nowrap; }
+th button.sort:hover, th button.sort:focus-visible { text-decoration: underline; }
+th .arrow { color: var(--muted); }
+td[contenteditable] { min-width: 3rem; font-family: "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; font-size: 1.05rem; white-space: pre-wrap; }
+td.mono[contenteditable] { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .875rem; white-space: nowrap; }
+td.urn[contenteditable] { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; white-space: nowrap; }
+td.text[contenteditable] { min-width: 22rem; }
+td.syll[contenteditable] { white-space: nowrap; }
+td.acc { text-align: center; }
+tr.multi td { background: var(--multi); }
+tr.none td { background: var(--none); }
+tbody tr:hover td { filter: brightness(.97); }
+td.edited { box-shadow: inset 0 0 0 2px var(--edited); background: var(--edited) !important; }
+td:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Reconcile scansions</h1>
+  <span id="status" role="status"></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/reconcilescansion/">Docs</a></span>
+</header>
+
+<main id="app">
+  <p>Merge an older file of scansions into a newer one, then go on editing the result. Both files are <code>|</code>-delimited text with the header line written by <a href="hexametergrid-archive.html">hexametergrid-archive.html</a>.</p>
+  <div class="files">
+    <label for="old-file">Old scansion file</label><input type="file" id="old-file" accept=".cex,.txt,text/plain">
+    <label for="new-file">New scansion file</label><input type="file" id="new-file" accept=".cex,.txt,text/plain">
+  </div>
+  <div class="controls"><button type="button" id="merge" disabled>Merge</button></div>
+  <p id="problem" role="alert"></p>
+  <div class="report" id="report" hidden></div>
+
+  <div id="edit" hidden>
+  <div class="controls">
+    <label>Passage
+      <input type="text" id="filter" placeholder="1 or 1.1 or 1.1-1.10" aria-describedby="filter-msg" autocomplete="off" spellcheck="false" disabled>
+    </label>
+    <span id="filter-msg" role="alert"></span>
+    <label>Rows per page
+      <select id="size"><option>25</option><option selected>50</option><option>100</option><option>250</option></select>
+    </label>
+    <button type="button" id="unsort" hidden>Original order</button>
+    <button type="button" id="download" disabled>Download .cex</button>
+    <button type="button" id="download-filtered" hidden>Download the rows shown by the filter</button>
+  </div>
+  <p id="summary" aria-live="polite"><span id="summary-text"></span></p>
+  <div class="pager" id="pager-top" hidden></div>
+  <div class="tablewrap" id="gridwrap" hidden>
+    <table id="grid">
+      <caption class="sr">The merged scansions: one row for each reading of a passage; the cells can be edited</caption>
+      <thead id="grid-head"></thead>
+      <tbody id="grid-body"></tbody>
+    </table>
+  </div>
+  <div class="pager" id="pager-bottom" hidden></div>
+  </div>
+  <footer>
+    For each passage (identified by its URN) the new file's rows replace the old file's when the <b>text</b> differs, or when the text is the same but the
+    analysis differs (any of result, status, feet, syllables or caesura). When the text and analysis are the same, the old rows are kept, so that
+    your <b>accepted</b> decisions survive. A passage only in the new file is added; a passage only in the old file is kept. The order is that of the new file,
+    followed by the passages found only in the old file. The merge is not saved anywhere: download it when you have finished editing.
+    Cells you change are outlined in blue.
+  </footer>
+</main>
+
+<script>
+// @ts-check
+/**
+ * Logic for the Iliad-scholia app: Iliad versions, passage-range resolution,
+ * and scholia attached to passages through the `commentary` data model.
+ * Pure functions over an `HmtRelease`; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+/** Data model whose relation sets link scholia to the passages they comment on. */
+const COMMENTARY_MODEL = 'urn:cite2:cite:datamodels.v1:commentarymodel';
+
+/** Version-level URN of any version of the Iliad (tlg0012.tlg001). */
+const ILIAD_VERSION = /^urn:cts:[^:]+:tlg0012\.tlg001\.[^.:]+:$/;
+
+/** @typedef {import('./text-index.js').TextIndex} TextIndex */
+
+/**
+ * All Iliad versions listed in the CTS catalog, with the texts available for each.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @param {Map<string, TextIndex>} textIndex
+ * @returns {{urn: string, label: string, online: boolean,
+ *            texts: {urn: string, kind: string}[]}[]}
+ */
+function iliadVersions(release, textIndex) {
+  return release.ctsCatalog()
+    .filter(c => ILIAD_VERSION.test(c.urn))
+    .map(c => {
+      const texts = [...textIndex.keys()]
+        .filter(k => ctsVersionOf(k) === c.urn)
+        .map(k => ({ urn: k, kind: exemplarName(k) }))
+        .sort((a, b) => (KIND_ORDER.indexOf(a.kind) + 1 || 99) - (KIND_ORDER.indexOf(b.kind) + 1 || 99));
+      return { urn: c.urn, label: c.versionLabel, online: c.online === 'true' && texts.length > 0, texts };
+    });
+}
+
+/**
+ * Short name of a version for tight places: its label without the parenthesis
+ * (`Venetus A (Marciana 454 = 822)` gives `Venetus A`).
+ * @param {string} label
+ */
+function shortVersionLabel(label) {
+  return label.replace(/\s*\([^)]*\)\s*$/, '').trim() || label;
+}
+
+/**
+ * Interpret a CTS URN given to the app (`?text=…`) as a version of the Iliad,
+ * optionally a text of it (exemplar), and optionally a passage or range.
+ *   urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10                 version + range
+ *   urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.5           + a specific text
+ *   urn:cts:greekLit:tlg0012.tlg001.msA:                         version only
+ * @param {ReturnType<typeof iliadVersions>} versions
+ * @param {string} param
+ * @returns {{version: ReturnType<typeof iliadVersions>[number], kind: string | null, ref: string, note?: string}
+ *          | {error: string}}
+ */
+function parseUrnParam(versions, param) {
+  const urn = (param || '').trim();
+  const m = /^urn:cts:[^:]+:([^:]+):(.*)$/.exec(urn);
+  if (!m) return { error: `"${urn}" is not a CTS URN (expected something like urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10).` };
+  const parts = m[1].split('.');
+  if (parts.length < 3) return { error: `"${urn}" does not name a version of the Iliad: add the version, as in tlg0012.tlg001.msA.` };
+  const versionUrn = ctsVersionOf(urn);
+  const version = versions.find(v => v.urn === versionUrn);
+  if (!version) return { error: `${versionUrn} is not a version of the Iliad in this release.` };
+  if (!version.online) return { error: `${version.label} has no online text in this release.` };
+  /** @type {string | null} */ let kind = null;
+  /** @type {string | undefined} */ let note;
+  if (parts[3]) {
+    if (version.texts.some(t => t.kind === parts[3])) kind = parts[3];
+    else note = `${version.label} has no ${parts[3]} text; showing ${version.texts[0].kind} instead.`;
+  }
+  return { version, kind, ref: m[2].trim(), ...(note ? { note } : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// Passage references and ranges
+// ---------------------------------------------------------------------------
+
+/**
+ * Split a reference such as `1.1-1.10` into its endpoints.  Tolerates
+ * subreferences (`15.339@word`), trailing dots, and Unicode dashes.
+ * @param {string} input
+ * @returns {string[]}  One endpoint for a single passage, two for a range.
+ */
+function splitReference(input) {
+  const s = input.replace(/[‐-―]/g, '-').replace(/@.*?(?=-\d+\.\d|$)/g, '').trim();
+  const i = s.indexOf('-');
+  const clean = (/** @type {string} */ x) => x.trim().replace(/\.$/, '');
+  return i < 0 ? [clean(s)] : [clean(s.slice(0, i)), clean(s.slice(i + 1))];
+}
+
+/**
+ * Ways to read the end of a range given its start.  `1.1-10` and
+ * `14.205-207` mean the same book; `14.75-6` abbreviates 14.76.
+ * @param {string} a start
+ * @param {string} b end as written
+ */
+function endCandidates(a, b) {
+  const dot = a.indexOf('.');
+  if (b.includes('.') || dot < 0) return [b];
+  const book = a.slice(0, dot);
+  const line = a.slice(dot + 1);
+  const out = [book + '.' + b];
+  if (/^\d+$/.test(b) && /^\d+$/.test(line) && b.length < line.length) {
+    out.push(book + '.' + line.slice(0, line.length - b.length) + b);
+  }
+  return out;
+}
+
+/** First and last position of the passages in a book, or null. */
+function bookBounds(text, book) {
+  const prefix = book + '.';
+  let first = -1, last = -1;
+  for (let i = 0; i < text.refs.length; i++) {
+    if (text.refs[i].startsWith(prefix)) { if (first < 0) first = i; last = i; }
+  }
+  return first < 0 ? null : { first, last };
+}
+
+/**
+ * Resolve a reference to positions in a text.  Both ends are inclusive and
+ * follow the order of the text.  Accepts `1.5`, `1.1-1.10`, `1.1-10`, and
+ * (unless `allowBook` is false) whole books: `1`, `1-3`.
+ * @param {TextIndex} text
+ * @param {string} input
+ * @param {{allowBook?: boolean}} [opts]
+ * @returns {{start: number, end: number} | {error: string}}
+ */
+function resolveRange(text, input, opts = {}) {
+  const allowBook = opts.allowBook !== false;
+  const [a, b] = splitReference(input);
+  if (!a) return { error: 'Enter a passage reference, for example 1.1-1.10.' };
+  const isBook = (/** @type {string} */ x) => /^\d+$/.test(x);
+
+  if (isBook(a)) {
+    if (!allowBook) return { error: `"${a}" is not a passage reference.` };
+    const first = bookBounds(text, a);
+    if (!first) return { error: `Book ${a} is not in this text.` };
+    if (b === undefined) return { start: first.first, end: first.last };
+    if (!isBook(b)) return { error: `A range of books needs a book number at both ends ("${a}-${b}").` };
+    const last = bookBounds(text, b);
+    if (!last) return { error: `Book ${b} is not in this text.` };
+    if (last.last < first.first) return { error: 'The range ends before it starts.' };
+    return { start: first.first, end: last.last };
+  }
+
+  const start = text.pos.get(a);
+  if (start === undefined) return { error: `Passage ${a} is not in this text.` };
+  if (b === undefined) return { start, end: start };
+  for (const cand of endCandidates(a, b)) {
+    const end = text.pos.get(cand);
+    if (end !== undefined && end >= start) return { start, end };
+  }
+  const missing = endCandidates(a, b).some(c => text.pos.has(c));
+  return { error: missing ? 'The range ends before it starts.' : `Passage ${endCandidates(a, b)[0]} is not in this text.` };
+}
+
+// ---------------------------------------------------------------------------
+// Commentary relations
+// ---------------------------------------------------------------------------
+
+/**
+ * Scholion–passage pairs from every relation set documented in `datamodels`
+ * as following the commentary model.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {{scholion: string, target: string}[]}
+ */
+function commentaryPairs(release) {
+  const modelled = new Set(release.dataModels()
+    .filter(m => m.model === COMMENTARY_MODEL).map(m => m.collection));
+  /** @type {{scholion: string, target: string}[]} */
+  const pairs = [];
+  for (const rs of release.relationSets()) {
+    if (!modelled.has(rs.urn)) continue;
+    const [c1, c2] = rs.header;
+    for (const row of rs.rows) {
+      pairs.push({ scholion: row.scholion ?? row[c1] ?? '', target: row.iliad ?? row[c2] ?? '' });
+    }
+  }
+  return pairs;
+}
+
+/**
+ * Resolve the passages commented on in one Iliad version to positions in a
+ * text of that version.  Relations that cannot be resolved (for example
+ * `13.UNKNOWN`) are counted, not guessed at.
+ * @param {{scholion: string, target: string}[]} pairs
+ * @param {string} versionUrn
+ * @param {TextIndex} text
+ * @returns {{spans: {scholion: string, start: number, end: number, version: string}[], unresolved: number}}
+ *          `version` of a span is the version its relation names.
+ */
+function commentarySpans(pairs, versionUrn, text) {
+  const spans = [];
+  let unresolved = 0;
+  for (const p of pairs) {
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(p.target);
+    if (!m || ctsVersionOf(m[1]) !== versionUrn) continue;
+    const r = resolveRange(text, m[2], { allowBook: false });
+    if ('error' in r) { unresolved++; continue; }
+    spans.push({ scholion: p.scholion, start: r.start, end: r.end, version: versionUrn });
+  }
+  return { spans, unresolved };
+}
+
+/**
+ * Like `commentarySpans`, but for scholia commenting on the same passages in
+ * *any* version of the Iliad.  A scholion indexed to `1.1-1.3` of Venetus B
+ * counts for 1.1, 1.2 and 1.3 of whichever text is shown.
+ *
+ * Each relation is resolved in the text of the version it names (a range
+ * follows the order of that text, and may run through passages the shown text
+ * lacks), and the passages found are then matched to the shown text by their
+ * references.  Relations that cannot be resolved in their own version, or that
+ * name a version with no text, are counted, not guessed at.  A relation whose
+ * passages are all missing from the shown text is neither a span nor unresolved.
+ * @param {{scholion: string, target: string}[]} pairs
+ * @param {ReturnType<typeof iliadVersions>} versions
+ * @param {Map<string, TextIndex>} textIndex
+ * @param {TextIndex} shown  the text being displayed
+ * @returns {{spans: {scholion: string, start: number, end: number, version: string}[], unresolved: number, relations: number}}
+ *          `relations` is how many Iliad relations were considered (`unresolved` of them could not be resolved).
+ */
+function commentarySpansAllVersions(pairs, versions, textIndex, shown) {
+  /** @type {Map<string, TextIndex | null>} */
+  const own = new Map(versions.map(v => [v.urn, v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null]));
+  const spans = [];
+  let unresolved = 0, relations = 0;
+  for (const p of pairs) {
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(p.target);
+    if (!m || !ILIAD_VERSION.test(ctsVersionOf(m[1]))) continue;      // not a passage of the Iliad
+    relations++;
+    const version = ctsVersionOf(m[1]);
+    const vtext = own.get(version);
+    if (!vtext) { unresolved++; continue; }
+    const r = resolveRange(vtext, m[2], { allowBook: false });
+    if ('error' in r) { unresolved++; continue; }
+    // positions in the shown text of the passages the relation covers, as runs of neighbours
+    let runStart = -1, runEnd = -1;
+    for (let i = r.start; i <= r.end; i++) {
+      const at = shown.pos.get(vtext.refs[i]);
+      if (at === undefined) continue;
+      if (runStart >= 0 && at === runEnd + 1) { runEnd = at; continue; }
+      if (runStart >= 0) spans.push({ scholion: p.scholion, start: runStart, end: runEnd, version });
+      runStart = runEnd = at;
+    }
+    if (runStart >= 0) spans.push({ scholion: p.scholion, start: runStart, end: runEnd, version });
+  }
+  return { spans, unresolved, relations };
+}
+
+/**
+ * The passages of a range with the distinct scholia commenting on each, and
+ * for each passage the same scholia grouped by the version of the Iliad their
+ * relation names (`byVersion`: version URN to scholia; spans without a
+ * version go under the empty string).
+ * @param {TextIndex} text
+ * @param {{start: number, end: number}} range
+ * @param {{scholion: string, start: number, end: number, version?: string}[]} spans
+ * @returns {{lines: {ref: string, text: string, scholia: string[], byVersion: Record<string, string[]>}[], scholiaTotal: number}}
+ */
+function annotateRange(text, range, spans) {
+  /** @type {Map<number, Set<string>>} */
+  const perLine = new Map();
+  /** @type {Map<number, Map<string, Set<string>>>} */
+  const perLineVersion = new Map();
+  const all = new Set();
+  for (const sp of spans) {
+    if (sp.end < range.start || sp.start > range.end) continue;
+    const to = Math.min(sp.end, range.end);
+    for (let i = Math.max(sp.start, range.start); i <= to; i++) {
+      let s = perLine.get(i);
+      if (!s) { s = new Set(); perLine.set(i, s); }
+      s.add(sp.scholion);
+      all.add(sp.scholion);
+      let vs = perLineVersion.get(i);
+      if (!vs) { vs = new Map(); perLineVersion.set(i, vs); }
+      const key = sp.version ?? '';
+      if (!vs.has(key)) vs.set(key, new Set());
+      vs.get(key)?.add(sp.scholion);
+    }
+  }
+  const lines = [];
+  for (let i = range.start; i <= range.end; i++) {
+    const byVersion = Object.fromEntries([...(perLineVersion.get(i) ?? [])].map(([v, set]) => [v, [...set]]));
+    lines.push({ ref: text.refs[i], text: text.texts[i], scholia: [...(perLine.get(i) ?? [])], byVersion });
+  }
+  return { lines, scholiaTotal: all.size };
+}
+
+/**
+ * Lemma and comment of a scholion, taken from the same kind of text
+ * (normalized or diplomatic) as the Iliad being shown when that exists.
+ * @param {Map<string, TextIndex>} textIndex
+ * @param {string} scholionUrn  e.g. `urn:cts:greekLit:tlg5026.msAint.hmt:1.28`
+ * @param {string} kind         e.g. `normalized`
+ * @returns {{label: string, lemma: string, comment: string}}
+ */
+function scholionPassage(textIndex, scholionUrn, kind) {
+  const m = /^(urn:cts:[^:]+:)([^:]+):(.*)$/.exec(scholionUrn);
+  if (!m) return { label: scholionUrn, lemma: '', comment: '' };
+  const { parts } = passageText(textIndex, scholionUrn, kind);
+  const get = (/** @type {string} */ name) => parts.find(p => p.part === name)?.text ?? '';
+  return { label: `${m[2].split('.')[1] ?? m[2]} ${m[3]}`, lemma: get('lemma'), comment: get('comment') };
+}
+
+/**
+ * The passage of the *Iliad* that a set of passages on a page points to, as a CTS URN to open in a text app:
+ * the Iliad lines among them (of the version with the most), from the first to the last in the order of the
+ * text; or, if there are no Iliad lines, the passages the scholia among them are indexed to.
+ * @param {string[]} keys  Passages as DSE keys (version URN + reference), e.g. from `createLocator`.
+ * @param {ReturnType<typeof iliadVersions>} versions
+ * @param {Map<string, TextIndex>} textIndex
+ * @param {{scholion: string, target: string}[]} pairs  The commentary index (see `commentaryPairs`).
+ * @returns {{text: string} | {error: string}}  `text` is `<version URN><first>` or `<version URN><first>-<last>`.
+ */
+function iliadRangeOf(keys, versions, textIndex, pairs) {
+  /** @param {string} version @returns {TextIndex | null} */
+  const textOf = version => {
+    const v = versions.find(x => x.urn === version);
+    return v && v.texts.length ? (textIndex.get(v.texts[0].urn) ?? null) : null;
+  };
+  /** @type {Map<string, {first: number, last: number, n: number}>} */
+  const found = new Map();
+  /** @param {string} version @param {number} start @param {number} end */
+  const note = (version, start, end) => {
+    const f = found.get(version);
+    if (!f) found.set(version, { first: start, last: end, n: 1 });
+    else { f.first = Math.min(f.first, start); f.last = Math.max(f.last, end); f.n++; }
+  };
+  for (const k of keys) {
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec(k);
+    if (!m || !ILIAD_VERSION.test(ctsVersionOf(m[1]))) continue;
+    const text = textOf(ctsVersionOf(m[1]));
+    const at = text?.pos.get(m[2]);
+    if (at !== undefined) note(ctsVersionOf(m[1]), at, at);
+  }
+  if (!found.size) {
+    const wanted = new Set(keys);
+    for (const p of pairs) {
+      const sm = /^(urn:cts:[^:]+:[^:]+:)(.+)$/.exec(p.scholion);
+      if (!sm || !wanted.has(ctsVersionOf(sm[1]) + sm[2])) continue;
+      const tm = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(p.target);
+      if (!tm || !ILIAD_VERSION.test(ctsVersionOf(tm[1]))) continue;
+      const text = textOf(ctsVersionOf(tm[1]));
+      const r = text && resolveRange(text, tm[2], { allowBook: false });
+      if (r && !('error' in r)) { note(ctsVersionOf(tm[1]), r.start, r.end); }
+    }
+  }
+  let best = '';
+  for (const [v, f] of found) if (!best || f.n > (found.get(best)?.n ?? 0)) best = v;
+  if (!best) return { error: 'No passage of the Iliad can be found for this in the DSE records.' };
+  const text = /** @type {TextIndex} */ (textOf(best));
+  const f = /** @type {{first: number, last: number}} */ (found.get(best));
+  const a = text.refs[f.first], b = text.refs[f.last];
+  return { text: a === b ? best + a : `${best}${a}-${b}` };
+}
+
+</script>
+<script>
+/**
+ * Scansion of dactylic hexameter, for `hexametergrid-archive.html`.
+ *
+ * `Hexameter` is the rule-based analyzer of `scratch/hexameter-scansion.html` (a JavaScript port of the analyzer in
+ * branker/hexameter: a weighted finite-state machine over vowel clusters, with correption and synizesis; syllable division
+ * and the main caesura are additions), taken over unchanged except that each reading also carries `layout`: the pattern and
+ * the syllables of each of the six feet, and the caesura as a code (`3.1`: after the first syllable of the third foot).
+ * The rest of this file makes rows for the grid: one row per reading of a line, with the columns `HEXAMETER_COLUMNS`.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+const Hexameter = (function () {
+'use strict';
+
+var LONG = '+', SHORT = '-', INDET = '?', LCORR = 'C', ICORR = 'c', SSYN = ',', SKIPPED = '.', FOOT = '|';
+var MARK = '\u2016';
+var CONSONANT = 0, VOWEL = 1, DIACRITICAL = 2, OTHER = -1;
+var BATCH_MAX_LINE = 400;
+
+function cps(s) { return Array.from(s); }
+
+var typeMap = Object.create(null);
+(function () {
+  function put(list, t) {
+    list.forEach(function (c) { typeMap[c] = t; typeMap[c.toUpperCase()] = t; });
+  }
+  put(['\u03b2','\u03b3','\u03b4','\u03b6','\u03b8','\u03ba','\u03bb','\u03bc','\u03bd','\u03be','\u03c0',
+       '\u03c1','\u03c2','\u03c3','\u03c4','\u03c6','\u03c7','\u03c8','\u03dd','\u03f2'], CONSONANT);
+  put(['\u03b1','\u03b5','\u03b7','\u03b9','\u03bf','\u03c5','\u03c9'], VOWEL);
+  ['\u0313','\u0314','\u0301','\u0342','\u0300','\u0308','\u0345','\u0323'].forEach(function (c) { typeMap[c] = DIACRITICAL; });
+})();
+var VLEN = { '\u03b5': SHORT, '\u03b7': LONG, '\u03bf': SHORT, '\u03c9': LONG };
+var LONGC = { '\u03b6': 1, '\u03be': 1, '\u03c8': 1 };
+var DIPH = { '\u03b1\u03b9': 1, '\u03b1\u03c5': 1, '\u03b5\u03b9': 1, '\u03b5\u03c5': 1,
+             '\u03b7\u03c5': 1, '\u03bf\u03b9': 1, '\u03bf\u03c5': 1, '\u03c5\u03b9': 1 };
+var SYNC = { '\u03b5': 1, '\u03b5\u0301': 1 };
+
+function charType(c) { var t = typeMap[c]; return t === undefined ? OTHER : t; }
+function clType(cluster) { return charType(cps(cluster)[0]); }
+function stripDia(cluster) { return cps(cluster).filter(function (c) { return charType(c) !== DIACRITICAL; }).join(''); }
+
+/* ---- clustering ---- */
+function glyphs(chars) {
+  var g = [];
+  chars.forEach(function (c) {
+    if (charType(c) === DIACRITICAL && g.length) g[g.length - 1] += c; else g.push(c);
+  });
+  return g;
+}
+function validDiph(g1, g2) { return DIPH[cps(g1)[0] + cps(g2)[0]] === 1; }
+function cluster(gl) {
+  var cl = [];
+  gl.forEach(function (g) {
+    if (!cl.length) { cl.push(g); return; }
+    var last = clType(cl[cl.length - 1]), t = clType(g);
+    if (t !== last) { cl.push(g); return; }
+    if (t !== VOWEL) { cl[cl.length - 1] += g; return; }
+    var cur = cl[cl.length - 1];
+    if (cps(cur).length > 1) cl.push(g);
+    else if (g.indexOf('\u0308') >= 0) cl.push(g);
+    else if (validDiph(cur, g)) cl[cl.length - 1] += g;
+    else cl.push(g);
+  });
+  return cl;
+}
+
+/* ---- syllable length ---- */
+function followedByMultipleConsonants(cl, i) {
+  var count = 0;
+  i += 1;
+  while (i < cl.length) {
+    var t = clType(cl[i]);
+    if (t === VOWEL) return false;
+    if (t === CONSONANT) {
+      var st = cps(stripDia(cl[i]));
+      for (var k = 0; k < st.length; k++) {
+        var c = st[k];
+        if (LONGC[c]) count += 2;
+        else if (count && c === '\u03c1') { /* rho clusters do not always lengthen */ }
+        else count += 1;
+      }
+      if (count > 1) return true;
+    }
+    i += 1;
+  }
+  return false;
+}
+function followedByVowelNextWord(cl, i) {
+  if (i + 2 >= cl.length) return false;
+  return clType(cl[i + 1]) === OTHER && clType(cl[i + 2]) === VOWEL;
+}
+function followedByVowelSameWord(cl, i) {
+  if (i + 1 >= cl.length) return false;
+  return clType(cl[i + 1]) === VOWEL;
+}
+function metricalLength(cl, i) {
+  var c = cl[i];
+  if (clType(c) !== VOWEL) return [c, ''];
+  var un = stripDia(c), length;
+  if (cps(un).length > 1) length = LONG;
+  else length = VLEN[un] !== undefined ? VLEN[un] : INDET;
+  if (c.indexOf('\u0342') >= 0) length = LONG;
+  if (followedByMultipleConsonants(cl, i)) length = LONG;
+  if (followedByVowelNextWord(cl, i)) {
+    if (length === LONG) length = LCORR; else if (length === INDET) length = ICORR;
+  }
+  if (SYNC[c] === 1 && followedByVowelSameWord(cl, i)) length = SSYN;
+  return [c, length];
+}
+
+/* ---- the finite-state machine over syllable lengths ---- */
+var tableCache = {};
+function buildTable(allowCorr, allowSyn) {
+  var key = (allowCorr ? 1 : 0) + '' + (allowSyn ? 1 : 0);
+  if (tableCache[key]) return tableCache[key];
+  var LONGS = [LONG, INDET, LCORR, ICORR], SHORTS = [SHORT, INDET, ICORR, SSYN];
+  var CORR = [LCORR], CORRSYN = [LCORR, ICORR], SYN = [SSYN];
+  var ALL = [LONG, SHORT, INDET, LCORR, ICORR, SSYN];
+  var table = Object.create(null);
+  function add(from, syls, to, cost, scanAs, kind) {
+    if (kind === 'corr' && !allowCorr) return;
+    if (kind === 'syn' && !allowSyn) return;
+    syls.forEach(function (s) {
+      var k = from + '|' + s;
+      (table[k] || (table[k] = [])).push([to, cost, scanAs]);
+    });
+  }
+  for (var f = 0; f < 5; f++) {
+    var a = 7 * f, b = a + 1, c = a + 2, z1 = a + 3, z2 = a + 4, z3 = a + 5, z4 = a + 6, end = a + 7;
+    var sp = (f === 4) ? 1 : 0;                       // the fifth foot prefers a dactyl
+    add(a, LONGS, b, 0, LONG);                      add(a, SHORTS, b, 15, LONG);
+    add(a, SYN, z1, 1, SKIPPED, 'syn');             add(z1, ALL, b, 0, LONG, 'syn');
+    add(b, LONGS, end, sp, LONG + FOOT);            add(b, SHORTS, end, 15 + sp, LONG + FOOT);
+    add(b, SYN, z2, 1, SKIPPED, 'syn');             add(z2, ALL, end, sp, LONG + FOOT, 'syn');
+    add(b, SHORTS, c, 0, SHORT);                    add(b, CORR, c, 1, SHORT, 'corr');
+    add(b, SYN, z3, 1, SKIPPED, 'syn');             add(z3, CORRSYN, c, 1, SHORT, 'corr');
+    add(c, SHORTS, end, 0, SHORT + FOOT);           add(c, CORR, end, 1, SHORT + FOOT, 'corr');
+    add(c, SYN, z4, 1, SKIPPED, 'syn');             add(z4, CORRSYN, end, 1, SHORT + FOOT, 'corr');
+  }
+  add(35, LONGS, 36, 0, LONG);                      add(35, SHORTS, 36, 15, LONG);
+  add(35, SYN, 38, 1, SKIPPED, 'syn');              add(38, ALL, 36, 0, LONG, 'syn');
+  add(36, ALL, 37, 0, LONG);
+  add(36, SYN, 39, 1, SKIPPED, 'syn');              add(39, ALL, 37, 0, LONG, 'syn');
+  tableCache[key] = table;
+  return table;
+}
+function runFsm(lengths, table) {
+  var states = new Map();
+  states.set('0|0|', [0, 0, '']);
+  for (var i = 0; i < lengths.length; i++) {
+    var next = new Map();
+    states.forEach(function (st) {
+      var tr = table[st[0] + '|' + lengths[i]];
+      if (!tr) return;
+      for (var k = 0; k < tr.length; k++) {
+        var ns = [tr[k][0], st[1] + tr[k][1], st[2] + tr[k][2]];
+        next.set(ns[0] + '|' + ns[1] + '|' + ns[2], ns);
+      }
+    });
+    states = next;
+    if (!states.size) return [];
+  }
+  var res = [];
+  states.forEach(function (st) { if (st[0] === 37) res.push([st[1], st[2]]); });
+  res.sort(function (x, y) { return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0); });
+  return res;
+}
+function bestScansions(lengths, table) {
+  var res = runFsm(lengths, table);
+  if (!res.length) return [];
+  var best = res[0][0];
+  return res.filter(function (r) { return r[0] === best; }).map(function (r) { return r[1]; });
+}
+
+/* ---- merging scansion back onto the text ---- */
+function mergeScansion(ma, sc) {
+  var res = [], i = 0, j = 0;
+  while (i < ma.length && j < sc.length) {
+    if (sc[j] === FOOT) { res.push(['', '', FOOT]); j++; continue; }
+    var m = ma[i];
+    if (m[1]) { res.push([m[0], m[1], sc[j]]); i++; j++; continue; }
+    res.push([m[0], '', '']); i++;
+  }
+  while (j < sc.length) { res.push(['', '', sc[j]]); j++; }
+  while (i < ma.length) { res.push([ma[i][0], ma[i][1], '']); i++; }
+  return res;
+}
+function locateCaesura(merge) {
+  var foot = 1, boundary = true;
+  for (var i = 0; i < merge.length; i++) {
+    var c = merge[i][0], s = merge[i][2];
+    if (s === FOOT) { foot++; boundary = true; continue; }
+    if (s) boundary = false;
+    if (c.indexOf(' ') >= 0 && foot >= 3 && !boundary) return i;
+  }
+  return null;
+}
+function splitLine(merge, ci) {
+  var pre = merge.slice(0, ci).map(function (p) { return p[0]; }).join('');
+  var cz = merge[ci][0];
+  var post = merge.slice(ci + 1).map(function (p) { return p[0]; }).join('');
+  var sp = cz.indexOf(' ');
+  if (sp >= 0) return [pre + cz.slice(0, sp + 1), cz.slice(sp + 1) + post];
+  return [pre + cz, post];
+}
+
+/* ---- syllable division ---- */
+var STOPS = '\u03c0\u03ba\u03c4\u03b2\u03b3\u03b4\u03c6\u03c7\u03b8', LIQ = '\u03bb\u03c1\u03bc\u03bd';
+function bare(s) { return s.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase(); }
+function isLetters(s) { return /^\p{L}+$/u.test(s); }
+function onsetStart(cons) {
+  var n = cons.length;
+  if (n && '\u03be\u03c8'.indexOf(cons[n - 1]) >= 0) return n;      // double consonants close the syllable
+  if (n <= 1) return 0;
+  var p0 = cons[n - 2], p1 = cons[n - 1], pair = p0 + p1;
+  if ((STOPS.indexOf(p0) >= 0 && LIQ.indexOf(p1) >= 0) ||
+      (p0 === '\u03c3' && (STOPS.indexOf(p1) >= 0 || p1 === '\u03bc')) ||
+      pair === '\u03b3\u03bd' || pair === '\u03bc\u03bd' || pair === '\u03b8\u03bd') return n - 2;
+  return n - 1;
+}
+function syllables(merge) {
+  var nuc = [];
+  merge.forEach(function (m, i) { if (m[2] && m[2] !== FOOT) nuc.push(i); });
+  var foot = {}, pending = false;
+  merge.forEach(function (m, i) {
+    if (m[2] === FOOT) pending = true; else if (m[2]) { foot[i] = pending; pending = false; }
+  });
+  var out = [], carry = merge.slice(0, nuc[0]).map(function (m) { return m[0]; }).join('');
+  for (var k = 0; k < nuc.length; k++) {
+    var i = nuc[k], c = merge[i][0], s = merge[i][2];
+    var last = (k + 1 === nuc.length);
+    var between = merge.slice(i + 1, last ? merge.length : nuc[k + 1]).map(function (m) { return m[0]; }).join('');
+    var coda, onset;
+    if (last) { coda = between; onset = ''; }
+    else if (/^\S*\s+/.test(between)) {              // word break: the word's own consonants stay with its last syllable
+      var wb = /^\S*\s+/.exec(between)[0].length;
+      if (between.charAt(wb) === MARK) wb++;
+      coda = between.slice(0, wb); onset = between.slice(wb);
+    }
+    else {
+      var units = [];
+      cps(between).forEach(function (ch) {
+        if (/^\p{Mn}$/u.test(ch) && units.length) units[units.length - 1] += ch; else units.push(ch);
+      });
+      var cons = [];
+      units.forEach(function (u, x) { if (isLetters(bare(u))) cons.push(x); });
+      var cut = onsetStart(cons.map(function (x) { return bare(units[x]); }).join(''));
+      var pos = (cons.length && cut < cons.length) ? units.slice(0, cons[cut]).join('').length : between.length;
+      coda = between.slice(0, pos); onset = between.slice(pos);
+    }
+    out.push([carry + c + coda, s, foot[i]]);
+    carry = onset;
+  }
+  var merged = [], hold = null;                      // '.' = vowel fused into the next one
+  out.forEach(function (o) {
+    var text = o[0], f = o[2];
+    if (hold) { text = hold[0] + text; f = hold[1] || f; hold = null; }
+    if (o[1] === SKIPPED) hold = [text, f]; else merged.push([text, o[1], f]);
+  });
+  return merged;
+}
+
+/* ---- the layout of a reading in feet (added for the grid) ---- */
+// feet: the pattern of each foot ('-uu', '--', '-x'); syllables: the syllables of each foot, separated by spaces;
+// caesuraCode: foot and syllable (within the foot) that the main caesura follows, like '3.1' ('' if none).
+function layoutOf(metre, syl) {
+  var feet = metre.split(FOOT), groups = [], code = '';
+  syl.forEach(function (s, i) { if (i === 0 || s.foot) groups.push([]); groups[groups.length - 1].push(s); });
+  groups.forEach(function (g, fi) {
+    g.forEach(function (s, si) { if (!code && s.text.indexOf(MARK) >= 0) code = (fi + 1) + '.' + (si + 1); });
+  });
+  return {
+    feet: feet,
+    syllables: groups.map(function (g) { return g.map(function (s) { return s.text.split(MARK).join('').trim(); }).join(' '); }),
+    caesuraCode: code,
+  };
+}
+
+/* ---- public analysis ---- */
+function tidy(s) {                                                // ano teleia and the middle dot become an ASCII colon
+  return s.split('\u0387').join(':').split('\u00b7').join(':');
+}
+function toQ(sym) { return sym === LONG ? '-' : sym === SHORT ? 'u' : sym; }
+function qMap(str) { return str.split('').map(function (ch) { return ch === '+' ? '-' : ch === '-' ? 'u' : ch; }).join(''); }
+
+function analyse(line, opts) {
+  opts = opts || {};
+  var table = buildTable(opts.corr !== false, opts.syn !== false);
+  if (!line.trim()) return { status: 'blank', readings: [] };
+  if (line.length > BATCH_MAX_LINE) return { status: 'error: line too long', readings: [] };
+  line = tidy(line);
+  var nfd = line.normalize('NFD');
+  var low = nfd.toLowerCase();
+  if (cps(low).length !== cps(nfd).length) return { status: 'error: case folding changed the length', readings: [] };
+  var cl = cluster(glyphs(cps(low)));
+  var ma = cl.map(function (_, i) { return metricalLength(cl, i); });
+  var orig = [], pos = 0, nc = cps(nfd);
+  ma.forEach(function (m) { var n = cps(m[0]).length; orig.push(nc.slice(pos, pos + n).join('')); pos += n; });
+  if (pos !== nc.length) return { status: 'error: cluster mismatch', readings: [] };
+  var lens = ma.map(function (m) { return m[1]; }).join('');
+  var vowels = lens.length;
+  if (vowels < 12 || vowels > 40) return { status: 'no scansion', readings: [] };
+  var ma2 = orig.map(function (o, i) { return [o, ma[i][1]]; });
+  var scans = bestScansions(lens, table);
+  var readings = scans.map(function (sc) {
+    var merge = mergeScansion(ma2, sc);
+    var ci = locateCaesura(merge);
+    var caesura = '';
+    if (ci !== null) caesura = splitLine(merge, ci).map(function (p) { return tidy(p.trim().normalize('NFC')); }).join(' // ');
+    var marked = merge;
+    if (ci !== null) {
+      marked = merge.slice();
+      var cz = merge[ci][0], sp = cz.indexOf(' ');
+      marked[ci] = [sp >= 0 ? cz.slice(0, sp + 1) + MARK + cz.slice(sp + 1) : cz + MARK, merge[ci][1], merge[ci][2]];
+    }
+    var syl = syllables(marked).map(function (s) {
+      return { text: tidy(s[0].normalize('NFC')), q: toQ(s[1]), foot: !!s[2] };
+    });
+    var plain = syl.map(function (s, n) {
+      var t = s.text.split(MARK).join('').trim();
+      return (n === 0 ? '' : (s.foot ? ' | ' : ' ')) + t;
+    }).join('');
+    if (syl.length) syl[syl.length - 1].q = 'x';                       // final syllable: anceps
+    var metre = qMap(sc.split(SKIPPED).join(''));
+    metre = metre.slice(0, -1) + 'x';
+    return { metre: metre, caesura: caesura, syllables: syl, plain: plain, layout: layoutOf(metre, syl) };
+  });
+  if (!readings.length) return { status: 'no scansion', readings: [] };
+  return { status: readings.length === 1 ? 'ok' : 'multiple readings (' + readings.length + ')', readings: readings };
+}
+
+/* rows in the same shape as the TSV files written by the Python runner */
+function rowsFor(num, line, opts) {
+  var txt = tidy(line.split('\t').join(' '));
+  var a;
+  try { a = analyse(line, opts); } catch (e) { return [[num, '', 'error: ' + e.message, txt, '', '', '']]; }
+  if (a.status === 'blank') return [[num, '', 'blank', txt, '', '', '']];
+  if (!a.readings.length) return [[num, '', a.status, txt, '', '', '']];
+  return a.readings.map(function (r, k) {
+    return [num, (k + 1) + '/' + a.readings.length, a.status, txt, r.metre, r.caesura, r.plain];
+  });
+}
+
+return { analyse: analyse, rowsFor: rowsFor, clean: tidy, MARK: MARK };
+})();
+
+/** The columns of the grid and of the file made from it, in order. */
+const HEXAMETER_COLUMNS = [
+  'accepted', 'urn', 'result', 'status', 'text',
+  'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
+  'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
+  'caesura',
+];
+
+/**
+ * A row of the grid: the values of `HEXAMETER_COLUMNS` (`accepted` is a boolean, the others strings) and `ref`, the
+ * reference of the passage in its text, which the filter uses and the file does not have.
+ * @typedef {{ref: string, accepted: boolean, [column: string]: string | boolean}} HexameterRow
+ */
+
+/**
+ * The URN of the scanned passage: that of the diplomatic text, with `scanned` for the name of the exemplar.
+ * @param {string} urn  e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.1`
+ */
+function scannedUrn(urn) { return urn.replace(/\.diplomatic:/, '.scanned:'); }
+
+/**
+ * The text that is scanned: the quantity marks of the diplomatic texts (`_`, `^` and `+`) left out, since they are not
+ * letters or word breaks, and runs of white space made one space.
+ * @param {string} text
+ */
+function cleanScanText(text) { return text.replace(/[_^+]/g, '').replace(/\s+/g, ' ').trim(); }
+
+/**
+ * Is the line accepted, until someone decides otherwise?  Only a line with one reading and no complaint.
+ * @param {string} status @param {string} result
+ */
+function defaultAccepted(status, result) { return status === 'ok' && result === '1/1'; }
+
+/**
+ * References of a diplomatic text that are lines to scan: all but the titles of books (`1.title`).
+ * @param {string[]} refs
+ */
+function hexameterRefs(refs) { return refs.filter(r => !/\.title$/.test(r)); }
+
+/**
+ * Scan one line: a row for each reading, or one row saying why there is none.
+ * @param {string} textUrn  The diplomatic text, ending in `:`.
+ * @param {string} ref
+ * @param {string} text
+ * @param {{corr?: boolean, syn?: boolean}} [opts]  Correption and synizesis, both allowed by default.
+ * @returns {HexameterRow[]}
+ */
+function scanPassage(textUrn, ref, text, opts = {}) {
+  const urn = scannedUrn(textUrn + ref);
+  const shown = Hexameter.clean(cleanScanText(text));
+  /** @param {string} status @param {string} [result] */
+  const failed = (status, result = '0/0') => {
+    /** @type {HexameterRow} */
+    const row = { ref, accepted: false, urn, result, status, text: shown, caesura: '' };
+    for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
+    return row;
+  };
+  if (!shown) return [failed('blank')];
+  let a;
+  try { a = Hexameter.analyse(shown, opts); } catch (e) { return [failed('error: ' + (/** @type {Error} */ (e).message || e))]; }
+  const readings = a.readings.filter((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.syllables.length === 6);
+  if (!readings.length) return [failed(a.readings.length ? 'error: the feet do not come out to six' : a.status)];
+  const status = readings.length === 1 ? 'ok' : `multiple readings (${readings.length})`;
+  return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
+    const result = `${k + 1}/${readings.length}`;
+    /** @type {HexameterRow} */
+    const row = { ref, accepted: defaultAccepted(status, result), urn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
+    return row;
+  });
+}
+
+/**
+ * The rows as delimited text, tabs between values and a header line.  A tab or line break inside a value becomes a space.
+ * @param {HexameterRow[]} rows
+ */
+function hexameterCex(rows) {
+  const value = (/** @type {HexameterRow} */ r, /** @type {string} */ c) =>
+    (c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
+  return HEXAMETER_COLUMNS.join('|') + '\n' + rows.map(r => HEXAMETER_COLUMNS.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
+}
+
+/**
+ * The rows for a passage reference: a book (`1`), a line (`1.1`) or a range (`1.1-1.10`, `1.1-10`, `1-3`).  An empty
+ * reference gives all the rows.  References are arbitrary strings: nothing is assumed about which comes first except
+ * the order of the text itself.  A range is the stretch of the text between its two ends, whichever of them the
+ * manuscript has first (a manuscript can have 1.2 before 1.1), and it includes every row in that stretch.
+ * A single book is the rows whose reference begins with that book and a dot, wherever they are.
+ * @param {HexameterRow[]} rows  In the order of the text.
+ * @param {string} input
+ * @returns {{rows: HexameterRow[]} | {error: string}}
+ */
+function filterScanRows(rows, input) {
+  if (!input.trim()) return { rows };
+  /** @type {string[]} */ const refs = [];
+  /** @type {Map<string, number>} */ const pos = new Map();
+  for (const r of rows) if (!pos.has(r.ref)) { pos.set(r.ref, refs.length); refs.push(r.ref); }
+  const [a, b] = splitReference(input);
+  if (!a) return { error: 'Enter a passage reference, for example 1.1-1.10.' };
+  const isBook = (/** @type {string} */ x) => /^\d+$/.test(x);
+  const between = (/** @type {number[]} */ ends) => {
+    const lo = Math.min(...ends), hi = Math.max(...ends);
+    return { rows: rows.filter(r => { const p = /** @type {number} */ (pos.get(r.ref)); return p >= lo && p <= hi; }) };
+  };
+  const text = { refs, pos };
+  if (isBook(a)) {
+    const first = bookBounds(text, a);
+    if (!first) return { error: `Book ${a} is not in this text.` };
+    if (b === undefined) return { rows: rows.filter(r => r.ref.startsWith(a + '.')) };
+    if (!isBook(b)) return { error: `A range of books needs a book number at both ends ("${a}-${b}").` };
+    const last = bookBounds(text, b);
+    if (!last) return { error: `Book ${b} is not in this text.` };
+    return between([first.first, first.last, last.first, last.last]);
+  }
+  const start = pos.get(a);
+  if (start === undefined) return { error: `Passage ${a} is not in this text.` };
+  if (b === undefined) return between([start]);
+  const cands = endCandidates(a, b);
+  const end = cands.map(c => pos.get(c)).find(p => p !== undefined);
+  if (end === undefined) return { error: `Passage ${cands[0]} is not in this text.` };
+  return between([start, end]);
+}
+
+/** Rows ordered by one column, as the table header sorts them. `dir` is 1 (ascending) or -1 (descending); any other value, or no
+ *  column, gives the rows in their original order (`order` maps a row to its position in the scan). Runs of digits inside values
+ *  compare as numbers (so `1.2` sorts before `1.10`) -- a convenience for reading a column, not passage order: a passage reference
+ *  is an arbitrary string, and only the order of the text (`order`) says which passage follows which; empty values come last whichever way the sort runs. The sort is stable. */
+const SORT_COLLATOR = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+function sortScanRows(rows, col, dir, order) {
+  const rank = r => (order && order.has(r) ? order.get(r) : 0);
+  const list = rows.slice();
+  if (!col || (dir !== 1 && dir !== -1)) return order ? list.sort((a, b) => rank(a) - rank(b)) : list;
+  const key = r => col === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[col] ?? '');
+  return list.sort((a, b) => {
+    const x = key(a), y = key(b);
+    if (x === '' && y !== '') return 1;
+    if (y === '' && x !== '') return -1;
+    return (SORT_COLLATOR.compare(x, y) * dir) || (rank(a) - rank(b));
+  });
+}
+
+/** The marks of the display: long, short and anceps (the last syllable of a line, and a few others). */
+const QUANTITY_MARKS = { '-': '\u2013', u: '\u23d1', x: '\u00d7' };
+
+/**
+ * The scansion of one line of text, syllable by syllable, for display.  Marks `_ ^ +` are removed first, as in the grid.
+ * `readings` has one entry for each way of scanning the line into six feet; each has its `syllables`
+ * (`text`; `q`, the quantity: `-` long, `u` short, `x` anceps; `foot`, true for the first syllable of a foot after the
+ * first; `wordEnd`, true when a word ends with the syllable), the `feet` patterns and `caesuraAfter`, the index of
+ * the syllable that the main caesura follows (-1 if none).  `status` is as in the grid: `ok`, `multiple readings (2)`,
+ * `no scansion`, `blank` or `error: …`.
+ * @param {string} line
+ * @param {object} [opts]
+ * @returns {{text: string, status: string, readings: {syllables: {text: string, q: string, foot: boolean, wordEnd: boolean}[], feet: string[], caesuraAfter: number}[]}}
+ */
+function scanLineDisplay(line, opts = {}) {
+  const text = Hexameter.clean(cleanScanText(line));
+  if (!text) return { text, status: 'blank', readings: [] };
+  let a;
+  try { a = Hexameter.analyse(text, opts); } catch (e) { return { text, status: 'error: ' + (/** @type {Error} */ (e).message || e), readings: [] }; }
+  const good = a.readings.filter((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.syllables.length === 6);
+  if (!good.length) return { text, status: a.readings.length ? 'error: the feet do not come out to six' : a.status, readings: [] };
+  const mark = Hexameter.MARK;
+  const readings = good.map((/** @type {any} */ r) => {
+    let caesuraAfter = -1;
+    const syllables = r.syllables.map((/** @type {any} */ s, /** @type {number} */ i) => {
+      if (caesuraAfter < 0 && s.text.indexOf(mark) >= 0) caesuraAfter = i;
+      const t = s.text.split(mark).join('');
+      return { text: t.trim(), q: s.q, foot: !!s.foot, wordEnd: /\s$/.test(t) };
+    });
+    return { syllables, feet: r.layout.feet, caesuraAfter };
+  });
+  return { text, status: readings.length === 1 ? 'ok' : `multiple readings (${readings.length})`, readings };
+}
+
+</script>
+<script>
+
+// Reading and merging files of hexameter scansions (the files that hexametergrid-archive.html downloads): `|`-delimited
+// text with a header line of the columns of HEXAMETER_COLUMNS and a row for each reading of each passage.
+
+/**
+ * Rows from the text of a scansion file.  The header line names the columns (in any order, but all of them and no
+ * others); blank lines and lines beginning `//` are ignored.  `accepted` must be `true` or `false`.  Each row also
+ * has `ref`, the passage part of its URN.
+ * @param {string} text
+ * @returns {HexameterRow[]}
+ * @throws {Error} with a message naming the line, if the file is not a scansion file
+ */
+function parseScanCex(text) {
+  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+  /** @type {string[] | null} */ let cols = null;
+  /** @type {HexameterRow[]} */ const rows = [];
+  lines.forEach((line, i) => {
+    if (!line.trim() || line.startsWith('//')) return;
+    const f = line.split('|');
+    if (!cols) {
+      const missing = HEXAMETER_COLUMNS.filter(c => !f.includes(c));
+      const extra = f.filter(c => !HEXAMETER_COLUMNS.includes(c));
+      if (missing.length || extra.length || new Set(f).size !== f.length) {
+        throw new Error(`line ${i + 1} is not the header line of a scansion file` +
+          (missing.length ? ` (missing: ${missing.join(', ')})` : extra.length ? ` (unknown: ${extra.join(', ')})` : ''));
+      }
+      cols = f;
+      return;
+    }
+    if (f.length !== cols.length) throw new Error(`line ${i + 1} has ${f.length} values, but the header has ${cols.length}`);
+    /** @type {any} */ const row = {};
+    cols.forEach((c, k) => { row[c] = f[k]; });
+    const a = String(row.accepted).trim().toLowerCase();
+    if (a !== 'true' && a !== 'false') throw new Error(`line ${i + 1}: accepted is "${row.accepted}", not true or false`);
+    row.accepted = a === 'true';
+    row.ref = String(row.urn).split(':').slice(4).join(':');
+    rows.push(row);
+  });
+  if (!cols) throw new Error('the file is empty (no header line)');
+  return rows;
+}
+
+// the analysis of syllables and meter: everything but `accepted` and the placement of the caesura
+const ANALYSIS_COLUMNS = HEXAMETER_COLUMNS.filter(c => c !== 'accepted' && c !== 'caesura');
+
+/** @param {HexameterRow[]} rows @returns {Map<string, HexameterRow[]>} the rows of each passage URN, in order of first appearance */
+function byPassage(rows) {
+  /** @type {Map<string, HexameterRow[]>} */ const m = new Map();
+  for (const r of rows) { const k = String(r.urn); if (!m.has(k)) m.set(k, []); /** @type {HexameterRow[]} */ (m.get(k)).push(r); }
+  return m;
+}
+const copy = (/** @type {HexameterRow[]} */ rows) => rows.map(r => Object.assign({}, r));
+
+/**
+ * Merge an old scansion file into a new one, passage by passage (a passage is identified by its URN; its rows are its
+ * readings).  For a passage in both files:
+ *  1. if the text differs, the new rows replace the old;
+ *  2. if the text is the same,
+ *     a. and the rows are identical except that an old row has `accepted` true and the new does not, the old rows are kept
+ *        (the same goes for rows identical in every column, including `accepted`, and for old false against new true:
+ *        an old decision stands when nothing else differs);
+ *     b. and the rows have the same analysis of syllables and meter (result, status, feet, syllables) and differ only in
+ *        the placement of the caesura, each old row is kept if its `accepted` is true, and replaced by the new row if not;
+ *     c. and the analyses differ in any other way (the number of readings, result, status, feet, syllables), the new rows replace the old.
+ * A passage only in the new file is added.  A passage only in the old file is kept.  The order is that of the new file,
+ * then the passages found only in the old file, in their order there.  Nothing is assumed about how references sort.
+ * @param {HexameterRow[]} oldRows
+ * @param {HexameterRow[]} newRows
+ * @returns {{rows: HexameterRow[], counts: Record<string, number>, changes: Record<string, string[]>}}
+ *   `changes` lists the URNs of the passages in each case: `added`, `replacedText`, `replacedAnalysis`,
+ *   `caesuraReplaced` (rule b, a new row replaces an old one that was not accepted), `caesuraKept` (rule b, accepted old rows kept; none replaced),
+ *   `acceptedKept` (rule a: an old row is accepted and the new is not), `acceptedDiffers` (same analysis; accepted differs the other way),
+ *   `unchanged` (identical), `onlyOld`.
+ */
+function mergeScansions(oldRows, newRows) {
+  const oldBy = byPassage(oldRows), newBy = byPassage(newRows);
+  /** @type {Record<string, string[]>} */
+  const changes = { added: [], replacedText: [], replacedAnalysis: [], caesuraReplaced: [], caesuraKept: [], acceptedKept: [], acceptedDiffers: [], unchanged: [], onlyOld: [] };
+  /** @type {HexameterRow[]} */ const out = [];
+  for (const [urn, nw] of newBy) {
+    const old = oldBy.get(urn);
+    if (!old) { changes.added.push(urn); out.push(...copy(nw)); continue; }
+    if (old[0].text !== nw[0].text) { changes.replacedText.push(urn); out.push(...copy(nw)); continue; }
+    const same = old.length === nw.length && old.every((r, i) => ANALYSIS_COLUMNS.every(c => r[c] === nw[i][c]));
+    if (!same) { changes.replacedAnalysis.push(urn); out.push(...copy(nw)); continue; }
+    const caesuraDiffers = old.map((r, i) => r.caesura !== nw[i].caesura);
+    if (caesuraDiffers.some(Boolean)) {
+      const keep = old.map((r, i) => !caesuraDiffers[i] || r.accepted);      // rule b
+      (keep.every(Boolean) ? changes.caesuraKept : changes.caesuraReplaced).push(urn);
+      out.push(...copy(old.map((r, i) => (keep[i] ? r : nw[i]))));
+      continue;
+    }
+    if (old.every((r, i) => r.accepted === nw[i].accepted)) changes.unchanged.push(urn);
+    else if (old.some((r, i) => r.accepted && !nw[i].accepted)) changes.acceptedKept.push(urn);
+    else changes.acceptedDiffers.push(urn);
+    out.push(...copy(old));
+  }
+  for (const [urn, old] of oldBy) if (!newBy.has(urn)) { changes.onlyOld.push(urn); out.push(...copy(old)); }
+  const counts = Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v.length]));
+  counts.passages = new Set(out.map(r => r.urn)).size;
+  return { rows: out, counts, changes };
+}
+
+</script>
+<script>
+// The editable, sortable, paged table of scansion rows, with a filter by passage and a download as delimited text (.cex),
+// shared by hexametergrid-archive.html and reconcilescansion.html.  The page supplies the markup (ids: filter, filter-msg,
+// size, unsort, download, download-filtered, summary-text, pager-top, pager-bottom, gridwrap, grid, grid-head, grid-body)
+// and the styles in src/scan-grid.css.  The page decides when there are rows (`load`) and when there are none (`clear`).
+
+/**
+ * @param {{unit?: string}} [options]  `unit`: what a row's passages are called in the summary line (default `lines`).
+ * @returns {{load: (rows: HexameterRow[], info: {label: string, lines: number, fileBase: string}) => void, clear: () => void, readonly dirty: boolean}}
+ */
+function createScanGrid(options = {}) {
+  const unit = options.unit || 'lines';
+  const $ = id => document.getElementById(id);
+  const n = x => x.toLocaleString('en');
+  const GREEK = new Set(['text', 'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6']);
+  const HEADS = { accepted: 'accepted' };
+  /** @type {HexameterRow[]} */ let rows = [];        // every row, in the order of the text
+  /** @type {HexameterRow[]} */ let view = [];        // the rows the filter lets through
+  /** @type {WeakMap<object, Record<string, string | boolean>>} */ let orig = new WeakMap();   // each row as it was loaded
+  let order = new Map();   // each row's position when loaded, to restore the order after sorting
+  let sortCol = '', sortDir = 0;   // sorted column and direction: 1, -1, or 0 for the order of the text
+  let lines = 0, label = '', fileBase = 'scansion';
+  let page = 0, size = 50, dirty = false, summaryTimer = 0;
+  /** Can a cell hold plain text only (so that pasting cannot bring in markup or line breaks)? */
+  const PLAIN = (() => { const d = document.createElement('div'); try { d.contentEditable = 'plaintext-only'; } catch (e) { /* not supported */ } return d.contentEditable === 'plaintext-only'; })();
+
+  // --- the filter and the pages ---------------------------------------------
+
+  function applyFilter() {
+    const input = $('filter').value;
+    const f = filterScanRows(rows, input);
+    const msg = $('filter-msg');
+    if ('error' in f) { msg.textContent = f.error; view = []; }
+    else { msg.textContent = ''; view = sortScanRows(f.rows, sortCol, sortDir, order); }
+    const filtered = !('error' in f) && input.trim() !== '' && view.length < rows.length;
+    $('download-filtered').hidden = !filtered;
+    $('unsort').hidden = sortDir === 0;
+    page = 0;
+    draw();
+  }
+
+  // click a column heading: ascending, then descending, then the order of the scan again
+  $('grid-head').addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button.sort');
+    if (!b || !rows.length) return;
+    const c = b.dataset.col;
+    if (c !== sortCol) { sortCol = c; sortDir = 1; }
+    else if (sortDir === 1) sortDir = -1;
+    else { sortCol = ''; sortDir = 0; }
+    applyFilter();
+    $('gridwrap').scrollTop = 0;
+  });
+  // back to the order of the text (passage order, then reading), whatever the URNs would sort to
+  $('unsort').addEventListener('click', () => { sortCol = ''; sortDir = 0; applyFilter(); $('gridwrap').scrollTop = 0; });
+
+  function counts() {
+    let one = 0, multi = 0, none = 0, accepted = 0, cells = 0;
+    for (const r of rows) {
+      if (String(r.status).startsWith('multiple')) multi++;
+      else if (r.status === 'ok') one++;
+      else none++;
+      if (r.accepted) accepted++;
+      const o = orig.get(r);
+      for (const c of HEXAMETER_COLUMNS) if (o && r[c] !== o[c]) cells++;
+    }
+    return { one, multi, none, accepted, cells };
+  }
+
+  function drawSummary() {
+    if (!rows.length) return;
+    const c = counts();
+    const shown = view.length === rows.length ? '' : `${n(view.length)} shown. `;
+    $('summary-text').textContent = `${label}: ${n(rows.length)} rows for ${n(lines)} ${unit}. ${shown}${n(c.one)} with one reading, ${n(c.multi)} with several, ${n(c.none)} without a scansion. ${n(c.accepted)} accepted.` +
+      (c.cells ? ` ${n(c.cells)} ${c.cells === 1 ? 'cell' : 'cells'} changed.` : '');
+    dirty = c.cells > 0;
+  }
+  function summarySoon() { clearTimeout(summaryTimer); summaryTimer = setTimeout(drawSummary, 250); }
+
+  function pager(box, pages) {
+    box.hidden = false;
+    box.textContent = '';
+    const btn = (text, act, disabled) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.act = act; b.disabled = disabled; box.appendChild(b);
+    };
+    btn('« First', 'first', page === 0); btn('‹ Previous', 'prev', page === 0);
+    const l = document.createElement('label'); l.append('Page ');
+    const i = document.createElement('input'); i.type = 'number'; i.min = 1; i.max = pages; i.value = page + 1; i.dataset.act = 'goto'; i.setAttribute('aria-label', 'Page number');
+    l.appendChild(i); l.append(` of ${n(pages)}`); box.appendChild(l);
+    btn('Next ›', 'next', page >= pages - 1); btn('Last »', 'last', page >= pages - 1);
+    const from = view.length ? page * size + 1 : 0;
+    const s = document.createElement('span'); s.textContent = `Rows ${n(from)}–${n(Math.min((page + 1) * size, view.length))} of ${n(view.length)}`; box.appendChild(s);
+  }
+
+  function statusClass(r) {
+    if (String(r.status).startsWith('multiple')) return 'multi';
+    return r.status === 'ok' ? '' : 'none';
+  }
+
+  function draw() {
+    const wrap = $('grid').parentElement;
+    const head = $('grid-head'), body = $('grid-body');
+    if (!head.firstChild) {
+      const tr = document.createElement('tr');
+      for (const c of HEXAMETER_COLUMNS) {
+        const th = document.createElement('th'); th.scope = 'col';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'sort'; b.dataset.col = c;
+        b.append(HEADS[c] || c); const ar = document.createElement('span'); ar.className = 'arrow'; b.appendChild(ar);
+        th.appendChild(b); tr.appendChild(th);
+      }
+      head.appendChild(tr);
+    }
+    for (const th of head.querySelectorAll('th')) {
+      const c = th.firstChild.dataset.col, on = c === sortCol && sortDir !== 0;
+      th.setAttribute('aria-sort', on ? (sortDir === 1 ? 'ascending' : 'descending') : 'none');
+      th.firstChild.lastChild.textContent = on ? (sortDir === 1 ? ' ▲' : ' ▼') : '';
+      th.firstChild.title = 'Sort by this column';
+    }
+    const pages = Math.max(1, Math.ceil(view.length / size));
+    page = Math.min(Math.max(0, page), pages - 1);
+    wrap.hidden = false;
+    body.textContent = '';
+    if (!view.length) {
+      const tr = document.createElement('tr'), td = document.createElement('td');
+      td.colSpan = HEXAMETER_COLUMNS.length; td.className = 'empty';
+      td.textContent = rows.length ? 'No line matches that passage.' : 'No lines.';
+      tr.appendChild(td); body.appendChild(tr);
+    }
+    const frag = document.createDocumentFragment();
+    for (const r of view.slice(page * size, (page + 1) * size)) {
+      const tr = document.createElement('tr');
+      /** @type {any} */ (tr)._row = r;
+      tr.className = statusClass(r);
+      const o = orig.get(r) || {};
+      for (const c of HEXAMETER_COLUMNS) {
+        const td = document.createElement('td');
+        td.dataset.col = c;
+        if (c === 'accepted') {
+          td.className = 'acc';
+          const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!r.accepted;
+          cb.setAttribute('aria-label', `Accepted: ${r.ref} ${r.result}`);
+          td.appendChild(cb);
+        } else {
+          td.contentEditable = PLAIN ? 'plaintext-only' : 'true';
+          td.spellcheck = false;
+          td.className = c === 'urn' ? 'urn' : c === 'text' ? 'text' : /^syll/.test(c) ? 'syll' : 'mono';
+          if (GREEK.has(c)) td.lang = 'grc';
+          td.textContent = String(r[c] ?? '');
+        }
+        if (r[c] !== o[c]) td.classList.add('edited');
+        tr.appendChild(td);
+      }
+      frag.appendChild(tr);
+    }
+    body.appendChild(frag);
+    pager($('pager-top'), pages); pager($('pager-bottom'), pages);
+    drawSummary();
+  }
+
+  // --- editing ---------------------------------------------------------------
+
+  const rowOf = el => { const tr = el.closest && el.closest('tr'); return tr && tr._row; };
+
+  $('grid-body').addEventListener('input', e => {
+    const td = e.target.closest && e.target.closest('td[data-col]');
+    const r = td && rowOf(td);
+    if (!td || !r || td.dataset.col === 'accepted') return;
+    const col = td.dataset.col;
+    r[col] = td.textContent.replace(/[|\t\r\n]+/g, ' ');
+    td.classList.toggle('edited', r[col] !== (orig.get(r) || {})[col]);
+    if (col === 'status') td.parentElement.className = statusClass(r);
+    dirty = true;
+    summarySoon();
+  });
+  $('grid-body').addEventListener('change', e => {
+    const cb = e.target;
+    if (!cb.matches || !cb.matches('input[type=checkbox]')) return;
+    const td = cb.closest('td'), r = rowOf(td);
+    if (!r) return;
+    r.accepted = cb.checked;
+    td.classList.toggle('edited', r.accepted !== (orig.get(r) || {}).accepted);
+    dirty = true;
+    drawSummary();
+  });
+  $('grid-body').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('td[contenteditable]')) { e.preventDefault(); e.target.blur(); }
+  });
+  $('grid-body').addEventListener('paste', e => {
+    if (PLAIN || !(e.target.matches && e.target.matches('td[contenteditable]'))) return;
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData).getData('text').replace(/[|\t\r\n]+/g, ' ');
+    document.execCommand('insertText', false, t);
+  });
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  let filterTimer = 0;
+  $('filter').addEventListener('input', () => { clearTimeout(filterTimer); filterTimer = setTimeout(applyFilter, 250); });
+  $('size').addEventListener('change', () => { size = Number($('size').value) || 50; page = 0; if (rows.length) draw(); });
+  for (const id of ['pager-top', 'pager-bottom']) {
+    $(id).addEventListener('click', e => {
+      const act = e.target.dataset && e.target.dataset.act;
+      if (!act || act === 'goto') return;
+      const pages = Math.max(1, Math.ceil(view.length / size));
+      page = act === 'first' ? 0 : act === 'prev' ? page - 1 : act === 'next' ? page + 1 : pages - 1;
+      draw();
+      $('gridwrap').scrollTop = 0;
+    });
+    $(id).addEventListener('change', e => {
+      if (e.target.dataset && e.target.dataset.act === 'goto') { page = (Number(e.target.value) || 1) - 1; draw(); $('gridwrap').scrollTop = 0; }
+    });
+  }
+
+  function download(list, name) {
+    const blob = new Blob([hexameterCex(list)], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  $('download').addEventListener('click', () => download(rows, `${fileBase}.cex`));
+  $('download-filtered').addEventListener('click', () => download(view, `${fileBase}-${$('filter').value.trim().replace(/[^0-9.\-]+/g, '_') || 'filtered'}.cex`));
+
+  /** Show these rows (in the order of the text) as the starting point for editing. */
+  function load(newRows, info) {
+    rows = newRows; label = info.label; lines = info.lines; fileBase = info.fileBase;
+    sortCol = ''; sortDir = 0; dirty = false;
+    orig = new WeakMap(); order = new Map();
+    rows.forEach((r, i) => { orig.set(r, Object.assign({}, r)); order.set(r, i); });
+    $('filter').disabled = false; $('download').disabled = false;
+    $('filter').value = '';
+    applyFilter();
+  }
+
+  /** Show no table. */
+  function clear() {
+    rows = []; view = []; sortCol = ''; sortDir = 0; dirty = false; lines = 0;
+    clearTimeout(summaryTimer);
+    $('unsort').hidden = true;
+    $('filter').disabled = true; $('filter').value = ''; $('filter-msg').textContent = '';
+    $('download').disabled = true; $('download-filtered').hidden = true;
+    $('gridwrap').hidden = true;
+    for (const id of ['pager-top', 'pager-bottom']) $(id).hidden = true;
+  }
+
+  return { load, clear, get dirty() { return dirty; } };
+}
+
+</script>
+<script>
+// reconcilescansion.html: merges an old file of hexameter scansions into a new one (rules in src/scan-merge.js) and shows the
+// result in the editable grid of hexametergrid-archive.html (src/scan-grid.js).  Both files are read in the browser.
+(function () {
+  const $ = id => document.getElementById(id);
+  const n = x => x.toLocaleString('en');
+  const grid = createScanGrid({ unit: 'passages' });
+  const files = { old: null, new: null };
+
+  const LABELS = [
+    ['added', 'Passages only in the new file (added)'],
+    ['replacedText', 'Different text: the new rows replace the old'],
+    ['replacedAnalysis', 'Same text, different syllables or meter: the new rows replace the old'],
+    ['caesuraReplaced', 'Same text and syllables, caesura differs, old not accepted: the new rows replace the old'],
+    ['caesuraKept', 'Same text and syllables, caesura differs, old accepted: old rows kept'],
+    ['acceptedKept', 'Same text and analysis, and the old file had accepted: old rows kept'],
+    ['acceptedDiffers', 'Same text and analysis, but accepted differs (old not true, new true): old rows kept'],
+    ['unchanged', 'Identical in both files'],
+    ['onlyOld', 'Passages only in the old file (kept, after those of the new file)'],
+  ];
+
+  function report(m, names) {
+    const box = $('report');
+    box.textContent = '';
+    const p = document.createElement('p');
+    p.textContent = `Merged ${names.old} into ${names.new}: ${n(m.rows.length)} rows for ${n(m.counts.passages)} passages.`;
+    box.appendChild(p);
+    const ul = document.createElement('ul');
+    for (const [key, text] of LABELS) {
+      const li = document.createElement('li');
+      const list = m.changes[key];
+      if (!list.length || key === 'unchanged') { li.textContent = `${n(list.length)} — ${text}`; ul.appendChild(li); continue; }
+      const d = document.createElement('details');
+      const s = document.createElement('summary'); s.textContent = `${n(list.length)} — ${text}`;
+      const pre = document.createElement('div'); pre.className = 'urns'; pre.textContent = list.join('\n');
+      d.append(s, pre); li.appendChild(d); ul.appendChild(li);
+    }
+    box.appendChild(ul);
+    box.hidden = false;
+  }
+
+  function enable() { $('merge').disabled = !(files.old && files.new); }
+  for (const which of ['old', 'new']) {
+    $(`${which}-file`).addEventListener('change', e => { files[which] = e.target.files[0] || null; enable(); });
+  }
+
+  $('merge').addEventListener('click', async () => {
+    if (grid.dirty && !confirm('Merging again discards the changes you made to the table. Download them first if you want to keep them. Continue?')) return;
+    $('problem').textContent = '';
+    grid.clear(); $('edit').hidden = true; $('report').hidden = true;
+    let oldRows, newRows;
+    for (const which of ['old', 'new']) {
+      try {
+        const rows = parseScanCex(await files[which].text());
+        if (which === 'old') oldRows = rows; else newRows = rows;
+      } catch (e) {
+        $('problem').textContent = `${files[which].name} is not a scansion file: ${e.message || e}.`;
+        return;
+      }
+    }
+    const m = mergeScansions(oldRows, newRows);
+    report(m, { old: files.old.name, new: files.new.name });
+    $('edit').hidden = false;
+    grid.load(m.rows, { label: 'Merged', lines: m.counts.passages, fileBase: files.new.name.replace(/\.[^.]*$/, '') + '-merged' });
+  });
+})();
+
+</script>
+</body>
+</html>

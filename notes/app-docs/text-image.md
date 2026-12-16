@@ -2,7 +2,7 @@
 
 ## Summary
 
-Version 0.1.2. The reader of `physical-text.html` (same page, same data), with a picture of the region of the manuscript page that each line or scholion is indexed to.
+Version 0.2.0. The reader of `physical-text.html` (same page, same data), with a picture of the region of the manuscript page that each line or scholion is indexed to.
 
 ## User options and display
 

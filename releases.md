@@ -2,7 +2,12 @@
 
 ## Repository version tag
 
-Current version:  **0.23.0**
+Current version:  **0.24.0**
+
+
+**0.24.0**, *Dec. 16, 2026*:
+
+- new apps for working with meter:`hexametergrid-archive.html`, `hexametergrid.html` and `reconcilescansion.html`
 
 
 **0.23.0**, *Dec. 15, 2026*:
@@ -621,6 +626,16 @@ Current version:  **0.23.0**
 
 
 
+### `hexametergrid-archive.html`
+
+**0.1.0**, *Dec. 16, 2026*: initial release.
+
+
+### `reconcilescansion.html`
+
+**0.1.0**, *Dec. 16, 2026*: initial release.
+
+
 
 ### `archive.html`
 
@@ -629,3 +644,11 @@ Current version:  **0.23.0**
 - allow `-rc` pattern in CEX output file names
 
 **0.1.0**, *Dec. 9, 2026*: initial release. Builds a complete CEX release of the HMT archive.
+
+
+
+## Utilities
+
+### `hexametergrid.html`
+
+**0.1.0**, *Dec. 16, 2026*: initial release.

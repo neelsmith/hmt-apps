@@ -2,7 +2,7 @@
 
 ## Summary
 
-Version 0.2.1. Counts every Unicode code point in the diplomatic and normalized texts of a release, as written (nothing is folded or normalized; spaces and punctuation count), and flags the code points that are not in the list of characters valid in the Greek texts of the project. Select a character to list the passages where it occurs.
+Version 0.2.2. Counts every Unicode code point in the diplomatic and normalized texts of a release, as written (nothing is folded or normalized; spaces and punctuation count), and flags the code points that are not in the list of characters valid in the Greek texts of the project. Select a character to list the passages where it occurs.
 
 ## User options and display
 

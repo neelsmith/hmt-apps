@@ -35,3 +35,8 @@ hmt-mom-viz.html    0.1.1
 // editing
 hmt-mom.html    0.4.1
 archive.html    0.1.1
+hexametergrid-archive.html  0.1.0
+reconcilescansion.html  0.1.0
+
+// utilities
+hexametergrid.html  0.1.0

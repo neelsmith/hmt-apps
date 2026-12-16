@@ -2,7 +2,7 @@
 
 ## Summary
 
-Version 0.1.1. A table of the personal, geographic and ethnic names of the indexes of a release, each with the forms in which it is written in the texts and how often each occurs. Forms are counted ignoring accents, breathings and other diacritics, capitals and the difference between σ and ς; the spelling shown is the commonest one of the form.
+Version 0.1.2. A table of the personal, geographic and ethnic names of the indexes of a release, each with the forms in which it is written in the texts and how often each occurs. Forms are counted ignoring accents, breathings and other diacritics, capitals and the difference between σ and ς; the spelling shown is the commonest one of the form.
 
 ## User options and display
 

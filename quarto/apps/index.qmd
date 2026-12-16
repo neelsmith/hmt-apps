@@ -67,3 +67,9 @@ Utilities to help the HMT team identify and clean up issues in the HMT project's
 
 1. [Validate and verify your editorial work](../hmt-mom.html) page by page
 2. [Build a CEX release](../archive.html) of the entire HMT archive
+3. [Scan the meter of *Iliad* lines in a CEX release](../hexametergrid-archive.html)
+4. [Reconcile updated scansion of meter in a release](../reconcilescansion.html)
+
+## Utilities
+
+1. [Scan the meter of Homeric poetry](../hexametergrid.html)

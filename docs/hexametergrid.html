@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="0.1.0">
+<title>Hexameter scansion</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --foot: #b9b1a1; --caes: #8a2f1d;
+    --multi: #fff3d6; --none: #fde3df;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --foot: #6d665a; --caes: #e0896f;
+            --multi: #4a3d1c; --none: #4f2520; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  button { font: inherit; }
+  main { padding: 1rem; max-width: 70rem; }
+  textarea { width: 100%; min-height: 8rem; padding: .5rem; font: 1.15rem/1.5 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); resize: vertical; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0 1rem; }
+  #summary { color: var(--muted); font-size: .875rem; }
+  .line { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .75rem; margin: 0 0 .75rem; }
+  .line.multi { background: var(--multi); }
+  .line.none { background: var(--none); }
+  .line h2 { font-size: .8125rem; font-weight: normal; color: var(--muted); margin: 0 0 .3rem; }
+  .line h2 b { color: var(--fg); }
+  .scan { display: flex; flex-wrap: wrap; align-items: flex-end; margin: .2rem 0 .5rem; }
+  .syl { display: inline-flex; flex-direction: column; align-items: center; padding: 0 .08rem; min-width: .9rem; }
+  .syl .q { font-size: 1.05rem; line-height: 1.2; color: var(--accent); font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; }
+  .syl .t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
+  .syl.foot { border-left: 1px solid var(--foot); margin-left: .25rem; padding-left: .3rem; }
+  .syl.gap { margin-right: .5rem; }
+  .caes { align-self: stretch; display: flex; align-items: center; color: var(--caes); font-weight: bold; padding: 0 .1rem; }
+  .problem { color: var(--err); margin: 0; }
+  .orig { font: 1.1rem/1.4 "Gentium Plus", "Cardo", "Palatino Linotype", serif; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hexameter scansion</h1>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hexametergrid/">Docs</a></span>
+</header>
+
+<main>
+  <p><label for="input">Lines of the <i>Iliad</i> (or other Homeric verse), one line of verse on each line of the box:</label></p>
+  <textarea id="input" lang="grc" spellcheck="false" placeholder="Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος"></textarea>
+  <div class="controls">
+    <button type="button" id="example">Insert Iliad 1.1–1.5</button>
+    <button type="button" id="clear">Clear</button>
+    <label><input type="checkbox" id="show-caesura"> Show caesura</label>
+    <span id="summary" role="status"></span>
+  </div>
+  <div id="out" aria-live="polite"></div>
+  <footer>
+    The meter is scanned in your browser by a rule-based analyzer (correption and synizesis allowed); nothing is sent anywhere. Above each syllable:
+    <b>–</b> long, <b>⏑</b> short, <b>×</b> anceps (the last syllable of the line). A thin vertical rule begins each foot after the first;
+    With <b>Show caesura</b> ticked, <b>‖</b> marks the main caesura. A line that can be scanned in more than one way is shown once for each reading (yellow);
+    a line with no scansion is shown in red. The quantity marks <code>_ ^ +</code> are removed before scanning.
+  </footer>
+</main>
+
+<script>
+/**
+ * Scansion of dactylic hexameter, for `hexametergrid-archive.html`.
+ *
+ * `Hexameter` is the rule-based analyzer of `scratch/hexameter-scansion.html` (a JavaScript port of the analyzer in
+ * branker/hexameter: a weighted finite-state machine over vowel clusters, with correption and synizesis; syllable division
+ * and the main caesura are additions), taken over unchanged except that each reading also carries `layout`: the pattern and
+ * the syllables of each of the six feet, and the caesura as a code (`3.1`: after the first syllable of the third foot).
+ * The rest of this file makes rows for the grid: one row per reading of a line, with the columns `HEXAMETER_COLUMNS`.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+const Hexameter = (function () {
+'use strict';
+
+var LONG = '+', SHORT = '-', INDET = '?', LCORR = 'C', ICORR = 'c', SSYN = ',', SKIPPED = '.', FOOT = '|';
+var MARK = '\u2016';
+var CONSONANT = 0, VOWEL = 1, DIACRITICAL = 2, OTHER = -1;
+var BATCH_MAX_LINE = 400;
+
+function cps(s) { return Array.from(s); }
+
+var typeMap = Object.create(null);
+(function () {
+  function put(list, t) {
+    list.forEach(function (c) { typeMap[c] = t; typeMap[c.toUpperCase()] = t; });
+  }
+  put(['\u03b2','\u03b3','\u03b4','\u03b6','\u03b8','\u03ba','\u03bb','\u03bc','\u03bd','\u03be','\u03c0',
+       '\u03c1','\u03c2','\u03c3','\u03c4','\u03c6','\u03c7','\u03c8','\u03dd','\u03f2'], CONSONANT);
+  put(['\u03b1','\u03b5','\u03b7','\u03b9','\u03bf','\u03c5','\u03c9'], VOWEL);
+  ['\u0313','\u0314','\u0301','\u0342','\u0300','\u0308','\u0345','\u0323'].forEach(function (c) { typeMap[c] = DIACRITICAL; });
+})();
+var VLEN = { '\u03b5': SHORT, '\u03b7': LONG, '\u03bf': SHORT, '\u03c9': LONG };
+var LONGC = { '\u03b6': 1, '\u03be': 1, '\u03c8': 1 };
+var DIPH = { '\u03b1\u03b9': 1, '\u03b1\u03c5': 1, '\u03b5\u03b9': 1, '\u03b5\u03c5': 1,
+             '\u03b7\u03c5': 1, '\u03bf\u03b9': 1, '\u03bf\u03c5': 1, '\u03c5\u03b9': 1 };
+var SYNC = { '\u03b5': 1, '\u03b5\u0301': 1 };
+
+function charType(c) { var t = typeMap[c]; return t === undefined ? OTHER : t; }
+function clType(cluster) { return charType(cps(cluster)[0]); }
+function stripDia(cluster) { return cps(cluster).filter(function (c) { return charType(c) !== DIACRITICAL; }).join(''); }
+
+/* ---- clustering ---- */
+function glyphs(chars) {
+  var g = [];
+  chars.forEach(function (c) {
+    if (charType(c) === DIACRITICAL && g.length) g[g.length - 1] += c; else g.push(c);
+  });
+  return g;
+}
+function validDiph(g1, g2) { return DIPH[cps(g1)[0] + cps(g2)[0]] === 1; }
+function cluster(gl) {
+  var cl = [];
+  gl.forEach(function (g) {
+    if (!cl.length) { cl.push(g); return; }
+    var last = clType(cl[cl.length - 1]), t = clType(g);
+    if (t !== last) { cl.push(g); return; }
+    if (t !== VOWEL) { cl[cl.length - 1] += g; return; }
+    var cur = cl[cl.length - 1];
+    if (cps(cur).length > 1) cl.push(g);
+    else if (g.indexOf('\u0308') >= 0) cl.push(g);
+    else if (validDiph(cur, g)) cl[cl.length - 1] += g;
+    else cl.push(g);
+  });
+  return cl;
+}
+
+/* ---- syllable length ---- */
+function followedByMultipleConsonants(cl, i) {
+  var count = 0;
+  i += 1;
+  while (i < cl.length) {
+    var t = clType(cl[i]);
+    if (t === VOWEL) return false;
+    if (t === CONSONANT) {
+      var st = cps(stripDia(cl[i]));
+      for (var k = 0; k < st.length; k++) {
+        var c = st[k];
+        if (LONGC[c]) count += 2;
+        else if (count && c === '\u03c1') { /* rho clusters do not always lengthen */ }
+        else count += 1;
+      }
+      if (count > 1) return true;
+    }
+    i += 1;
+  }
+  return false;
+}
+function followedByVowelNextWord(cl, i) {
+  if (i + 2 >= cl.length) return false;
+  return clType(cl[i + 1]) === OTHER && clType(cl[i + 2]) === VOWEL;
+}
+function followedByVowelSameWord(cl, i) {
+  if (i + 1 >= cl.length) return false;
+  return clType(cl[i + 1]) === VOWEL;
+}
+function metricalLength(cl, i) {
+  var c = cl[i];
+  if (clType(c) !== VOWEL) return [c, ''];
+  var un = stripDia(c), length;
+  if (cps(un).length > 1) length = LONG;
+  else length = VLEN[un] !== undefined ? VLEN[un] : INDET;
+  if (c.indexOf('\u0342') >= 0) length = LONG;
+  if (followedByMultipleConsonants(cl, i)) length = LONG;
+  if (followedByVowelNextWord(cl, i)) {
+    if (length === LONG) length = LCORR; else if (length === INDET) length = ICORR;
+  }
+  if (SYNC[c] === 1 && followedByVowelSameWord(cl, i)) length = SSYN;
+  return [c, length];
+}
+
+/* ---- the finite-state machine over syllable lengths ---- */
+var tableCache = {};
+function buildTable(allowCorr, allowSyn) {
+  var key = (allowCorr ? 1 : 0) + '' + (allowSyn ? 1 : 0);
+  if (tableCache[key]) return tableCache[key];
+  var LONGS = [LONG, INDET, LCORR, ICORR], SHORTS = [SHORT, INDET, ICORR, SSYN];
+  var CORR = [LCORR], CORRSYN = [LCORR, ICORR], SYN = [SSYN];
+  var ALL = [LONG, SHORT, INDET, LCORR, ICORR, SSYN];
+  var table = Object.create(null);
+  function add(from, syls, to, cost, scanAs, kind) {
+    if (kind === 'corr' && !allowCorr) return;
+    if (kind === 'syn' && !allowSyn) return;
+    syls.forEach(function (s) {
+      var k = from + '|' + s;
+      (table[k] || (table[k] = [])).push([to, cost, scanAs]);
+    });
+  }
+  for (var f = 0; f < 5; f++) {
+    var a = 7 * f, b = a + 1, c = a + 2, z1 = a + 3, z2 = a + 4, z3 = a + 5, z4 = a + 6, end = a + 7;
+    var sp = (f === 4) ? 1 : 0;                       // the fifth foot prefers a dactyl
+    add(a, LONGS, b, 0, LONG);                      add(a, SHORTS, b, 15, LONG);
+    add(a, SYN, z1, 1, SKIPPED, 'syn');             add(z1, ALL, b, 0, LONG, 'syn');
+    add(b, LONGS, end, sp, LONG + FOOT);            add(b, SHORTS, end, 15 + sp, LONG + FOOT);
+    add(b, SYN, z2, 1, SKIPPED, 'syn');             add(z2, ALL, end, sp, LONG + FOOT, 'syn');
+    add(b, SHORTS, c, 0, SHORT);                    add(b, CORR, c, 1, SHORT, 'corr');
+    add(b, SYN, z3, 1, SKIPPED, 'syn');             add(z3, CORRSYN, c, 1, SHORT, 'corr');
+    add(c, SHORTS, end, 0, SHORT + FOOT);           add(c, CORR, end, 1, SHORT + FOOT, 'corr');
+    add(c, SYN, z4, 1, SKIPPED, 'syn');             add(z4, CORRSYN, end, 1, SHORT + FOOT, 'corr');
+  }
+  add(35, LONGS, 36, 0, LONG);                      add(35, SHORTS, 36, 15, LONG);
+  add(35, SYN, 38, 1, SKIPPED, 'syn');              add(38, ALL, 36, 0, LONG, 'syn');
+  add(36, ALL, 37, 0, LONG);
+  add(36, SYN, 39, 1, SKIPPED, 'syn');              add(39, ALL, 37, 0, LONG, 'syn');
+  tableCache[key] = table;
+  return table;
+}
+function runFsm(lengths, table) {
+  var states = new Map();
+  states.set('0|0|', [0, 0, '']);
+  for (var i = 0; i < lengths.length; i++) {
+    var next = new Map();
+    states.forEach(function (st) {
+      var tr = table[st[0] + '|' + lengths[i]];
+      if (!tr) return;
+      for (var k = 0; k < tr.length; k++) {
+        var ns = [tr[k][0], st[1] + tr[k][1], st[2] + tr[k][2]];
+        next.set(ns[0] + '|' + ns[1] + '|' + ns[2], ns);
+      }
+    });
+    states = next;
+    if (!states.size) return [];
+  }
+  var res = [];
+  states.forEach(function (st) { if (st[0] === 37) res.push([st[1], st[2]]); });
+  res.sort(function (x, y) { return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0); });
+  return res;
+}
+function bestScansions(lengths, table) {
+  var res = runFsm(lengths, table);
+  if (!res.length) return [];
+  var best = res[0][0];
+  return res.filter(function (r) { return r[0] === best; }).map(function (r) { return r[1]; });
+}
+
+/* ---- merging scansion back onto the text ---- */
+function mergeScansion(ma, sc) {
+  var res = [], i = 0, j = 0;
+  while (i < ma.length && j < sc.length) {
+    if (sc[j] === FOOT) { res.push(['', '', FOOT]); j++; continue; }
+    var m = ma[i];
+    if (m[1]) { res.push([m[0], m[1], sc[j]]); i++; j++; continue; }
+    res.push([m[0], '', '']); i++;
+  }
+  while (j < sc.length) { res.push(['', '', sc[j]]); j++; }
+  while (i < ma.length) { res.push([ma[i][0], ma[i][1], '']); i++; }
+  return res;
+}
+function locateCaesura(merge) {
+  var foot = 1, boundary = true;
+  for (var i = 0; i < merge.length; i++) {
+    var c = merge[i][0], s = merge[i][2];
+    if (s === FOOT) { foot++; boundary = true; continue; }
+    if (s) boundary = false;
+    if (c.indexOf(' ') >= 0 && foot >= 3 && !boundary) return i;
+  }
+  return null;
+}
+function splitLine(merge, ci) {
+  var pre = merge.slice(0, ci).map(function (p) { return p[0]; }).join('');
+  var cz = merge[ci][0];
+  var post = merge.slice(ci + 1).map(function (p) { return p[0]; }).join('');
+  var sp = cz.indexOf(' ');
+  if (sp >= 0) return [pre + cz.slice(0, sp + 1), cz.slice(sp + 1) + post];
+  return [pre + cz, post];
+}
+
+/* ---- syllable division ---- */
+var STOPS = '\u03c0\u03ba\u03c4\u03b2\u03b3\u03b4\u03c6\u03c7\u03b8', LIQ = '\u03bb\u03c1\u03bc\u03bd';
+function bare(s) { return s.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase(); }
+function isLetters(s) { return /^\p{L}+$/u.test(s); }
+function onsetStart(cons) {
+  var n = cons.length;
+  if (n && '\u03be\u03c8'.indexOf(cons[n - 1]) >= 0) return n;      // double consonants close the syllable
+  if (n <= 1) return 0;
+  var p0 = cons[n - 2], p1 = cons[n - 1], pair = p0 + p1;
+  if ((STOPS.indexOf(p0) >= 0 && LIQ.indexOf(p1) >= 0) ||
+      (p0 === '\u03c3' && (STOPS.indexOf(p1) >= 0 || p1 === '\u03bc')) ||
+      pair === '\u03b3\u03bd' || pair === '\u03bc\u03bd' || pair === '\u03b8\u03bd') return n - 2;
+  return n - 1;
+}
+function syllables(merge) {
+  var nuc = [];
+  merge.forEach(function (m, i) { if (m[2] && m[2] !== FOOT) nuc.push(i); });
+  var foot = {}, pending = false;
+  merge.forEach(function (m, i) {
+    if (m[2] === FOOT) pending = true; else if (m[2]) { foot[i] = pending; pending = false; }
+  });
+  var out = [], carry = merge.slice(0, nuc[0]).map(function (m) { return m[0]; }).join('');
+  for (var k = 0; k < nuc.length; k++) {
+    var i = nuc[k], c = merge[i][0], s = merge[i][2];
+    var last = (k + 1 === nuc.length);
+    var between = merge.slice(i + 1, last ? merge.length : nuc[k + 1]).map(function (m) { return m[0]; }).join('');
+    var coda, onset;
+    if (last) { coda = between; onset = ''; }
+    else if (/^\S*\s+/.test(between)) {              // word break: the word's own consonants stay with its last syllable
+      var wb = /^\S*\s+/.exec(between)[0].length;
+      if (between.charAt(wb) === MARK) wb++;
+      coda = between.slice(0, wb); onset = between.slice(wb);
+    }
+    else {
+      var units = [];
+      cps(between).forEach(function (ch) {
+        if (/^\p{Mn}$/u.test(ch) && units.length) units[units.length - 1] += ch; else units.push(ch);
+      });
+      var cons = [];
+      units.forEach(function (u, x) { if (isLetters(bare(u))) cons.push(x); });
+      var cut = onsetStart(cons.map(function (x) { return bare(units[x]); }).join(''));
+      var pos = (cons.length && cut < cons.length) ? units.slice(0, cons[cut]).join('').length : between.length;
+      coda = between.slice(0, pos); onset = between.slice(pos);
+    }
+    out.push([carry + c + coda, s, foot[i]]);
+    carry = onset;
+  }
+  var merged = [], hold = null;                      // '.' = vowel fused into the next one
+  out.forEach(function (o) {
+    var text = o[0], f = o[2];
+    if (hold) { text = hold[0] + text; f = hold[1] || f; hold = null; }
+    if (o[1] === SKIPPED) hold = [text, f]; else merged.push([text, o[1], f]);
+  });
+  return merged;
+}
+
+/* ---- the layout of a reading in feet (added for the grid) ---- */
+// feet: the pattern of each foot ('-uu', '--', '-x'); syllables: the syllables of each foot, separated by spaces;
+// caesuraCode: foot and syllable (within the foot) that the main caesura follows, like '3.1' ('' if none).
+function layoutOf(metre, syl) {
+  var feet = metre.split(FOOT), groups = [], code = '';
+  syl.forEach(function (s, i) { if (i === 0 || s.foot) groups.push([]); groups[groups.length - 1].push(s); });
+  groups.forEach(function (g, fi) {
+    g.forEach(function (s, si) { if (!code && s.text.indexOf(MARK) >= 0) code = (fi + 1) + '.' + (si + 1); });
+  });
+  return {
+    feet: feet,
+    syllables: groups.map(function (g) { return g.map(function (s) { return s.text.split(MARK).join('').trim(); }).join(' '); }),
+    caesuraCode: code,
+  };
+}
+
+/* ---- public analysis ---- */
+function tidy(s) {                                                // ano teleia and the middle dot become an ASCII colon
+  return s.split('\u0387').join(':').split('\u00b7').join(':');
+}
+function toQ(sym) { return sym === LONG ? '-' : sym === SHORT ? 'u' : sym; }
+function qMap(str) { return str.split('').map(function (ch) { return ch === '+' ? '-' : ch === '-' ? 'u' : ch; }).join(''); }
+
+function analyse(line, opts) {
+  opts = opts || {};
+  var table = buildTable(opts.corr !== false, opts.syn !== false);
+  if (!line.trim()) return { status: 'blank', readings: [] };
+  if (line.length > BATCH_MAX_LINE) return { status: 'error: line too long', readings: [] };
+  line = tidy(line);
+  var nfd = line.normalize('NFD');
+  var low = nfd.toLowerCase();
+  if (cps(low).length !== cps(nfd).length) return { status: 'error: case folding changed the length', readings: [] };
+  var cl = cluster(glyphs(cps(low)));
+  var ma = cl.map(function (_, i) { return metricalLength(cl, i); });
+  var orig = [], pos = 0, nc = cps(nfd);
+  ma.forEach(function (m) { var n = cps(m[0]).length; orig.push(nc.slice(pos, pos + n).join('')); pos += n; });
+  if (pos !== nc.length) return { status: 'error: cluster mismatch', readings: [] };
+  var lens = ma.map(function (m) { return m[1]; }).join('');
+  var vowels = lens.length;
+  if (vowels < 12 || vowels > 40) return { status: 'no scansion', readings: [] };
+  var ma2 = orig.map(function (o, i) { return [o, ma[i][1]]; });
+  var scans = bestScansions(lens, table);
+  var readings = scans.map(function (sc) {
+    var merge = mergeScansion(ma2, sc);
+    var ci = locateCaesura(merge);
+    var caesura = '';
+    if (ci !== null) caesura = splitLine(merge, ci).map(function (p) { return tidy(p.trim().normalize('NFC')); }).join(' // ');
+    var marked = merge;
+    if (ci !== null) {
+      marked = merge.slice();
+      var cz = merge[ci][0], sp = cz.indexOf(' ');
+      marked[ci] = [sp >= 0 ? cz.slice(0, sp + 1) + MARK + cz.slice(sp + 1) : cz + MARK, merge[ci][1], merge[ci][2]];
+    }
+    var syl = syllables(marked).map(function (s) {
+      return { text: tidy(s[0].normalize('NFC')), q: toQ(s[1]), foot: !!s[2] };
+    });
+    var plain = syl.map(function (s, n) {
+      var t = s.text.split(MARK).join('').trim();
+      return (n === 0 ? '' : (s.foot ? ' | ' : ' ')) + t;
+    }).join('');
+    if (syl.length) syl[syl.length - 1].q = 'x';                       // final syllable: anceps
+    var metre = qMap(sc.split(SKIPPED).join(''));
+    metre = metre.slice(0, -1) + 'x';
+    return { metre: metre, caesura: caesura, syllables: syl, plain: plain, layout: layoutOf(metre, syl) };
+  });
+  if (!readings.length) return { status: 'no scansion', readings: [] };
+  return { status: readings.length === 1 ? 'ok' : 'multiple readings (' + readings.length + ')', readings: readings };
+}
+
+/* rows in the same shape as the TSV files written by the Python runner */
+function rowsFor(num, line, opts) {
+  var txt = tidy(line.split('\t').join(' '));
+  var a;
+  try { a = analyse(line, opts); } catch (e) { return [[num, '', 'error: ' + e.message, txt, '', '', '']]; }
+  if (a.status === 'blank') return [[num, '', 'blank', txt, '', '', '']];
+  if (!a.readings.length) return [[num, '', a.status, txt, '', '', '']];
+  return a.readings.map(function (r, k) {
+    return [num, (k + 1) + '/' + a.readings.length, a.status, txt, r.metre, r.caesura, r.plain];
+  });
+}
+
+return { analyse: analyse, rowsFor: rowsFor, clean: tidy, MARK: MARK };
+})();
+
+/** The columns of the grid and of the file made from it, in order. */
+const HEXAMETER_COLUMNS = [
+  'accepted', 'urn', 'result', 'status', 'text',
+  'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
+  'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
+  'caesura',
+];
+
+/**
+ * A row of the grid: the values of `HEXAMETER_COLUMNS` (`accepted` is a boolean, the others strings) and `ref`, the
+ * reference of the passage in its text, which the filter uses and the file does not have.
+ * @typedef {{ref: string, accepted: boolean, [column: string]: string | boolean}} HexameterRow
+ */
+
+/**
+ * The URN of the scanned passage: that of the diplomatic text, with `scanned` for the name of the exemplar.
+ * @param {string} urn  e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.1`
+ */
+function scannedUrn(urn) { return urn.replace(/\.diplomatic:/, '.scanned:'); }
+
+/**
+ * The text that is scanned: the quantity marks of the diplomatic texts (`_`, `^` and `+`) left out, since they are not
+ * letters or word breaks, and runs of white space made one space.
+ * @param {string} text
+ */
+function cleanScanText(text) { return text.replace(/[_^+]/g, '').replace(/\s+/g, ' ').trim(); }
+
+/**
+ * Is the line accepted, until someone decides otherwise?  Only a line with one reading and no complaint.
+ * @param {string} status @param {string} result
+ */
+function defaultAccepted(status, result) { return status === 'ok' && result === '1/1'; }
+
+/**
+ * References of a diplomatic text that are lines to scan: all but the titles of books (`1.title`).
+ * @param {string[]} refs
+ */
+function hexameterRefs(refs) { return refs.filter(r => !/\.title$/.test(r)); }
+
+/**
+ * Scan one line: a row for each reading, or one row saying why there is none.
+ * @param {string} textUrn  The diplomatic text, ending in `:`.
+ * @param {string} ref
+ * @param {string} text
+ * @param {{corr?: boolean, syn?: boolean}} [opts]  Correption and synizesis, both allowed by default.
+ * @returns {HexameterRow[]}
+ */
+function scanPassage(textUrn, ref, text, opts = {}) {
+  const urn = scannedUrn(textUrn + ref);
+  const shown = Hexameter.clean(cleanScanText(text));
+  /** @param {string} status @param {string} [result] */
+  const failed = (status, result = '0/0') => {
+    /** @type {HexameterRow} */
+    const row = { ref, accepted: false, urn, result, status, text: shown, caesura: '' };
+    for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
+    return row;
+  };
+  if (!shown) return [failed('blank')];
+  let a;
+  try { a = Hexameter.analyse(shown, opts); } catch (e) { return [failed('error: ' + (/** @type {Error} */ (e).message || e))]; }
+  const readings = a.readings.filter((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.syllables.length === 6);
+  if (!readings.length) return [failed(a.readings.length ? 'error: the feet do not come out to six' : a.status)];
+  const status = readings.length === 1 ? 'ok' : `multiple readings (${readings.length})`;
+  return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
+    const result = `${k + 1}/${readings.length}`;
+    /** @type {HexameterRow} */
+    const row = { ref, accepted: defaultAccepted(status, result), urn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
+    return row;
+  });
+}
+
+/**
+ * The rows as delimited text, tabs between values and a header line.  A tab or line break inside a value becomes a space.
+ * @param {HexameterRow[]} rows
+ */
+function hexameterCex(rows) {
+  const value = (/** @type {HexameterRow} */ r, /** @type {string} */ c) =>
+    (c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
+  return HEXAMETER_COLUMNS.join('|') + '\n' + rows.map(r => HEXAMETER_COLUMNS.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
+}
+
+/**
+ * The rows for a passage reference: a book (`1`), a line (`1.1`) or a range (`1.1-1.10`, `1.1-10`, `1-3`).  An empty
+ * reference gives all the rows.  References are arbitrary strings: nothing is assumed about which comes first except
+ * the order of the text itself.  A range is the stretch of the text between its two ends, whichever of them the
+ * manuscript has first (a manuscript can have 1.2 before 1.1), and it includes every row in that stretch.
+ * A single book is the rows whose reference begins with that book and a dot, wherever they are.
+ * @param {HexameterRow[]} rows  In the order of the text.
+ * @param {string} input
+ * @returns {{rows: HexameterRow[]} | {error: string}}
+ */
+function filterScanRows(rows, input) {
+  if (!input.trim()) return { rows };
+  /** @type {string[]} */ const refs = [];
+  /** @type {Map<string, number>} */ const pos = new Map();
+  for (const r of rows) if (!pos.has(r.ref)) { pos.set(r.ref, refs.length); refs.push(r.ref); }
+  const [a, b] = splitReference(input);
+  if (!a) return { error: 'Enter a passage reference, for example 1.1-1.10.' };
+  const isBook = (/** @type {string} */ x) => /^\d+$/.test(x);
+  const between = (/** @type {number[]} */ ends) => {
+    const lo = Math.min(...ends), hi = Math.max(...ends);
+    return { rows: rows.filter(r => { const p = /** @type {number} */ (pos.get(r.ref)); return p >= lo && p <= hi; }) };
+  };
+  const text = { refs, pos };
+  if (isBook(a)) {
+    const first = bookBounds(text, a);
+    if (!first) return { error: `Book ${a} is not in this text.` };
+    if (b === undefined) return { rows: rows.filter(r => r.ref.startsWith(a + '.')) };
+    if (!isBook(b)) return { error: `A range of books needs a book number at both ends ("${a}-${b}").` };
+    const last = bookBounds(text, b);
+    if (!last) return { error: `Book ${b} is not in this text.` };
+    return between([first.first, first.last, last.first, last.last]);
+  }
+  const start = pos.get(a);
+  if (start === undefined) return { error: `Passage ${a} is not in this text.` };
+  if (b === undefined) return between([start]);
+  const cands = endCandidates(a, b);
+  const end = cands.map(c => pos.get(c)).find(p => p !== undefined);
+  if (end === undefined) return { error: `Passage ${cands[0]} is not in this text.` };
+  return between([start, end]);
+}
+
+/** Rows ordered by one column, as the table header sorts them. `dir` is 1 (ascending) or -1 (descending); any other value, or no
+ *  column, gives the rows in their original order (`order` maps a row to its position in the scan). Runs of digits inside values
+ *  compare as numbers (so `1.2` sorts before `1.10`) -- a convenience for reading a column, not passage order: a passage reference
+ *  is an arbitrary string, and only the order of the text (`order`) says which passage follows which; empty values come last whichever way the sort runs. The sort is stable. */
+const SORT_COLLATOR = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+function sortScanRows(rows, col, dir, order) {
+  const rank = r => (order && order.has(r) ? order.get(r) : 0);
+  const list = rows.slice();
+  if (!col || (dir !== 1 && dir !== -1)) return order ? list.sort((a, b) => rank(a) - rank(b)) : list;
+  const key = r => col === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[col] ?? '');
+  return list.sort((a, b) => {
+    const x = key(a), y = key(b);
+    if (x === '' && y !== '') return 1;
+    if (y === '' && x !== '') return -1;
+    return (SORT_COLLATOR.compare(x, y) * dir) || (rank(a) - rank(b));
+  });
+}
+
+/** The marks of the display: long, short and anceps (the last syllable of a line, and a few others). */
+const QUANTITY_MARKS = { '-': '\u2013', u: '\u23d1', x: '\u00d7' };
+
+/**
+ * The scansion of one line of text, syllable by syllable, for display.  Marks `_ ^ +` are removed first, as in the grid.
+ * `readings` has one entry for each way of scanning the line into six feet; each has its `syllables`
+ * (`text`; `q`, the quantity: `-` long, `u` short, `x` anceps; `foot`, true for the first syllable of a foot after the
+ * first; `wordEnd`, true when a word ends with the syllable), the `feet` patterns and `caesuraAfter`, the index of
+ * the syllable that the main caesura follows (-1 if none).  `status` is as in the grid: `ok`, `multiple readings (2)`,
+ * `no scansion`, `blank` or `error: …`.
+ * @param {string} line
+ * @param {object} [opts]
+ * @returns {{text: string, status: string, readings: {syllables: {text: string, q: string, foot: boolean, wordEnd: boolean}[], feet: string[], caesuraAfter: number}[]}}
+ */
+function scanLineDisplay(line, opts = {}) {
+  const text = Hexameter.clean(cleanScanText(line));
+  if (!text) return { text, status: 'blank', readings: [] };
+  let a;
+  try { a = Hexameter.analyse(text, opts); } catch (e) { return { text, status: 'error: ' + (/** @type {Error} */ (e).message || e), readings: [] }; }
+  const good = a.readings.filter((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.syllables.length === 6);
+  if (!good.length) return { text, status: a.readings.length ? 'error: the feet do not come out to six' : a.status, readings: [] };
+  const mark = Hexameter.MARK;
+  const readings = good.map((/** @type {any} */ r) => {
+    let caesuraAfter = -1;
+    const syllables = r.syllables.map((/** @type {any} */ s, /** @type {number} */ i) => {
+      if (caesuraAfter < 0 && s.text.indexOf(mark) >= 0) caesuraAfter = i;
+      const t = s.text.split(mark).join('');
+      return { text: t.trim(), q: s.q, foot: !!s.foot, wordEnd: /\s$/.test(t) };
+    });
+    return { syllables, feet: r.layout.feet, caesuraAfter };
+  });
+  return { text, status: readings.length === 1 ? 'ok' : `multiple readings (${readings.length})`, readings };
+}
+
+</script>
+<script>
+// hexametergrid.html: scans the meter of lines of Homeric verse typed or pasted into a box and shows each syllable with its
+// quantity above it. No release is read; the analyzer is src/hexameter.js.
+(() => {
+  const $ = id => document.getElementById(id);
+  const EXAMPLE = [
+    'Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος',
+    'οὐλομένην, ἣ μυρί᾽ Ἀχαιοῖς ἄλγε᾽ ἔθηκε,',
+    'πολλὰς δ᾽ ἰφθίμους ψυχὰς Ἄϊδι προΐαψεν',
+    'ἡρώων, αὐτοὺς δὲ ἑλώρια τεῦχε κύνεσσιν',
+    'οἰωνοῖσί τε πᾶσι, Διὸς δ᾽ ἐτελείετο βουλή,',
+  ].join('\n');
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+  let showCaesura = false;       // the main caesura is marked only if the user asks
+
+  function drawReading(r) {
+    const box = el('div', 'scan');
+    r.syllables.forEach((s, i) => {
+      const c = el('span', 'syl' + (s.foot ? ' foot' : '') + (s.wordEnd && i < r.syllables.length - 1 ? ' gap' : ''));
+      c.appendChild(el('span', 'q', QUANTITY_MARKS[s.q] || '?'));
+      const t = el('span', 't', s.text); t.lang = 'grc';
+      c.appendChild(t);
+      box.appendChild(c);
+      if (showCaesura && i === r.caesuraAfter) { const m = el('span', 'caes', '‖'); m.title = 'main caesura'; box.appendChild(m); }
+    });
+    return box;
+  }
+
+  function draw() {
+    const out = $('out');
+    out.textContent = '';
+    const input = $('input').value.split(/\r?\n/);
+    let lines = 0, ok = 0, multi = 0, none = 0;
+    input.forEach((raw, k) => {
+      if (!raw.trim()) return;
+      lines++;
+      const res = scanLineDisplay(raw);
+      const sec = el('section', 'line' + (res.status === 'ok' ? '' : res.readings.length ? ' multi' : ' none'));
+      const h = el('h2'); h.append(el('b', '', `Line ${k + 1}`), res.readings.length > 1 ? ` · ${res.status}` : '');
+      sec.appendChild(h);
+      if (!res.readings.length) { none++; sec.appendChild(el('p', 'problem', res.status === 'no scansion' ? 'No scansion.' : `No scansion (${res.status}).`)); const o = el('div', 'orig', res.text); o.lang = 'grc'; sec.appendChild(o); }
+      else {
+        if (res.readings.length === 1) ok++; else multi++;
+        res.readings.forEach((r, i) => {
+          if (res.readings.length > 1) sec.appendChild(el('h2', '', `Reading ${i + 1} of ${res.readings.length}`));
+          sec.appendChild(drawReading(r));
+        });
+      }
+      out.appendChild(sec);
+    });
+    $('summary').textContent = lines ? `${lines} ${lines === 1 ? 'line' : 'lines'}: ${ok} with one reading, ${multi} with several, ${none} without a scansion.` : '';
+  }
+
+  $('show-caesura').addEventListener('change', e => { showCaesura = e.target.checked; draw(); });
+  let timer = 0;
+  $('input').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(draw, 250); });
+  $('example').addEventListener('click', () => { $('input').value = EXAMPLE; draw(); });
+  $('clear').addEventListener('click', () => { $('input').value = ''; draw(); $('input').focus(); });
+})();
+
+</script>
+</body>
+</html>
