@@ -1,0 +1,103 @@
+import { HEXAMETER_COLUMNS } from './hexameter.js';
+
+// Reading and merging files of hexameter scansions (the files that hexametergrid-archive.html downloads): `|`-delimited
+// text with a header line of the columns of HEXAMETER_COLUMNS and a row for each reading of each passage.
+
+/**
+ * Rows from the text of a scansion file.  The header line names the columns (in any order, but all of them and no
+ * others); blank lines and lines beginning `//` are ignored.  `accepted` must be `true` or `false`.  Each row also
+ * has `ref`, the passage part of its URN.
+ * @param {string} text
+ * @returns {HexameterRow[]}
+ * @throws {Error} with a message naming the line, if the file is not a scansion file
+ */
+export function parseScanCex(text) {
+  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+  /** @type {string[] | null} */ let cols = null;
+  /** @type {HexameterRow[]} */ const rows = [];
+  lines.forEach((line, i) => {
+    if (!line.trim() || line.startsWith('//')) return;
+    const f = line.split('|');
+    if (!cols) {
+      const missing = HEXAMETER_COLUMNS.filter(c => !f.includes(c));
+      const extra = f.filter(c => !HEXAMETER_COLUMNS.includes(c));
+      if (missing.length || extra.length || new Set(f).size !== f.length) {
+        throw new Error(`line ${i + 1} is not the header line of a scansion file` +
+          (missing.length ? ` (missing: ${missing.join(', ')})` : extra.length ? ` (unknown: ${extra.join(', ')})` : ''));
+      }
+      cols = f;
+      return;
+    }
+    if (f.length !== cols.length) throw new Error(`line ${i + 1} has ${f.length} values, but the header has ${cols.length}`);
+    /** @type {any} */ const row = {};
+    cols.forEach((c, k) => { row[c] = f[k]; });
+    const a = String(row.accepted).trim().toLowerCase();
+    if (a !== 'true' && a !== 'false') throw new Error(`line ${i + 1}: accepted is "${row.accepted}", not true or false`);
+    row.accepted = a === 'true';
+    row.ref = String(row.urn).split(':').slice(4).join(':');
+    rows.push(row);
+  });
+  if (!cols) throw new Error('the file is empty (no header line)');
+  return rows;
+}
+
+// the analysis of syllables and meter: everything but `accepted` and the placement of the caesura
+const ANALYSIS_COLUMNS = HEXAMETER_COLUMNS.filter(c => c !== 'accepted' && c !== 'caesura');
+
+/** @param {HexameterRow[]} rows @returns {Map<string, HexameterRow[]>} the rows of each passage URN, in order of first appearance */
+function byPassage(rows) {
+  /** @type {Map<string, HexameterRow[]>} */ const m = new Map();
+  for (const r of rows) { const k = String(r.urn); if (!m.has(k)) m.set(k, []); /** @type {HexameterRow[]} */ (m.get(k)).push(r); }
+  return m;
+}
+const copy = (/** @type {HexameterRow[]} */ rows) => rows.map(r => Object.assign({}, r));
+
+/**
+ * Merge an old scansion file into a new one, passage by passage (a passage is identified by its URN; its rows are its
+ * readings).  For a passage in both files:
+ *  1. if the text differs, the new rows replace the old;
+ *  2. if the text is the same,
+ *     a. and the rows are identical except that an old row has `accepted` true and the new does not, the old rows are kept
+ *        (the same goes for rows identical in every column, including `accepted`, and for old false against new true:
+ *        an old decision stands when nothing else differs);
+ *     b. and the rows have the same analysis of syllables and meter (result, status, feet, syllables) and differ only in
+ *        the placement of the caesura, each old row is kept if its `accepted` is true, and replaced by the new row if not;
+ *     c. and the analyses differ in any other way (the number of readings, result, status, feet, syllables), the new rows replace the old.
+ * A passage only in the new file is added.  A passage only in the old file is kept.  The order is that of the new file,
+ * then the passages found only in the old file, in their order there.  Nothing is assumed about how references sort.
+ * @param {HexameterRow[]} oldRows
+ * @param {HexameterRow[]} newRows
+ * @returns {{rows: HexameterRow[], counts: Record<string, number>, changes: Record<string, string[]>}}
+ *   `changes` lists the URNs of the passages in each case: `added`, `replacedText`, `replacedAnalysis`,
+ *   `caesuraReplaced` (rule b, a new row replaces an old one that was not accepted), `caesuraKept` (rule b, accepted old rows kept; none replaced),
+ *   `acceptedKept` (rule a: an old row is accepted and the new is not), `acceptedDiffers` (same analysis; accepted differs the other way),
+ *   `unchanged` (identical), `onlyOld`.
+ */
+export function mergeScansions(oldRows, newRows) {
+  const oldBy = byPassage(oldRows), newBy = byPassage(newRows);
+  /** @type {Record<string, string[]>} */
+  const changes = { added: [], replacedText: [], replacedAnalysis: [], caesuraReplaced: [], caesuraKept: [], acceptedKept: [], acceptedDiffers: [], unchanged: [], onlyOld: [] };
+  /** @type {HexameterRow[]} */ const out = [];
+  for (const [urn, nw] of newBy) {
+    const old = oldBy.get(urn);
+    if (!old) { changes.added.push(urn); out.push(...copy(nw)); continue; }
+    if (old[0].text !== nw[0].text) { changes.replacedText.push(urn); out.push(...copy(nw)); continue; }
+    const same = old.length === nw.length && old.every((r, i) => ANALYSIS_COLUMNS.every(c => r[c] === nw[i][c]));
+    if (!same) { changes.replacedAnalysis.push(urn); out.push(...copy(nw)); continue; }
+    const caesuraDiffers = old.map((r, i) => r.caesura !== nw[i].caesura);
+    if (caesuraDiffers.some(Boolean)) {
+      const keep = old.map((r, i) => !caesuraDiffers[i] || r.accepted);      // rule b
+      (keep.every(Boolean) ? changes.caesuraKept : changes.caesuraReplaced).push(urn);
+      out.push(...copy(old.map((r, i) => (keep[i] ? r : nw[i]))));
+      continue;
+    }
+    if (old.every((r, i) => r.accepted === nw[i].accepted)) changes.unchanged.push(urn);
+    else if (old.some((r, i) => r.accepted && !nw[i].accepted)) changes.acceptedKept.push(urn);
+    else changes.acceptedDiffers.push(urn);
+    out.push(...copy(old));
+  }
+  for (const [urn, old] of oldBy) if (!newBy.has(urn)) { changes.onlyOld.push(urn); out.push(...copy(old)); }
+  const counts = Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v.length]));
+  counts.passages = new Set(out.map(r => r.urn)).size;
+  return { rows: out, counts, changes };
+}

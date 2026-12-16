@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Hexameter grid</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4;
+    --ok: #2e7d4f; --multi: #fff3d6; --none: #fde3df; --edited: #d8e8ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824;
+            --ok: #7fd49a; --multi: #4a3d1c; --none: #4f2520; --edited: #243d5e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  button, select, input { font: inherit; }
+  main { padding: 1rem; }
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; margin: 0 0 .6rem; }
+  .controls label { display: inline-flex; gap: .4rem; align-items: center; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; max-width: 60rem; }
+  .sr { position: absolute; left: -9999px; }
+  .empty { padding: 1rem; color: var(--muted); }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+<!-- @inline-style src/scan-grid.css -->
+</head>
+<body>
+<header>
+  <h1>Hexameter grid</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hexametergrid-archive/">Docs</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
+</div>
+
+<main id="app" hidden>
+  <div class="controls">
+    <label>Manuscript
+      <select id="ms"><option value="">Choose a manuscript…</option></select>
+    </label>
+    <label>Passage
+      <input type="text" id="filter" placeholder="1 or 1.1 or 1.1-1.10" aria-describedby="filter-msg" autocomplete="off" spellcheck="false" disabled>
+    </label>
+    <span id="filter-msg" role="alert"></span>
+    <label>Rows per page
+      <select id="size"><option>25</option><option selected>50</option><option>100</option><option>250</option></select>
+    </label>
+    <button type="button" id="unsort" hidden>Original order</button>
+    <button type="button" id="download" disabled>Download .cex</button>
+    <button type="button" id="download-filtered" hidden>Download the rows shown by the filter</button>
+  </div>
+  <p id="summary" aria-live="polite"><progress id="progress" max="1" value="0" hidden></progress> <span id="summary-text">Choose a manuscript to scan the meter of its diplomatic text of the <i>Iliad</i>.</span></p>
+  <div class="pager" id="pager-top" hidden></div>
+  <div class="tablewrap" id="gridwrap" hidden>
+    <table id="grid">
+      <caption class="sr">Scansion of the lines of the Iliad: one row for each reading of a line; the cells can be edited</caption>
+      <thead id="grid-head"></thead>
+      <tbody id="grid-body"></tbody>
+    </table>
+  </div>
+  <div class="pager" id="pager-bottom" hidden></div>
+  <footer>
+    The meter of the diplomatic text is scanned in your browser by a rule-based analyzer (correption and synizesis allowed). A line gets one row for each
+    reading it can have. <b>accepted</b> starts true for a line with exactly one reading (<code>ok</code>, <code>1/1</code>) and false for the others; tick it, or change any cell, as you check the lines.
+    The quantity marks <code>_ ^ +</code> of the diplomatic text are left out before scanning. Feet: <code>-uu</code> dactyl, <code>--</code> spondee, <code>-x</code> last foot.
+    <b>caesura</b> is the foot and the syllable of the foot that the main caesura follows: <code>3.1</code> is after the first syllable of the third foot.
+    Cells you change are outlined in blue; your edits are kept only until the page is closed, so download them first.
+  </footer>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/text-marks.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/iliad-scholia.js -->
+<!-- @inline src/hexameter.js -->
+<!-- @inline src/scan-grid.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/apps/hexametergrid-archive/app.js -->
+</body>
+</html>

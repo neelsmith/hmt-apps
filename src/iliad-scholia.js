@@ -98,7 +98,7 @@ export function splitReference(input) {
  * @param {string} a start
  * @param {string} b end as written
  */
-function endCandidates(a, b) {
+export function endCandidates(a, b) {
   const dot = a.indexOf('.');
   if (b.includes('.') || dot < 0) return [b];
   const book = a.slice(0, dot);
@@ -111,7 +111,7 @@ function endCandidates(a, b) {
 }
 
 /** First and last position of the passages in a book, or null. */
-function bookBounds(text, book) {
+export function bookBounds(text, book) {
   const prefix = book + '.';
   let first = -1, last = -1;
   for (let i = 0; i < text.refs.length; i++) {

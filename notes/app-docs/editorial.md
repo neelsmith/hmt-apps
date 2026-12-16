@@ -2,7 +2,7 @@
 
 ## Summary
 
-Version 0.3.2. The reader of `physical-text.html` (same page, same data), but each passage is shown as one interwoven text: the diplomatic text, with the differences of the normalized text beside it in coloured parentheses.
+Version 0.3.3. The reader of `physical-text.html` (same page, same data), but each passage is shown as one interwoven text: the diplomatic text, with the differences of the normalized text beside it in coloured parentheses.
 
 ## User options and display
 
