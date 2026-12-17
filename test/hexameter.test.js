@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  Hexameter, HEXAMETER_COLUMNS, scannedUrn, cleanScanText, defaultAccepted, hexameterRefs, scanPassage, hexameterCex, filterScanRows, sortScanRows, scanLineDisplay, QUANTITY_MARKS,
+  Hexameter, HEXAMETER_COLUMNS, scannedUrn, cleanScanText, defaultAccepted, hexameterRefs, scanPassage, hexameterCex, citeIdentifiers, scanMsId, defaultCollectionUrn, isScanCollectionUrn, filterScanRows, sortScanRows, scanLineDisplay, QUANTITY_MARKS,
 } from '../src/hexameter.js';
 import { parseRelease } from '../src/hmt-release.js';
 import { buildTextIndex } from '../src/text-index.js';
@@ -20,7 +20,7 @@ const feet = r => [1, 2, 3, 4, 5, 6].map(i => r['foot' + i]).join('|');
 const sylls = r => [1, 2, 3, 4, 5, 6].map(i => r['syll' + i]).join(' | ');
 
 test('the columns are those of the grid, in order', () => {
-  assert.equal(HEXAMETER_COLUMNS.join('|'), 'accepted|urn|result|status|text|foot1|foot2|foot3|foot4|foot5|foot6|syll1|syll2|syll3|syll4|syll5|syll6|caesura');
+  assert.equal(HEXAMETER_COLUMNS.join('|'), 'accepted|texturn|result|status|text|foot1|foot2|foot3|foot4|foot5|foot6|syll1|syll2|syll3|syll4|syll5|syll6|caesura');
 });
 
 test('scannedUrn names the exemplar scanned; the quantity marks and extra white space are not scanned', () => {
@@ -38,7 +38,7 @@ test('accepted is true only for one reading without a complaint', () => {
 test('Iliad 1.1: feet, syllables, caesura after the first syllable of the third foot', () => {
   const [r, ...more] = scanPassage(MS, '1.1', ILIAD[0]);
   assert.equal(more.length, 0);
-  assert.equal(r.urn, 'urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1');
+  assert.equal(r.texturn, 'urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1');
   assert.deepEqual([r.result, r.status, r.accepted, r.text], ['1/1', 'ok', true, ILIAD[0]]);
   assert.equal(feet(r), '-uu|-uu|--|-uu|-uu|-x');
   assert.equal(sylls(r), 'Μῆ νιν ἄ | ει δε θε | ὰ Πη | λη ϊ ά | δεω Ἀ χι | λῆ ος');
@@ -68,17 +68,45 @@ test('hexameterRefs leaves out the titles of books', () => {
   assert.deepEqual(hexameterRefs(['1.title', '1.1', '1.2', '6.386del', '2.title']), ['1.1', '1.2', '6.386del']);
 });
 
-test('hexameterCex: header line, then a line for each row; pipes, tabs and line breaks in a value are spaces', () => {
+const COLL = 'urn:cite2:hmt:msA-scansion.v1:';
+
+test('hexameterCex: header line with urn first, then a line for each row; pipes, tabs and line breaks in a value are spaces', () => {
   const rows = [...scanPassage(MS, '1.1', ILIAD[0]), ...scanPassage(MS, '1.3', ILIAD[2])];
   rows[1].text = 'a|b\tc\nd';
-  const lines = hexameterCex(rows).split('\n');
-  assert.equal(lines[0], HEXAMETER_COLUMNS.join('|'));
+  const lines = hexameterCex(rows, COLL).split('\n');
+  assert.equal(lines[0], ['urn', ...HEXAMETER_COLUMNS].join('|'));
   assert.equal(lines.length, 5);                                   // header, three rows, and the end of the last line
-  assert.ok(lines.slice(1, 4).every(l => l.split('|').length === HEXAMETER_COLUMNS.length));
-  assert.deepEqual(lines[1].split('|').slice(0, 4), ['true', 'urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1', '1/1', 'ok']);
-  assert.equal(lines[2].split('|')[4], 'a b c d');
-  assert.equal(lines[2].split('|')[0], 'false');
-  assert.equal(lines[1].split('|')[17], '3.1');
+  assert.ok(lines.slice(1, 4).every(l => l.split('|').length === HEXAMETER_COLUMNS.length + 1));
+  assert.deepEqual(lines[1].split('|').slice(0, 5), [COLL + '1', 'true', 'urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1', '1/1', 'ok']);
+  assert.equal(lines[2].split('|')[5], 'a b c d');
+  assert.equal(lines[2].split('|')[1], 'false');
+  assert.equal(lines[1].split('|')[18], '3.1');
+  assert.throws(() => hexameterCex(rows, 'urn:cite2:hmt:msA-scansion.v1:3'), /collection-level/);
+});
+
+test('citeIdentifiers: a number for each text URN in order, a letter sequence when a passage has several scansions', () => {
+  const rows = [...scanPassage(MS, '1.1', ILIAD[0]), ...scanPassage(MS, '1.2', ILIAD[1]), ...scanPassage(MS, '1.3', ILIAD[2]), ...scanPassage(MS, '1.4', ILIAD[3])];
+  assert.equal(rows.length, 5);
+  const ids = citeIdentifiers(rows);
+  assert.deepEqual(rows.map(r => ids.get(r)), ['1', '2', '3a', '3b', '4']);
+  // numbers follow the order of the rows, not the references
+  const swapped = [rows[1], rows[0]];
+  assert.deepEqual(swapped.map(r => citeIdentifiers(swapped).get(r)), ['1', '2']);
+  // many readings: z is followed by aa
+  const many = Array.from({ length: 28 }, () => ({ texturn: 'x' }));
+  const m = citeIdentifiers(many);
+  assert.deepEqual([many[0], many[25], many[26], many[27]].map(r => m.get(r)), ['1a', '1z', '1aa', '1ab']);
+  // a part of the rows keeps the identifiers it has in the whole
+  const part = hexameterCex([rows[3], rows[4]], COLL, rows).split('\n');
+  assert.deepEqual([part[1].split('|')[0], part[2].split('|')[0]], [COLL + '3b', COLL + '4']);
+});
+
+test('the collection URN: the default from the text URN, and what is a collection-level URN', () => {
+  assert.equal(scanMsId('urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1'), 'msA');
+  assert.equal(scanMsId('nonsense'), '');
+  assert.equal(defaultCollectionUrn('msA'), COLL);
+  assert.ok(isScanCollectionUrn(COLL));
+  for (const bad of ['', 'urn:cite2:hmt:msA-scansion.v1', 'urn:cite2:hmt:msA-scansion.v1:3', 'urn:cts:greekLit:tlg0012.tlg001:', 'urn:cite2:hmt:msA scansion.v1:']) assert.ok(!isScanCollectionUrn(bad), bad);
 });
 
 test('filterScanRows: a book, a line, a range, and what is not a passage', () => {
@@ -121,7 +149,7 @@ test('real release: the diplomatic Iliad of the Venetus A is scanned, mostly wit
   const one = rows.filter(r => r.status === 'ok').length;
   assert.ok(one > 0.9 * refs.length, `${one} of ${refs.length} lines have one reading`);
   for (const r of rows) {
-    assert.equal(r.accepted, r.status === 'ok' && r.result === '1/1', r.urn);
+    assert.equal(r.accepted, r.status === 'ok' && r.result === '1/1', r.texturn);
     assert.match(r.result, /^\d+\/\d+$/);
     if (r.result !== '0/0') {
       assert.deepEqual([1, 2, 3, 4, 5, 6].map(i => r['foot' + i]).map(f => /^(-uu|--|-x)$/.test(f)), [true, true, true, true, true, true], `${r.ref} ${r.result}`);

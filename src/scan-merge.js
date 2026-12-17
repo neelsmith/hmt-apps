@@ -4,8 +4,9 @@ import { HEXAMETER_COLUMNS } from './hexameter.js';
 // text with a header line of the columns of HEXAMETER_COLUMNS and a row for each reading of each passage.
 
 /**
- * Rows from the text of a scansion file.  The header line names the columns (in any order, but all of them and no
- * others); blank lines and lines beginning `//` are ignored.  `accepted` must be `true` or `false`.  Each row also
+ * Rows from the text of a scansion file (the file of hexametergrid-archive.html, whose header line starts `urn|accepted|texturn|…`; an older
+ * file without `urn`, whose `urn` column holds the text URN, is read as well).  The header line names the columns (in any order, but all of them and no
+ * others, except an optional `urn`, the row's CITE2 URN); blank lines and lines beginning `//` are ignored.  `accepted` must be `true` or `false`.  Each row also
  * has `ref`, the passage part of its URN.
  * @param {string} text
  * @returns {HexameterRow[]}
@@ -19,8 +20,11 @@ export function parseScanCex(text) {
     if (!line.trim() || line.startsWith('//')) return;
     const f = line.split('|');
     if (!cols) {
+      // a file made before the `texturn` column existed has the text URN in `urn` and no collection URN
+      if (f.includes('urn') && !f.includes('texturn')) f[f.indexOf('urn')] = 'texturn';
+      const allowed = ['urn', ...HEXAMETER_COLUMNS];
       const missing = HEXAMETER_COLUMNS.filter(c => !f.includes(c));
-      const extra = f.filter(c => !HEXAMETER_COLUMNS.includes(c));
+      const extra = f.filter(c => !allowed.includes(c));
       if (missing.length || extra.length || new Set(f).size !== f.length) {
         throw new Error(`line ${i + 1} is not the header line of a scansion file` +
           (missing.length ? ` (missing: ${missing.join(', ')})` : extra.length ? ` (unknown: ${extra.join(', ')})` : ''));
@@ -34,7 +38,8 @@ export function parseScanCex(text) {
     const a = String(row.accepted).trim().toLowerCase();
     if (a !== 'true' && a !== 'false') throw new Error(`line ${i + 1}: accepted is "${row.accepted}", not true or false`);
     row.accepted = a === 'true';
-    row.ref = String(row.urn).split(':').slice(4).join(':');
+    row.ref = String(row.texturn).split(':').slice(4).join(':');
+    if (row.urn !== undefined && !/^urn:cite2:[^:\s]+:[^:\s]+:[^:\s]+$/.test(row.urn)) delete row.urn;   // only a CITE2 URN is kept, and only to find the collection
     rows.push(row);
   });
   if (!cols) throw new Error('the file is empty (no header line)');
@@ -42,12 +47,21 @@ export function parseScanCex(text) {
 }
 
 // the analysis of syllables and meter: everything but `accepted` and the placement of the caesura
+/**
+ * The collection URN of the first row with a CITE2 URN in its `urn` column (the identifier removed), or ''.
+ * @param {HexameterRow[]} rows
+ */
+export function collectionOfRows(rows) {
+  const r = rows.find(x => typeof x.urn === 'string');
+  return r ? String(r.urn).replace(/[^:]*$/, '') : '';
+}
+
 const ANALYSIS_COLUMNS = HEXAMETER_COLUMNS.filter(c => c !== 'accepted' && c !== 'caesura');
 
 /** @param {HexameterRow[]} rows @returns {Map<string, HexameterRow[]>} the rows of each passage URN, in order of first appearance */
 function byPassage(rows) {
   /** @type {Map<string, HexameterRow[]>} */ const m = new Map();
-  for (const r of rows) { const k = String(r.urn); if (!m.has(k)) m.set(k, []); /** @type {HexameterRow[]} */ (m.get(k)).push(r); }
+  for (const r of rows) { const k = String(r.texturn); if (!m.has(k)) m.set(k, []); /** @type {HexameterRow[]} */ (m.get(k)).push(r); }
   return m;
 }
 const copy = (/** @type {HexameterRow[]} */ rows) => rows.map(r => Object.assign({}, r));
@@ -98,6 +112,6 @@ export function mergeScansions(oldRows, newRows) {
   }
   for (const [urn, old] of oldBy) if (!newBy.has(urn)) { changes.onlyOld.push(urn); out.push(...copy(old)); }
   const counts = Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v.length]));
-  counts.passages = new Set(out.map(r => r.urn)).size;
+  counts.passages = new Set(out.map(r => r.texturn)).size;
   return { rows: out, counts, changes };
 }

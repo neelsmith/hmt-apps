@@ -1,6 +1,6 @@
 /* The scansion grid (src/scan-grid.js). Uses the page variables --line --panel --head --muted --err --multi --none --edited --focus. */
 #filter { width: 11rem; }
-#filter-msg { color: var(--err); font-size: .875rem; }
+#filter-msg, #collection-msg { color: var(--err); font-size: .875rem; }
 #summary { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; min-height: 1.3em; }
 progress { width: 14rem; vertical-align: middle; }
 .pager { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .5rem 0; font-size: .9rem; }

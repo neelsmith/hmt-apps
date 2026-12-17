@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Read scanned text by MS page</title>
+<!-- @inline-style src/apps/physical-text/style.css -->
+<!-- @inline-style src/page-text.css -->
+<!-- @inline-style src/scan-view.css -->
+<!-- @inline-style src/apps/scansion/style.css -->
+</head>
+<body data-texts="any" data-scansion="true">
+<main>
+  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/scansion/">Docs</a></p>
+  <h1>Read scanned text by MS page</h1>
+  <p class="sub">Choose a manuscript and one of its texts, name a passage, and read it in the context of the manuscript page it is on. On a page, each scholion is shown with the <em>Iliad</em> line it comments on, and each line says how many scholia comment on it. An <em>Iliad</em> line that has an accepted scansion in the release is shown scanned: the metrical value of each syllable (<b>–</b> long, <b>⏑</b> short, <b>×</b> anceps) above its text. A line with no accepted scansion is shown as plain text with a red dotted underline.</p>
+
+  <div class="card" id="loading-panel">
+    <p id="status" role="status">Loading the current HMT release…</p>
+    <div id="load-error" hidden></div>
+    <div id="drop" hidden>
+      Load a release file you have saved (<code>hmt-current.cex</code>): drop it here or
+      <input type="file" id="file" accept=".cex,.txt,text/plain">
+    </div>
+  </div>
+
+  <form class="card" id="form" autocomplete="off">
+    <div class="field">
+      <label for="codex">Manuscript</label>
+      <select id="codex" disabled></select>
+    </div>
+    <div class="field">
+      <label for="version">Text</label>
+      <select id="version" disabled></select>
+    </div>
+    <div class="field" id="kind-field" hidden>
+      <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
+    </div>
+    <div class="field">
+      <div class="row">
+        <div>
+          <label for="ref">Passage</label>
+          <input type="text" id="ref" value="1.1-1.10" spellcheck="false" aria-describedby="ref-hint" disabled>
+        </div>
+        <div class="shrink"><button class="go" id="go" disabled>Show</button></div>
+      </div>
+      <p class="hint" id="ref-hint">
+        A line (<span class="examples"><button type="button">1.5</button></span>),
+        a range (<span class="examples"><button type="button">1.1-1.10</button></span>),
+        or a whole book (<span class="examples"><button type="button">1</button></span>).
+        Lines follow the order of the edition.
+      </p>
+      <p class="hint" id="coverage"></p>
+      <p id="error" role="alert"></p>
+    </div>
+  </form>
+
+  <section id="results" hidden aria-live="polite">
+    <p id="summary"></p>
+    <p id="notes"></p>
+    <div class="passages" id="passages"></div>
+  </section>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/text-marks.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/locate.js -->
+<!-- @inline src/iliad-scholia.js -->
+<!-- @inline src/propernames.js -->
+<!-- @inline src/abstract-text.js -->
+<!-- @inline src/hexameter.js -->
+<!-- @inline src/scan-view.js -->
+<!-- @inline src/scansion-data.js -->
+<!-- @inline src/page-view.js -->
+<!-- @inline src/code-spans.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/physical-text/app.js -->
+</body>
+</html>

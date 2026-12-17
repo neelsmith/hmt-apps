@@ -64,6 +64,10 @@
     <label>Rows per page
       <select id="size"><option>25</option><option selected>50</option><option>100</option><option>250</option></select>
     </label>
+    <label>Collection URN
+      <input type="text" id="collection" size="34" placeholder="urn:cite2:hmt:msA-scansion.v1:" aria-describedby="collection-msg" autocomplete="off" spellcheck="false" disabled>
+    </label>
+    <span id="collection-msg" role="alert"></span>
     <button type="button" id="unsort" hidden>Original order</button>
     <button type="button" id="download" disabled>Download .cex</button>
     <button type="button" id="download-filtered" hidden>Download the rows shown by the filter</button>

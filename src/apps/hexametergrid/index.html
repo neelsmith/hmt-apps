@@ -35,18 +35,12 @@
   .line.none { background: var(--none); }
   .line h2 { font-size: .8125rem; font-weight: normal; color: var(--muted); margin: 0 0 .3rem; }
   .line h2 b { color: var(--fg); }
-  .scan { display: flex; flex-wrap: wrap; align-items: flex-end; margin: .2rem 0 .5rem; }
-  .syl { display: inline-flex; flex-direction: column; align-items: center; padding: 0 .08rem; min-width: .9rem; }
-  .syl .q { font-size: 1.05rem; line-height: 1.2; color: var(--accent); font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; }
-  .syl .t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
-  .syl.foot { border-left: 1px solid var(--foot); margin-left: .25rem; padding-left: .3rem; }
-  .syl.gap { margin-right: .5rem; }
-  .caes { align-self: stretch; display: flex; align-items: center; color: var(--caes); font-weight: bold; padding: 0 .1rem; }
   .problem { color: var(--err); margin: 0; }
   .orig { font: 1.1rem/1.4 "Gentium Plus", "Cardo", "Palatino Linotype", serif; }
   footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
   @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
 </style>
+<!-- @inline-style src/scan-view.css -->
 </head>
 <body>
 <header>
@@ -73,6 +67,7 @@
 </main>
 
 <!-- @inline src/hexameter.js -->
+<!-- @inline src/scan-view.js -->
 <!-- @inline src/apps/hexametergrid/app.js -->
 </body>
 </html>

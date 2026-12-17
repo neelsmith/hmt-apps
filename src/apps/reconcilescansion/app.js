@@ -60,6 +60,7 @@
     const m = mergeScansions(oldRows, newRows);
     report(m, { old: files.old.name, new: files.new.name });
     $('edit').hidden = false;
-    grid.load(m.rows, { label: 'Merged', lines: m.counts.passages, fileBase: files.new.name.replace(/\.[^.]*$/, '') + '-merged' });
+    grid.load(m.rows, { label: 'Merged', lines: m.counts.passages, fileBase: files.new.name.replace(/\.[^.]*$/, '') + '-merged',
+      collection: collectionOfRows(newRows) || collectionOfRows(oldRows) || defaultCollectionUrn(scanMsId(m.rows[0] ? m.rows[0].texturn : '')) });
   });
 })();

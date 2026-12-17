@@ -69,7 +69,7 @@
     }
     bar.hidden = true;
     scanning = false;
-    grid.load(rows, { label, lines: refs.length, fileBase: `hexameter-${msId}` });
+    grid.load(rows, { label, lines: refs.length, fileBase: `hexameter-${msId}`, collection: defaultCollectionUrn(msId) });
     setStatus(`${rel.library.name}: ${label} scanned`);
   }
 

@@ -1,0 +1,4 @@
+/* Lines of the Iliad in scansion.html */
+.scan-missing, .scan-stale { border-bottom: 2px dotted #c0392b; background: rgba(192, 57, 43, .09); }
+.scan-stale { border-bottom-color: #c98a00; background: rgba(201, 138, 0, .11); }
+.greek .sc-line, .text .sc-line { vertical-align: bottom; }

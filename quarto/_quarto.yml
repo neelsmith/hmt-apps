@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.24.0"
+version: "0.25.0"
 metadata:
   date: today
   
@@ -56,11 +56,12 @@ website:
           - "---"
           - docs/images/index.qmd
           - "---"          
-          - docs/iliad-scholia/index.qmd
+          - docs/physical-text/index.qmd
+          - docs/abstract-text/index.qmd
           - docs/all-scholia/index.qmd
           - docs/editorial/index.qmd   
           - docs/iliad-scholia-columns/index.qmd       
-          - docs/abstract-text/index.qmd
+          - docs/scansion/index.qmd
           - "---"
           - docs/stringsearch/index.qmd
           - docs/stringcounter/index.qmd
@@ -83,4 +84,5 @@ website:
           - docs/hexametergrid-archive/index.qmd
           - docs/reconcilescansion/index.qmd
           - "---"
+          - docs/collectiondocumenter/index.qmd
           - docs/hexametergrid/index.qmd

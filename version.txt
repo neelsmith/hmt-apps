@@ -11,6 +11,7 @@ abstract-text.html  0.1.0
 all-scholia.html    0.4.3
 editorial.html  0.3.3
 iliad-scholia-columns.html  0.1.2
+scansion.html   0.1.0
 
 
 // text searching
@@ -35,8 +36,9 @@ hmt-mom-viz.html    0.1.1
 // editing
 hmt-mom.html    0.4.1
 archive.html    0.1.1
-hexametergrid-archive.html  0.1.0
-reconcilescansion.html  0.1.0
+hexametergrid-archive.html  0.1.1
+reconcilescansion.html  0.1.1
 
 // utilities
+collectiondocumenter.html   0.1.0
 hexametergrid.html  0.1.0

@@ -1,11 +1,11 @@
-// The editable, sortable, paged table of scansion rows, with a filter by passage and a download as delimited text (.cex),
+// The editable, sortable, paged table of scansion rows, with a filter by passage and a download as delimited text (.cex), in which each row has a CITE2 URN in the collection that the user names,
 // shared by hexametergrid-archive.html and reconcilescansion.html.  The page supplies the markup (ids: filter, filter-msg,
-// size, unsort, download, download-filtered, summary-text, pager-top, pager-bottom, gridwrap, grid, grid-head, grid-body)
+// size, collection, collection-msg, unsort, download, download-filtered, summary-text, pager-top, pager-bottom, gridwrap, grid, grid-head, grid-body)
 // and the styles in src/scan-grid.css.  The page decides when there are rows (`load`) and when there are none (`clear`).
 
 /**
  * @param {{unit?: string}} [options]  `unit`: what a row's passages are called in the summary line (default `lines`).
- * @returns {{load: (rows: HexameterRow[], info: {label: string, lines: number, fileBase: string}) => void, clear: () => void, readonly dirty: boolean}}
+ * @returns {{load: (rows: HexameterRow[], info: {label: string, lines: number, fileBase: string, collection: string}) => void, clear: () => void, readonly dirty: boolean}}
  */
 export function createScanGrid(options = {}) {
   const unit = options.unit || 'lines';
@@ -141,7 +141,7 @@ export function createScanGrid(options = {}) {
         } else {
           td.contentEditable = PLAIN ? 'plaintext-only' : 'true';
           td.spellcheck = false;
-          td.className = c === 'urn' ? 'urn' : c === 'text' ? 'text' : /^syll/.test(c) ? 'syll' : 'mono';
+          td.className = c === 'texturn' ? 'urn' : c === 'text' ? 'text' : /^syll/.test(c) ? 'syll' : 'mono';
           if (GREEK.has(c)) td.lang = 'grc';
           td.textContent = String(r[c] ?? '');
         }
@@ -208,8 +208,18 @@ export function createScanGrid(options = {}) {
     });
   }
 
+  function collectionProblem() {
+    const c = $('collection').value.trim();
+    const msg = isScanCollectionUrn(c) ? '' : 'Enter a collection-level CITE2 URN, like urn:cite2:hmt:msA-scansion.v1:';
+    $('collection-msg').textContent = msg;
+    return msg ? '' : c;
+  }
+  $('collection').addEventListener('input', collectionProblem);
+
   function download(list, name) {
-    const blob = new Blob([hexameterCex(list)], { type: 'text/plain;charset=utf-8' });
+    const collection = collectionProblem();
+    if (!collection) { $('collection').focus(); return; }
+    const blob = new Blob([hexameterCex(list, collection, rows)], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click();
@@ -225,6 +235,7 @@ export function createScanGrid(options = {}) {
     orig = new WeakMap(); order = new Map();
     rows.forEach((r, i) => { orig.set(r, Object.assign({}, r)); order.set(r, i); });
     $('filter').disabled = false; $('download').disabled = false;
+    $('collection').disabled = false; $('collection').value = info.collection; $('collection-msg').textContent = '';
     $('filter').value = '';
     applyFilter();
   }
@@ -236,6 +247,7 @@ export function createScanGrid(options = {}) {
     $('unsort').hidden = true;
     $('filter').disabled = true; $('filter').value = ''; $('filter-msg').textContent = '';
     $('download').disabled = true; $('download-filtered').hidden = true;
+    $('collection').disabled = true; $('collection').value = ''; $('collection-msg').textContent = '';
     $('gridwrap').hidden = true;
     for (const id of ['pager-top', 'pager-bottom']) $(id).hidden = true;
   }

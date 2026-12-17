@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="0.1.0">
+<title>Collection documenter</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --head: #f1ede4; --warn: #7a5a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --head: #2c2824; --warn: #e8c46a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 1.5rem 0 .4rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  button, select, input { font: inherit; }
+  main { padding: 1rem; max-width: 80rem; }
+  .hint { color: var(--muted); font-size: .875rem; margin: .2rem 0 .5rem; }
+  .err { color: var(--err); margin: .3rem 0; }
+  .notes { margin: .3rem 0; padding-left: 1.2rem; color: var(--warn); font-size: .9rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .4rem 0; }
+  #collection { width: min(40rem, 100%); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .tablewrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: .25rem .5rem; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  thead th { background: var(--head); font-size: .8125rem; white-space: nowrap; }
+  td input[type=text], td select { width: 100%; min-width: 8rem; padding: .15rem .3rem; border: 1px solid transparent; border-radius: 4px; background: transparent; color: inherit; }
+  td input[type=text]:hover, td select:hover, td input[type=text]:focus { border-color: var(--line); background: var(--bg); }
+  td.fixed { font: .8125rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; color: var(--muted); }
+  details { margin: .75rem 0; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; overflow: auto; max-height: 24rem; font-size: .8125rem; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; max-width: 60rem; }
+  .sr { position: absolute; left: -9999px; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Collection documenter</h1>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/collectiondocumenter/">Docs</a></span>
+</header>
+
+<main>
+  <p>Load a <code>|</code>-delimited table with a header line that could be the content of a <code>#!citedata</code> block, then fill in the
+  <code>#!citeproperties</code>, <code>#!citecollections</code> and <code>#!datamodels</code> blocks that document it, and download them as a CEX file.</p>
+
+  <h2>1. The data</h2>
+  <div class="row"><label for="file">Table of data:</label> <input type="file" id="file" accept=".cex,.txt,.csv,text/plain"></div>
+  <p class="err" id="problem" role="alert"></p>
+  <p class="hint" id="data-summary"></p>
+
+  <div id="work" hidden>
+    <h2>2. The collection</h2>
+    <div class="row">
+      <label for="collection">Collection URN</label>
+      <input type="text" id="collection" autocomplete="off" spellcheck="false" aria-describedby="collection-msg">
+    </div>
+    <p class="hint" id="collection-guess"></p>
+    <p class="err" id="collection-msg" role="alert"></p>
+    <ul class="notes" id="notes"></ul>
+
+    <h2>3. Properties (<code>#!citeproperties</code>)</h2>
+    <p class="hint">One row for each column of the data. The property URN is the collection URN with the column name added. Choose the type of each property; label and authority list are yours to fill in.</p>
+    <div class="tablewrap"><table>
+      <caption class="sr">Properties of the collection</caption>
+      <thead><tr><th scope="col">Property</th><th scope="col">Label</th><th scope="col">Type</th><th scope="col">Authority list</th></tr></thead>
+      <tbody id="props"></tbody>
+    </table></div>
+
+    <h2>4. Collection (<code>#!citecollections</code>)</h2>
+    <p class="hint">The labelling and ordering properties are chosen from the properties above.</p>
+    <div class="tablewrap"><table>
+      <caption class="sr">The collection</caption>
+      <thead><tr><th scope="col">URN</th><th scope="col">Description</th><th scope="col">Labelling property</th><th scope="col">Ordering property</th><th scope="col">License</th></tr></thead>
+      <tbody id="coll"></tbody>
+    </table></div>
+
+    <h2>5. Data model (<code>#!datamodels</code>)</h2>
+    <div class="tablewrap"><table>
+      <caption class="sr">The data model of the collection</caption>
+      <thead><tr><th scope="col">Collection</th><th scope="col">Model</th><th scope="col">Label</th><th scope="col">Description</th></tr></thead>
+      <tbody id="model"></tbody>
+    </table></div>
+
+    <h2>6. Export</h2>
+    <div class="row">
+      <label><input type="checkbox" id="include-data"> Include the original data as a <code>#!citedata</code> block</label>
+      <button type="button" id="download">Download CEX</button>
+    </div>
+    <details><summary>Preview of the file</summary><pre id="preview"></pre></details>
+  </div>
+
+  <footer>
+    The file has a <code>#!datamodels</code>, a <code>#!citecollections</code> and a <code>#!citeproperties</code> block, in that order, each after a blank line, and, if you ask for it, the
+    <code>#!citedata</code> block last. Nothing is sent anywhere: the data is read in your browser. A <code>|</code> or line break typed into a cell is saved as a space.
+  </footer>
+</main>
+
+<script>
+// Helpers for collectiondocumenter.html: reading a table that could be the content of a `#!citedata` block, guessing the
+// collection it belongs to, and writing the `#!datamodels`, `#!citecollections` and `#!citeproperties` blocks (and
+// optionally the `#!citedata` block) that document it.
+
+/** Is this a collection-level CITE2 URN (`urn:cite2:<namespace>:<collection>:`, nothing after the last colon)? @param {string} s */
+function isCiteCollectionUrn(s) { return /^urn:cite2:[^:\s]+:[^:\s]+:$/.test(s); }
+
+/** Is this an object-level CITE2 URN (`urn:cite2:<namespace>:<collection>:<object>`)? @param {string} s */
+function isCiteObjectUrn(s) { return /^urn:cite2:[^:\s]+:[^:\s]+:[^:\s]+$/.test(s); }
+
+/**
+ * The URN of a property of a collection: the collection URN without its last colon, a period, the property name and a colon.
+ * @param {string} collection  `urn:cite2:citebl:burney86pages.v1:`
+ * @param {string} name        `sequence`
+ * @returns {string}           `urn:cite2:citebl:burney86pages.v1.sequence:`
+ */
+function propertyUrn(collection, name) { return collection.replace(/:$/, '') + '.' + name + ':'; }
+
+/**
+ * A table of delimited text with a header line.  Blank lines and lines beginning `//` are ignored, and so is a first
+ * line that is the heading `#!citedata`.
+ * @param {string} text
+ * @param {string} [delimiter]
+ * @returns {{header: string[], rows: string[][], lines: string[]}}  `lines` are the header line and the rows as written.
+ * @throws {Error} naming the line, if the table is empty, has a repeated or empty column name, or a row of the wrong length
+ */
+function parseCitedata(text, delimiter = '|') {
+  /** @type {string[]} */ const lines = [];
+  /** @type {number[]} */ const numbers = [];
+  text.replace(/^\uFEFF/, '').split(/\r?\n/).forEach((l, i) => {
+    if (!l.trim() || l.startsWith('//')) return;
+    if (!lines.length && l.trim() === '#!citedata') return;
+    lines.push(l); numbers.push(i + 1);
+  });
+  if (!lines.length) throw new Error('the file has no header line');
+  const header = lines[0].split(delimiter).map(h => h.trim());
+  if (header.some(h => !h)) throw new Error('the header line has an empty column name');
+  const dup = header.find((h, i) => header.indexOf(h) !== i);
+  if (dup) throw new Error(`the header line names the column "${dup}" twice`);
+  const rows = lines.slice(1).map((l, i) => {
+    const f = l.split(delimiter);
+    if (f.length !== header.length) throw new Error(`line ${numbers[i + 1]} has ${f.length} values, but the header has ${header.length}`);
+    return f;
+  });
+  return { header, rows, lines };
+}
+
+/**
+ * Guess the collection of the data: the column that holds object-level CITE2 URNs in every row (the one called `urn` if
+ * there are several), and the collection part of its values.
+ * @param {string[]} header
+ * @param {string[][]} rows
+ * @returns {{collection: string, column: string, mixed: boolean, outside: number}}
+ *   `collection` is '' if no column holds object-level URNs in every row; `mixed` is true when the rows name more than one
+ *   collection (the commonest is returned) and `outside` how many rows are not in it.
+ */
+function guessCollection(header, rows) {
+  const none = { collection: '', column: '', mixed: false, outside: 0 };
+  if (!rows.length) return none;
+  const candidates = header.map((h, i) => ({ h, i })).filter(({ i }) => rows.every(r => isCiteObjectUrn(r[i].trim())));
+  const pick = candidates.find(c => c.h.toLowerCase() === 'urn') || candidates[0];
+  if (!pick) return none;
+  /** @type {Map<string, number>} */ const counts = new Map();
+  for (const r of rows) { const c = r[pick.i].trim().replace(/[^:]*$/, ''); counts.set(c, (counts.get(c) || 0) + 1); }
+  const [collection, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return { collection, column: pick.h, mixed: counts.size > 1, outside: rows.length - n };
+}
+
+/**
+ * A type for a column, from its values: `number` if every value is a number, `boolean` if every value is true or false,
+ * otherwise `string`.
+ * @param {string[]} values
+ */
+function guessType(values) {
+  const v = values.map(x => x.trim());
+  if (v.length && v.every(x => /^-?\d+(\.\d+)?$/.test(x))) return 'number';
+  if (v.length && v.every(x => /^(true|false)$/i.test(x))) return 'boolean';
+  return 'string';
+}
+
+const PROPERTY_TYPES = ['string', 'number', 'boolean'];
+
+/** A cell of a delimited block: the delimiter, tabs and line breaks become spaces. @param {string} s */
+const cell = s => String(s ?? '').replace(/\s*[|\t\r\n]+\s*/g, ' ').trim();
+
+/**
+ * The text of a CEX file documenting a collection: a `#!datamodels` block, a `#!citecollections` block and a
+ * `#!citeproperties` block, in that order, each (after the first) preceded by a blank line, and the `#!citedata` block last, if asked for.
+ * @param {{
+ *   collection: string,
+ *   model: {model: string, label: string, description: string},
+ *   collectionRow: {description: string, labelling: string, ordering: string, license: string},
+ *   properties: {name: string, label: string, type: string, authority: string}[],
+ *   data?: {lines: string[]} | null
+ * }} doc  `labelling` and `ordering` are property names (or ''); they are written as property URNs.
+ * @returns {string}
+ */
+function documentationCex(doc) {
+  const c = doc.collection;
+  const urnOf = (/** @type {string} */ name) => (name ? propertyUrn(c, name) : '');
+  const line = (/** @type {string[]} */ f) => f.map(cell).join('|');
+  const blocks = [
+    ['#!datamodels', 'Collection|Model|Label|Description', line([c, doc.model.model, doc.model.label, doc.model.description])],
+    ['#!citecollections', 'URN|Description|Labelling property|Ordering property|License',
+      line([c, doc.collectionRow.description, urnOf(doc.collectionRow.labelling), urnOf(doc.collectionRow.ordering), doc.collectionRow.license])],
+    ['#!citeproperties', 'Property|Label|Type|Authority list',
+      doc.properties.map(p => line([urnOf(p.name), p.label, p.type, p.authority])).join('\n')],
+  ];
+  if (doc.data) blocks.push(['#!citedata', doc.data.lines[0], doc.data.lines.slice(1).join('\n')]);
+  return blocks.map(([h, head, body]) => [h, head, body].filter(x => x !== '').join('\n')).join('\n\n') + '\n';
+}
+
+</script>
+<script>
+// collectiondocumenter.html: from a table that could be the content of a `#!citedata` block, composes the `#!citeproperties`,
+// `#!citecollections` and `#!datamodels` blocks that document it, in editable tables, and writes them as a CEX file.
+// The logic that does not need the page is in src/cite-docs.js.
+(function () {
+  const $ = id => document.getElementById(id);
+  const n = x => x.toLocaleString('en');
+  const NO_LICENSE = 'CC-attribution-share-alike';
+
+  /** @type {{header: string[], rows: string[][], lines: string[]} | null} */ let data = null;
+  let fileName = '';
+  let guess = { collection: '', column: '', mixed: false, outside: 0 };
+  let collection = '';
+  /** @type {{name: string, label: string, type: string, authority: string}[]} */ let props = [];
+  let coll = { description: '', labelling: '', ordering: '', license: NO_LICENSE };   // labelling and ordering are property names
+  let model = { model: '', label: '', description: '' };
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const fixed = text => el('td', 'fixed', text);
+  const valid = () => isCiteCollectionUrn(collection);
+
+  function textCell(value, label, onChange) {
+    const td = el('td'), i = el('input'); i.type = 'text'; i.value = value; i.setAttribute('aria-label', label);
+    i.addEventListener('input', () => { onChange(i.value); preview(); });
+    td.appendChild(i); return td;
+  }
+  function selectCell(options, value, label, onChange) {
+    const td = el('td'), s = el('select'); s.setAttribute('aria-label', label);
+    for (const [v, t] of options) { const o = el('option', '', t); o.value = v; s.appendChild(o); }
+    s.value = value;
+    s.addEventListener('change', () => { onChange(s.value); preview(); });
+    td.appendChild(s); return td;
+  }
+
+  // The cells that show a URN made from the collection URN are drawn again when it changes; the cells you type in are kept.
+  function drawProps() {
+    const body = $('props'); body.textContent = '';
+    for (const p of props) {
+      const tr = el('tr');
+      tr.appendChild(fixed(valid() ? propertyUrn(collection, p.name) : `(collection URN).${p.name}:`));
+      tr.appendChild(textCell(p.label, `Label of ${p.name}`, v => { p.label = v; }));
+      tr.appendChild(selectCell(PROPERTY_TYPES.map(t => [t, t]), p.type, `Type of ${p.name}`, v => { p.type = v; }));
+      tr.appendChild(textCell(p.authority, `Authority list of ${p.name}`, v => { p.authority = v; }));
+      body.appendChild(tr);
+    }
+  }
+  function drawColl() {
+    const body = $('coll'); body.textContent = '';
+    const tr = el('tr');
+    const opts = [['', '(none)'], ...props.map(p => [p.name, valid() ? propertyUrn(collection, p.name) : p.name])];
+    tr.appendChild(fixed(collection));
+    tr.appendChild(textCell(coll.description, 'Description', v => { coll.description = v; }));
+    tr.appendChild(selectCell(opts, coll.labelling, 'Labelling property', v => { coll.labelling = v; notes(); }));
+    tr.appendChild(selectCell(opts, coll.ordering, 'Ordering property', v => { coll.ordering = v; }));
+    tr.appendChild(textCell(coll.license, 'License', v => { coll.license = v; }));
+    body.appendChild(tr);
+  }
+  function drawModel() {
+    const body = $('model'); body.textContent = '';
+    const tr = el('tr');
+    tr.appendChild(fixed(collection));
+    tr.appendChild(textCell(model.model, 'Model', v => { model.model = v; }));
+    tr.appendChild(textCell(model.label, 'Label', v => { model.label = v; }));
+    tr.appendChild(textCell(model.description, 'Description', v => { model.description = v; }));
+    body.appendChild(tr);
+  }
+
+  function notes() {
+    const list = [];
+    if (data) {
+      if (!guess.collection) list.push('No column of the data has an object-level CITE2 URN in every row, so the collection URN could not be guessed. Enter it above.');
+      if (guess.mixed) list.push(`The URNs in the "${guess.column}" column belong to more than one collection; the commonest was used, and ${n(guess.outside)} ${guess.outside === 1 ? 'row is' : 'rows are'} in another.`);
+      if (valid() && guess.column) {
+        const i = data.header.indexOf(guess.column);
+        const out = data.rows.filter(r => !r[i].trim().startsWith(collection)).length;
+        if (out && !guess.mixed) list.push(`${n(out)} of the ${n(data.rows.length)} rows have a "${guess.column}" value outside this collection URN.`);
+      }
+      for (const p of props) if (/[^A-Za-z0-9_-]/.test(p.name)) list.push(`The column name "${p.name}" has characters that a property URN should not have.`);
+      if (!coll.labelling) list.push('No labelling property is chosen; a collection normally has one, documented in the properties.');
+    }
+    const ul = $('notes'); ul.textContent = '';
+    for (const t of list) ul.appendChild(el('li', '', t));
+  }
+
+  function cex() {
+    return documentationCex({
+      collection, model, properties: props,
+      collectionRow: coll,
+      data: $('include-data').checked && data ? { lines: data.lines } : null,
+    });
+  }
+  function preview() {
+    $('download').disabled = !valid();
+    $('preview').textContent = valid() ? cex() : '(enter a collection-level CITE2 URN to see the file)';
+  }
+
+  function drawAll() { drawProps(); drawColl(); drawModel(); notes(); preview(); }
+
+  $('collection').addEventListener('input', () => {
+    collection = $('collection').value.trim();
+    $('collection-msg').textContent = valid() ? '' : 'Enter a collection-level CITE2 URN, like urn:cite2:citebl:burney86pages.v1:';
+    drawAll();
+  });
+  $('include-data').addEventListener('change', preview);
+
+  $('download').addEventListener('click', () => {
+    if (!valid()) return;
+    const name = (collection.split(':')[3] || 'collection').replace(/[^\p{L}\p{N}._-]+/gu, '_') + '.cex';
+    const blob = new Blob([cex()], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+
+  $('file').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (data && !confirm('Loading another table discards what you have entered. Continue?')) { e.target.value = ''; return; }
+    $('problem').textContent = ''; $('data-summary').textContent = '';
+    let t;
+    try { t = parseCitedata(await f.text()); }
+    catch (err) { $('problem').textContent = `${f.name}: ${err.message || err}.`; $('work').hidden = true; data = null; return; }
+    data = t; fileName = f.name;
+    guess = guessCollection(t.header, t.rows);
+    collection = guess.collection;
+    props = t.header.map((name, i) => ({ name, label: '', type: guessType(t.rows.map(r => r[i])), authority: '' }));
+    coll = { description: '', labelling: '', ordering: '', license: NO_LICENSE };
+    model = { model: '', label: '', description: '' };
+    $('include-data').checked = false;
+    $('collection').value = collection;
+    $('collection-msg').textContent = '';
+    $('collection-guess').textContent = guess.collection
+      ? `Guessed from the "${guess.column}" column of the data; change it if it is not right. The tables below follow it.`
+      : '';
+    $('data-summary').textContent = `${f.name}: ${n(t.rows.length)} ${t.rows.length === 1 ? 'row' : 'rows'}, ${t.header.length} columns (${t.header.join(', ')}).`;
+    $('work').hidden = false;
+    drawAll();
+  });
+})();
+
+</script>
+</body>
+</html>
