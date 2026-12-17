@@ -35,17 +35,20 @@
   .line.none { background: var(--none); }
   .line h2 { font-size: .8125rem; font-weight: normal; color: var(--muted); margin: 0 0 .3rem; }
   .line h2 b { color: var(--fg); }
-  .scan { display: flex; flex-wrap: wrap; align-items: flex-end; margin: .2rem 0 .5rem; }
-  .syl { display: inline-flex; flex-direction: column; align-items: center; padding: 0 .08rem; min-width: .9rem; }
-  .syl .q { font-size: 1.05rem; line-height: 1.2; color: var(--accent); font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; }
-  .syl .t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
-  .syl.foot { border-left: 1px solid var(--foot); margin-left: .25rem; padding-left: .3rem; }
-  .syl.gap { margin-right: .5rem; }
-  .caes { align-self: stretch; display: flex; align-items: center; color: var(--caes); font-weight: bold; padding: 0 .1rem; }
   .problem { color: var(--err); margin: 0; }
   .orig { font: 1.1rem/1.4 "Gentium Plus", "Cardo", "Palatino Linotype", serif; }
   footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
   @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+<style>
+/* A scanned line (src/scan-view.js).  The page may define --accent, --foot and --caes. */
+.sc-line { display: inline-flex; flex-wrap: wrap; align-items: flex-end; margin: .2rem 0 .3rem; }
+.sc-syl { display: inline-flex; flex-direction: column; align-items: center; padding: 0 .08rem; min-width: .9rem; }
+.sc-q { font-size: 1.05rem; line-height: 1.2; color: var(--accent, #8a2f1d); font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; }
+.sc-t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
+.sc-foot { border-left: 1px solid var(--foot, #b9b1a1); margin-left: .25rem; padding-left: .3rem; }
+.sc-gap { margin-right: .5rem; }
+.sc-caes { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }
 </style>
 </head>
 <body>
@@ -422,7 +425,7 @@ return { analyse: analyse, rowsFor: rowsFor, clean: tidy, MARK: MARK };
 
 /** The columns of the grid and of the file made from it, in order. */
 const HEXAMETER_COLUMNS = [
-  'accepted', 'urn', 'result', 'status', 'text',
+  'accepted', 'texturn', 'result', 'status', 'text',
   'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
   'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
   'caesura',
@@ -468,12 +471,12 @@ function hexameterRefs(refs) { return refs.filter(r => !/\.title$/.test(r)); }
  * @returns {HexameterRow[]}
  */
 function scanPassage(textUrn, ref, text, opts = {}) {
-  const urn = scannedUrn(textUrn + ref);
+  const texturn = scannedUrn(textUrn + ref);
   const shown = Hexameter.clean(cleanScanText(text));
   /** @param {string} status @param {string} [result] */
   const failed = (status, result = '0/0') => {
     /** @type {HexameterRow} */
-    const row = { ref, accepted: false, urn, result, status, text: shown, caesura: '' };
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '' };
     for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
     return row;
   };
@@ -486,20 +489,60 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
     const result = `${k + 1}/${readings.length}`;
     /** @type {HexameterRow} */
-    const row = { ref, accepted: defaultAccepted(status, result), urn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode };
     for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
     return row;
   });
 }
 
 /**
- * The rows as delimited text, tabs between values and a header line.  A tab or line break inside a value becomes a space.
- * @param {HexameterRow[]} rows
+ * The version id in the text URN of a passage (`msA` for `urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1`), or '' if it has none.
+ * @param {string} texturn
  */
-function hexameterCex(rows) {
+function scanMsId(texturn) { return (String(texturn).split(':')[3] || '').split('.')[2] || ''; }
+
+/** The default CITE2 collection URN of the scansions of a manuscript: `urn:cite2:hmt:msA-scansion.v1:`. @param {string} msId */
+function defaultCollectionUrn(msId) { return `urn:cite2:hmt:${msId}-scansion.v1:`; }
+
+/** Is this a collection-level CITE2 URN (`urn:cite2:<namespace>:<collection>:`, nothing after the last colon)? @param {string} s */
+function isScanCollectionUrn(s) { return /^urn:cite2:[^:\s]+:[^:\s]+:$/.test(s); }
+
+/**
+ * The identifier of each row in its collection: a number for each distinct `texturn`, counting from 1 in the order of the
+ * rows, and, if a passage has more than one row (more than one scansion), a lower-case letter sequence after it: `3a`, `3b`, …
+ * (`z` is followed by `aa`).  Nothing is assumed about the text URNs themselves.
+ * @param {HexameterRow[]} rows
+ * @returns {Map<HexameterRow, string>}
+ */
+function citeIdentifiers(rows) {
+  /** @type {Map<string, HexameterRow[]>} */ const by = new Map();
+  for (const r of rows) { const k = String(r.texturn); if (!by.has(k)) by.set(k, []); /** @type {HexameterRow[]} */ (by.get(k)).push(r); }
+  const letters = (/** @type {number} */ i) => { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(97 + ((i - 1) % 26)) + s; return s; };
+  /** @type {Map<HexameterRow, string>} */ const ids = new Map();
+  let k = 0;
+  for (const list of by.values()) {
+    k++;
+    list.forEach((r, i) => ids.set(r, list.length > 1 ? `${k}${letters(i)}` : String(k)));
+  }
+  return ids;
+}
+
+/**
+ * The rows as delimited text: a header line, then a line for each row.  The first column, `urn`, is the CITE2 URN of the
+ * row: the collection URN and the identifier from `citeIdentifiers`, which is worked out over `allRows` (by default the
+ * rows themselves) so that a part of the table keeps the identifiers it has in the whole.  A `|`, tab or line break
+ * inside a value becomes a space.
+ * @param {HexameterRow[]} rows
+ * @param {string} collection  A collection-level CITE2 URN.
+ * @param {HexameterRow[]} [allRows]
+ */
+function hexameterCex(rows, collection, allRows = rows) {
+  if (!isScanCollectionUrn(collection)) throw new Error(`"${collection}" is not a collection-level CITE2 URN`);
+  const ids = citeIdentifiers(allRows);
   const value = (/** @type {HexameterRow} */ r, /** @type {string} */ c) =>
-    (c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
-  return HEXAMETER_COLUMNS.join('|') + '\n' + rows.map(r => HEXAMETER_COLUMNS.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
+    (c === 'urn' ? collection + ids.get(r) : c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
+  const cols = ['urn', ...HEXAMETER_COLUMNS];
+  return cols.join('|') + '\n' + rows.map(r => cols.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
 }
 
 /**
@@ -565,6 +608,22 @@ function sortScanRows(rows, col, dir, order) {
 const QUANTITY_MARKS = { '-': '\u2013', u: '\u23d1', x: '\u00d7' };
 
 /**
+ * One reading of the analyzer as syllables for display (see `scanLineDisplay`).
+ * @param {any} r  A reading from `Hexameter.analyse`.
+ * @returns {{syllables: {text: string, q: string, foot: boolean, wordEnd: boolean}[], feet: string[], caesuraAfter: number}}
+ */
+function readingDisplay(r) {
+  const mark = Hexameter.MARK;
+  let caesuraAfter = -1;
+  const syllables = r.syllables.map((/** @type {any} */ s, /** @type {number} */ i) => {
+    if (caesuraAfter < 0 && s.text.indexOf(mark) >= 0) caesuraAfter = i;
+    const t = s.text.split(mark).join('');
+    return { text: t.trim(), q: s.q, foot: !!s.foot, wordEnd: /\s$/.test(t) };
+  });
+  return { syllables, feet: r.layout.feet, caesuraAfter };
+}
+
+/**
  * The scansion of one line of text, syllable by syllable, for display.  Marks `_ ^ +` are removed first, as in the grid.
  * `readings` has one entry for each way of scanning the line into six feet; each has its `syllables`
  * (`text`; `q`, the quantity: `-` long, `u` short, `x` anceps; `foot`, true for the first syllable of a foot after the
@@ -582,17 +641,44 @@ function scanLineDisplay(line, opts = {}) {
   try { a = Hexameter.analyse(text, opts); } catch (e) { return { text, status: 'error: ' + (/** @type {Error} */ (e).message || e), readings: [] }; }
   const good = a.readings.filter((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.syllables.length === 6);
   if (!good.length) return { text, status: a.readings.length ? 'error: the feet do not come out to six' : a.status, readings: [] };
-  const mark = Hexameter.MARK;
-  const readings = good.map((/** @type {any} */ r) => {
-    let caesuraAfter = -1;
-    const syllables = r.syllables.map((/** @type {any} */ s, /** @type {number} */ i) => {
-      if (caesuraAfter < 0 && s.text.indexOf(mark) >= 0) caesuraAfter = i;
-      const t = s.text.split(mark).join('');
-      return { text: t.trim(), q: s.q, foot: !!s.foot, wordEnd: /\s$/.test(t) };
-    });
-    return { syllables, feet: r.layout.feet, caesuraAfter };
-  });
+  const readings = good.map(readingDisplay);
   return { text, status: readings.length === 1 ? 'ok' : `multiple readings (${readings.length})`, readings };
+}
+
+</script>
+<script>
+// A scanned line of Homeric verse for display: each syllable in a column with its metrical value above its text.  Used by
+// hexametergrid.html and scansion.html (with src/scan-view.css).  Needs QUANTITY_MARKS from src/hexameter.js.
+
+/**
+ * @typedef {{text: string, q: string, foot: boolean, wordEnd: boolean, qText?: string}} ViewSyllable
+ *   `q` is `-` (long), `u` (short) or `x` (anceps); `qText`, if there is one, is shown instead of the mark of `q`.
+ */
+
+/**
+ * @param {{syllables: ViewSyllable[], caesuraAfter: number}} reading  `caesuraAfter` is the index of the syllable the main caesura follows (-1 for none).
+ * @param {{showCaesura?: boolean}} [opts]  The caesura is marked only if `showCaesura` is true.
+ * @returns {HTMLElement}
+ */
+function renderScannedLine(reading, opts = {}) {
+  const box = document.createElement('span');
+  box.className = 'sc-line';
+  reading.syllables.forEach((s, i) => {
+    const c = document.createElement('span');
+    c.className = 'sc-syl' + (s.foot ? ' sc-foot' : '') + (s.wordEnd && i < reading.syllables.length - 1 ? ' sc-gap' : '');
+    const q = document.createElement('span');
+    q.className = 'sc-q'; q.textContent = s.qText ?? QUANTITY_MARKS[s.q] ?? '?';
+    const t = document.createElement('span');
+    t.className = 'sc-t'; t.lang = 'grc'; t.textContent = s.text;
+    c.append(q, t);
+    box.appendChild(c);
+    if (opts.showCaesura && i === reading.caesuraAfter) {
+      const m = document.createElement('span');
+      m.className = 'sc-caes'; m.textContent = '\u2016'; m.title = 'main caesura';
+      box.appendChild(m);
+    }
+  });
+  return box;
 }
 
 </script>
@@ -613,18 +699,7 @@ function scanLineDisplay(line, opts = {}) {
 
   let showCaesura = false;       // the main caesura is marked only if the user asks
 
-  function drawReading(r) {
-    const box = el('div', 'scan');
-    r.syllables.forEach((s, i) => {
-      const c = el('span', 'syl' + (s.foot ? ' foot' : '') + (s.wordEnd && i < r.syllables.length - 1 ? ' gap' : ''));
-      c.appendChild(el('span', 'q', QUANTITY_MARKS[s.q] || '?'));
-      const t = el('span', 't', s.text); t.lang = 'grc';
-      c.appendChild(t);
-      box.appendChild(c);
-      if (showCaesura && i === r.caesuraAfter) { const m = el('span', 'caes', '‖'); m.title = 'main caesura'; box.appendChild(m); }
-    });
-    return box;
-  }
+  const drawReading = r => renderScannedLine(r, { showCaesura });
 
   function draw() {
     const out = $('out');
@@ -643,7 +718,7 @@ function scanLineDisplay(line, opts = {}) {
         if (res.readings.length === 1) ok++; else multi++;
         res.readings.forEach((r, i) => {
           if (res.readings.length > 1) sec.appendChild(el('h2', '', `Reading ${i + 1} of ${res.readings.length}`));
-          sec.appendChild(drawReading(r));
+          { const w = el('div'); w.appendChild(drawReading(r)); sec.appendChild(w); }
         });
       }
       out.appendChild(sec);
