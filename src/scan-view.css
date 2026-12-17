@@ -1,0 +1,8 @@
+/* A scanned line (src/scan-view.js).  The page may define --accent, --foot and --caes. */
+.sc-line { display: inline-flex; flex-wrap: wrap; align-items: flex-end; margin: .2rem 0 .3rem; }
+.sc-syl { display: inline-flex; flex-direction: column; align-items: center; padding: 0 .08rem; min-width: .9rem; }
+.sc-q { font-size: 1.05rem; line-height: 1.2; color: var(--accent, #8a2f1d); font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; }
+.sc-t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
+.sc-foot { border-left: 1px solid var(--foot, #b9b1a1); margin-left: .25rem; padding-left: .3rem; }
+.sc-gap { margin-right: .5rem; }
+.sc-caes { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }

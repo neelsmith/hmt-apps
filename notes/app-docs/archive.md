@@ -11,7 +11,7 @@ Version 0.1.1. Builds a complete CEX release of the Homer Multitext archive from
 - **Release id**: four digits for the year and one or more letters (`2026a`); for a release candidate add `-rc` and digits (`2026h-rc1`). The **Build the release** button is enabled only when both folders are chosen and the id is valid.
 - After a build the page shows:
   - a summary: number of editions and passages made from the XML, DSE records, scholion-to-*Iliad* rows and rows in each name index;
-  - **The 15 parts of the release**: a table of each part, where it came from and its number of lines (1 introductory comment; 2 library header; 3 data models; 4 diplomatic editions; 5 normalized editions; 6 text catalog; 7 DSE; 8 codices; 9 images; 10 authority lists; 11 scholia-to-*Iliad* index; 12 personal names; 13 place names; 14 ethnic groups; 15 relation sets);
+  - **The parts of the release** (15, or 16 when the archive has scansions): a table of each part, where it came from and its number of lines (1 introductory comment; 2 library header; 3 data models; 4 diplomatic editions; 5 normalized editions; 6 text catalog; 7 DSE; 8 codices; 9 images; 10 authority lists; 11 scholia-to-*Iliad* index; 12 personal names; 13 place names; 14 ethnic groups; 15 relation sets; 16 scansions);
   - **Editions made from XML**: URN, source file and number of passages of each;
   - **Warnings**: a count, with each warning unfolding to the passages or lines behind it.
 - The status line reports the number of lines of the release built. A problem (a missing file, a bad id) is shown under the form and nothing is saved.
@@ -26,7 +26,9 @@ None.
 Files are read from the two folders you choose; no release is fetched, and a release cannot be dropped on this app.
 
 - From the `archive` directory: `library/header.cex` (a template, with the release id filled in), `datamodels/datamodels.cex`, `textconfigs/catalog.cex`, `textconfigs/citation.cex` (which names each TEI XML file and how it is cited), the TEI XML in `tei-editions`, `dse-catalog/dse-header.cex` and the rows in `dse-data`, `codices`, `images`, `headers/commentary.cex`, `headers/personalnames.cex`, `headers/placenames.cex`, `headers/ethnics.cex`, and `relations`.
+- Also from the `archive` directory, the scansions in `scansion`: each data file `scansion/FILE.cex` with its header file `scansion/headers/FILE-header.cex` (`FILE-headers.cex` is accepted too). Files are taken in file-name order. A data file with no header file is left out, and a header file with no data file is ignored, each with a warning; if there are no scansion files at all the release has 15 parts and a warning says so.
 - From `hmt-authlists`: `catalog/catalog-data.cex`, `data/astronomy.cex`, `data/citedworks.cex`, `data/hmtnames.cex`, `data/hmtplaces.cex`.
+- The scansion part (part 16) is the text of each header file as it is (the blocks that document the data), then a `#!citedata` line, then the text of the data file (which should begin with its column header line; if it already begins with `#!citedata` the label is not repeated), then a blank line before the next pair.
 - The introductory comment of the release records the release id and the version of this app.
 - Editions are made from the TEI with the citation schemes `hmt-mom.html` understands (`TEIDivLine`, `TEIDivDivLine`, `TEIThreeDivsGrouped`, `TEIDivAb`, `simpleAb`).
 

@@ -210,7 +210,7 @@ export function createScanGrid(options = {}) {
 
   function collectionProblem() {
     const c = $('collection').value.trim();
-    const msg = isCollectionUrn(c) ? '' : 'Enter a collection-level CITE2 URN, like urn:cite2:hmt:msA-scansion.v1:';
+    const msg = isScanCollectionUrn(c) ? '' : 'Enter a collection-level CITE2 URN, like urn:cite2:hmt:msA-scansion.v1:';
     $('collection-msg').textContent = msg;
     return msg ? '' : c;
   }

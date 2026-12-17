@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * `archive.html`: build a CEX release from the `archive` directory of the `hmt-archive` repository and from the
- * `hmt-authlists` repository.  The release has 15 parts, in this order (see `notes/app-docs/archive.md`):
+ * `hmt-authlists` repository.  The release has 15 parts, in this order, and a 16th if there are scansions (see `notes/app-docs/archive.md`):
  *
  *   1. an introductory comment;                         9. `images/`;
  *   2. `library/header.cex` (a template);              10. the authority lists;
@@ -11,6 +11,7 @@
  *   6. `textconfigs/catalog.cex`;                      14. the ethnic group index (`headers/ethnics.cex`);
  *   7. the DSE (`dse-catalog/dse-header.cex`, rows of `dse-data/`);   15. `relations/`.
  *   8. `codices/`;
+ *   16. (if there are any) the scansions: for each `scansion/FILE.cex`, the text of `scansion/headers/FILE-header.cex` (or `FILE-headers.cex`), then `#!citedata` and the text of `FILE.cex`.
  *
  * The editions and the three kinds of index are made from the TEI XML exactly as `hmt-mom.html` does (`mom.js`).  No DOM
  * access; the repositories are reached through `RepoSource`s.  Convention for inlining (see scripts/build.js): imports are
@@ -38,6 +39,8 @@ export const ARCHIVE_PATHS = {
   place: 'headers/placenames.cex',
   ethnic: 'headers/ethnics.cex',
   relations: 'relations',
+  scansion: 'scansion',
+  scansionHeaders: 'scansion/headers',
 };
 export const AUTHLIST_PATHS = ['catalog/catalog-data.cex', 'data/astronomy.cex', 'data/citedworks.cex', 'data/hmtnames.cex', 'data/hmtplaces.cex'];
 
@@ -49,6 +52,7 @@ export const AUTHLIST_PATHS = ['catalog/catalog-data.cex', 'data/astronomy.cex',
  * @property {{pers: number, place: number, ethnic: number}} names  Rows of each name index.
  * @property {number} commentary   Rows of the index of scholia to Iliad passages.
  * @property {number} dse          Rows of the DSE.
+ * @property {number} scansions    Scansion files added (each with its header).
  * @property {string[]} warnings
  * @property {Record<string, string[]>} details  The lines or passages behind a warning, by the warning's text.
  */
@@ -119,7 +123,7 @@ export function findXml(file, paths) {
 export async function assembleArchive({ archive, authlists, releaseId, appVersion }) {
   if (!validReleaseId(releaseId)) throw new Error(`“${releaseId}” is not a release id: it needs four digits and then one or more letters, as in 2026a, or for a release candidate also -rc and digits, as in 2026h-rc1`);
   /** @type {ArchiveReport} */
-  const report = { parts: [], files: [], editions: [], names: { pers: 0, place: 0, ethnic: 0 }, commentary: 0, dse: 0, warnings: [], details: {} };
+  const report = { parts: [], files: [], editions: [], names: { pers: 0, place: 0, ethnic: 0 }, commentary: 0, dse: 0, scansions: 0, warnings: [], details: {} };
   /** @type {string[]} */
   const out = [];
   /** @param {number} n @param {string} name @param {string} from @param {string} text */
@@ -234,5 +238,30 @@ export async function assembleArchive({ archive, authlists, releaseId, appVersio
   }
   // 15. relation sets
   part(15, 'Relation sets', ARCHIVE_PATHS.relations + '/', await concatDir(archive, ARCHIVE_PATHS.relations, 'archive'));
+  // 16. scansions: each data file after its own header, which documents it
+  const scansionNames = cexNames(await archive.list(ARCHIVE_PATHS.scansion));
+  if (!scansionNames.length) report.warnings.push(`archive/${ARCHIVE_PATHS.scansion}/: no CEX files found (no scansions added)`);
+  /** @type {string[]} */ const scans = [];
+  const headerNames = cexNames(await archive.list(ARCHIVE_PATHS.scansionHeaders));
+  /** @type {Set<string>} */ const usedHeaders = new Set();
+  for (const nm of scansionNames) {
+    const base = nm.replace(/\.cex$/i, '');
+    // the header of FILE.cex is FILE-header.cex, or FILE-headers.cex
+    const found = [`${base}-header.cex`, `${base}-headers.cex`].find(c => headerNames.includes(c));
+    if (!found) {
+      report.warnings.push(`${ARCHIVE_PATHS.scansion}/${nm}: no ${ARCHIVE_PATHS.scansionHeaders}/${base}-header.cex (or ${base}-headers.cex); the file was left out`);
+      continue;
+    }
+    usedHeaders.add(found);
+    const header = (await need(archive, `${ARCHIVE_PATHS.scansionHeaders}/${found}`, 'archive')).replace(/\s+$/, '');
+    let data = (await need(archive, `${ARCHIVE_PATHS.scansion}/${nm}`, 'archive')).replace(/\s+$/, '');
+    data = data.replace(/^(\s*(\/\/[^\n]*)?\n)*\s*#!citedata[ \t]*\n/, '');   // the label is added here; do not repeat it if the file has it
+    scans.push(`${header}\n\n#!citedata\n${data}`);
+  }
+  for (const h of headerNames) {
+    if (!usedHeaders.has(h)) report.warnings.push(`${ARCHIVE_PATHS.scansionHeaders}/${h}: no ${ARCHIVE_PATHS.scansion}/${h.replace(/-headers?\.cex$/i, '')}.cex to go with it`);
+  }
+  report.scansions = scans.length;
+  if (scans.length) part(16, 'Scansions', ARCHIVE_PATHS.scansion + '/', scans.join('\n\n'));
   return { cex: out.join(''), report };
 }

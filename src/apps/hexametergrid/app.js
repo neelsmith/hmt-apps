@@ -14,18 +14,7 @@
 
   let showCaesura = false;       // the main caesura is marked only if the user asks
 
-  function drawReading(r) {
-    const box = el('div', 'scan');
-    r.syllables.forEach((s, i) => {
-      const c = el('span', 'syl' + (s.foot ? ' foot' : '') + (s.wordEnd && i < r.syllables.length - 1 ? ' gap' : ''));
-      c.appendChild(el('span', 'q', QUANTITY_MARKS[s.q] || '?'));
-      const t = el('span', 't', s.text); t.lang = 'grc';
-      c.appendChild(t);
-      box.appendChild(c);
-      if (showCaesura && i === r.caesuraAfter) { const m = el('span', 'caes', '‖'); m.title = 'main caesura'; box.appendChild(m); }
-    });
-    return box;
-  }
+  const drawReading = r => renderScannedLine(r, { showCaesura });
 
   function draw() {
     const out = $('out');
@@ -44,7 +33,7 @@
         if (res.readings.length === 1) ok++; else multi++;
         res.readings.forEach((r, i) => {
           if (res.readings.length > 1) sec.appendChild(el('h2', '', `Reading ${i + 1} of ${res.readings.length}`));
-          sec.appendChild(drawReading(r));
+          { const w = el('div'); w.appendChild(drawReading(r)); sec.appendChild(w); }
         });
       }
       out.appendChild(sec);

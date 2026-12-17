@@ -3480,6 +3480,9 @@ if (typeof document !== 'undefined') {
 // diplomatic text is shown, and wherever the normalized text differs it follows
 // in parentheses (styled by the page); there is no choice of text.
 //
+// With <body data-scansion="true"> (scansion.html) an Iliad line that has an accepted scansion in the release is shown scanned,
+// syllable by syllable, and one that has none is marked.  Everything else is as in physical-text.html.
+//
 // With <body data-scholia="all"> (the all-scholia page) a line counts the scholia
 // on the same passage in any version of the Iliad, not only in the version shown.
 (function () {
@@ -3490,12 +3493,14 @@ if (typeof document !== 'undefined') {
   const WOVEN = document.body.dataset.text === 'interwoven';
   const ALL = document.body.dataset.scholia === 'all';
   const ANY = document.body.dataset.texts === 'any';   // physical-text: any text of a manuscript, not only the Iliad
+  const SCAN = document.body.dataset.scansion === 'true';   // scansion.html: Iliad lines are shown scanned
   const ROI_PICS = document.body.dataset.roi === 'image';   // text-image: the picture of each region under its text
   const $ = id => document.getElementById(id);
 
   /** @type {any} */ let release = null;
   /** @type {Map<string, any>} */ let textIndex = new Map();
   /** @type {any[]} */ let pairs = [];
+  /** The accepted scansion records by Iliad passage (SCAN only). @type {Map<string, Record<string, string>[]>} */ let scanIdx = new Map();
   /** @type {any[]} */ let versions = [];
   /** ANY: the manuscripts with the texts they hold (`codexTexts`), and a version entry for each of those texts. */
   /** @type {any[]} */ let listing = [];
@@ -3517,6 +3522,7 @@ if (typeof document !== 'undefined') {
     textIndex = buildTextIndex(rel);
     pairs = commentaryPairs(rel);
     versions = iliadVersions(rel, textIndex);
+    scanIdx = SCAN ? scansionRecords(rel) : new Map();
     spanCache.clear();
     unitCache.clear();
     neighbours = null;
@@ -3811,6 +3817,35 @@ if (typeof document !== 'undefined') {
   }
 
   /**
+   * SCAN: fill `el` with the scansion of an Iliad line (normalized text only: that is the text that was scanned).  Returns true if it
+   * did.  If the release has scansions but none that is accepted for this line, or the accepted one is of a different text, `el` is
+   * marked (and the caller shows the plain text).
+   * @param {HTMLElement} el @param {string} pk  The passage URN, version-level.  @param {string} kind
+   */
+  function fillScan(el, pk, kind) {
+    if (!SCAN || kind !== 'normalized') return false;
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(pk);
+    const version = m && ctsVersionOf(m[1]);
+    if (!m || !version || !isIliadVersion(version) || !hexameterRefs([m[2]]).length) return false;     // not a book title
+    const norm = textsOfVersion(textIndex, version).find(t => t.kind === 'normalized');
+    const t = norm && textIndex.get(norm.urn);
+    const i = t ? t.pos.get(m[2]) : undefined;
+    if (!t || i === undefined) return false;
+    const raw = (t.raw || t.texts)[i];
+    const records = scanIdx.get(version + m[2]) || [];
+    const ok = records.filter(r => recordScansText(r, raw));
+    if (ok.length) {
+      el.classList.add('scanned');
+      for (const r of ok) { const w = document.createElement('div'); w.appendChild(renderScannedLine(recordReading(r))); el.appendChild(w); }
+      return true;
+    }
+    if (!scanIdx.size) return false;       // a release with no scansions: nothing to mark
+    el.classList.add(records.length ? 'scan-stale' : 'scan-missing');
+    el.title = records.length ? 'The accepted scansion of this line is of a different text' : 'No accepted scansion for this line';
+    return false;
+  }
+
+  /**
    * Show the lines of the range in the context of their manuscript pages: each page
    * the range touches, whole, with the requested lines marked.  Lines the DSE records
    * do not place on a page are listed apart, as plain passages.
@@ -3833,6 +3868,7 @@ if (typeof document !== 'undefined') {
       skipEmpty: true, onNavigate: openPage, extra: roiPics || undefined,
       fillText(el, pk) {
         el.lang = 'grc';
+        if (fillScan(el, pk, cur.kind)) return;
         const base = passageText(textIndex, pk, cur.kind).parts;
         if (!base.length) { el.append('(text not available in this release)'); return; }
         const alt = WOVEN ? passageText(textIndex, pk, 'normalized').parts : [];
@@ -3907,8 +3943,7 @@ if (typeof document !== 'undefined') {
     const txt = document.createElement('span');
     txt.className = 'greek'; txt.lang = 'grc';
     const alt = cur.other ? cur.other.texts[cur.other.pos.get(line.ref)] : undefined;
-    appendText(txt, line.text, alt);
-    codeify(txt);
+    if (!fillScan(txt, cur.version.urn + line.ref, cur.kind)) { appendText(txt, line.text, alt); codeify(txt); }
     head.append(ref, txt);
     div.appendChild(head);
 

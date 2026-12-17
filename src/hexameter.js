@@ -428,7 +428,7 @@ export function scanMsId(texturn) { return (String(texturn).split(':')[3] || '')
 export function defaultCollectionUrn(msId) { return `urn:cite2:hmt:${msId}-scansion.v1:`; }
 
 /** Is this a collection-level CITE2 URN (`urn:cite2:<namespace>:<collection>:`, nothing after the last colon)? @param {string} s */
-export function isCollectionUrn(s) { return /^urn:cite2:[^:\s]+:[^:\s]+:$/.test(s); }
+export function isScanCollectionUrn(s) { return /^urn:cite2:[^:\s]+:[^:\s]+:$/.test(s); }
 
 /**
  * The identifier of each row in its collection: a number for each distinct `texturn`, counting from 1 in the order of the
@@ -460,7 +460,7 @@ export function citeIdentifiers(rows) {
  * @param {HexameterRow[]} [allRows]
  */
 export function hexameterCex(rows, collection, allRows = rows) {
-  if (!isCollectionUrn(collection)) throw new Error(`"${collection}" is not a collection-level CITE2 URN`);
+  if (!isScanCollectionUrn(collection)) throw new Error(`"${collection}" is not a collection-level CITE2 URN`);
   const ids = citeIdentifiers(allRows);
   const value = (/** @type {HexameterRow} */ r, /** @type {string} */ c) =>
     (c === 'urn' ? collection + ids.get(r) : c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
@@ -531,6 +531,22 @@ export function sortScanRows(rows, col, dir, order) {
 export const QUANTITY_MARKS = { '-': '\u2013', u: '\u23d1', x: '\u00d7' };
 
 /**
+ * One reading of the analyzer as syllables for display (see `scanLineDisplay`).
+ * @param {any} r  A reading from `Hexameter.analyse`.
+ * @returns {{syllables: {text: string, q: string, foot: boolean, wordEnd: boolean}[], feet: string[], caesuraAfter: number}}
+ */
+export function readingDisplay(r) {
+  const mark = Hexameter.MARK;
+  let caesuraAfter = -1;
+  const syllables = r.syllables.map((/** @type {any} */ s, /** @type {number} */ i) => {
+    if (caesuraAfter < 0 && s.text.indexOf(mark) >= 0) caesuraAfter = i;
+    const t = s.text.split(mark).join('');
+    return { text: t.trim(), q: s.q, foot: !!s.foot, wordEnd: /\s$/.test(t) };
+  });
+  return { syllables, feet: r.layout.feet, caesuraAfter };
+}
+
+/**
  * The scansion of one line of text, syllable by syllable, for display.  Marks `_ ^ +` are removed first, as in the grid.
  * `readings` has one entry for each way of scanning the line into six feet; each has its `syllables`
  * (`text`; `q`, the quantity: `-` long, `u` short, `x` anceps; `foot`, true for the first syllable of a foot after the
@@ -548,15 +564,6 @@ export function scanLineDisplay(line, opts = {}) {
   try { a = Hexameter.analyse(text, opts); } catch (e) { return { text, status: 'error: ' + (/** @type {Error} */ (e).message || e), readings: [] }; }
   const good = a.readings.filter((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.syllables.length === 6);
   if (!good.length) return { text, status: a.readings.length ? 'error: the feet do not come out to six' : a.status, readings: [] };
-  const mark = Hexameter.MARK;
-  const readings = good.map((/** @type {any} */ r) => {
-    let caesuraAfter = -1;
-    const syllables = r.syllables.map((/** @type {any} */ s, /** @type {number} */ i) => {
-      if (caesuraAfter < 0 && s.text.indexOf(mark) >= 0) caesuraAfter = i;
-      const t = s.text.split(mark).join('');
-      return { text: t.trim(), q: s.q, foot: !!s.foot, wordEnd: /\s$/.test(t) };
-    });
-    return { syllables, feet: r.layout.feet, caesuraAfter };
-  });
+  const readings = good.map(readingDisplay);
   return { text, status: readings.length === 1 ? 'ok' : `multiple readings (${readings.length})`, readings };
 }

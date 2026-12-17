@@ -56,11 +56,12 @@ website:
           - "---"
           - docs/images/index.qmd
           - "---"          
-          - docs/iliad-scholia/index.qmd
+          - docs/physical-text/index.qmd
+          - docs/abstract-text/index.qmd
           - docs/all-scholia/index.qmd
           - docs/editorial/index.qmd   
           - docs/iliad-scholia-columns/index.qmd       
-          - docs/abstract-text/index.qmd
+          - docs/scansion/index.qmd
           - "---"
           - docs/stringsearch/index.qmd
           - docs/stringcounter/index.qmd

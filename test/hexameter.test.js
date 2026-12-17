@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  Hexameter, HEXAMETER_COLUMNS, scannedUrn, cleanScanText, defaultAccepted, hexameterRefs, scanPassage, hexameterCex, citeIdentifiers, scanMsId, defaultCollectionUrn, isCollectionUrn, filterScanRows, sortScanRows, scanLineDisplay, QUANTITY_MARKS,
+  Hexameter, HEXAMETER_COLUMNS, scannedUrn, cleanScanText, defaultAccepted, hexameterRefs, scanPassage, hexameterCex, citeIdentifiers, scanMsId, defaultCollectionUrn, isScanCollectionUrn, filterScanRows, sortScanRows, scanLineDisplay, QUANTITY_MARKS,
 } from '../src/hexameter.js';
 import { parseRelease } from '../src/hmt-release.js';
 import { buildTextIndex } from '../src/text-index.js';
@@ -105,8 +105,8 @@ test('the collection URN: the default from the text URN, and what is a collectio
   assert.equal(scanMsId('urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1'), 'msA');
   assert.equal(scanMsId('nonsense'), '');
   assert.equal(defaultCollectionUrn('msA'), COLL);
-  assert.ok(isCollectionUrn(COLL));
-  for (const bad of ['', 'urn:cite2:hmt:msA-scansion.v1', 'urn:cite2:hmt:msA-scansion.v1:3', 'urn:cts:greekLit:tlg0012.tlg001:', 'urn:cite2:hmt:msA scansion.v1:']) assert.ok(!isCollectionUrn(bad), bad);
+  assert.ok(isScanCollectionUrn(COLL));
+  for (const bad of ['', 'urn:cite2:hmt:msA-scansion.v1', 'urn:cite2:hmt:msA-scansion.v1:3', 'urn:cts:greekLit:tlg0012.tlg001:', 'urn:cite2:hmt:msA scansion.v1:']) assert.ok(!isScanCollectionUrn(bad), bad);
 });
 
 test('filterScanRows: a book, a line, a range, and what is not a passage', () => {

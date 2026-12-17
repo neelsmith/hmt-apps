@@ -98,3 +98,39 @@ test('assembleArchive: a bad release id and a missing file are errors that say w
   const { 'data/hmtplaces.cex': _y, ...auth } = AUTH;
   await assert.rejects(assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(auth), releaseId: '2026a', appVersion: '0.1.0' }), /Could not read data\/hmtplaces\.cex in authlists/);
 });
+
+test('assembleArchive: each scansion file follows its own header, with a #!citedata label added; unpaired files are warned about', async () => {
+  const hdr = n => `#!datamodels\nCollection|Model|Label|Description\nurn:cite2:hmt:${n}-scansion.v1:|||\n\n#!citecollections\nURN|Description|Labelling property|Ordering property|License\nurn:cite2:hmt:${n}-scansion.v1:|S|||x\n`;
+  const files = {
+    ...ARCHIVE,
+    'scansion/msB.cex': 'urn|accepted|texturn\nurn:cite2:hmt:msB-scansion.v1:1|true|t1\n',
+    'scansion/msA.cex': '#!citedata\nurn|accepted|texturn\nurn:cite2:hmt:msA-scansion.v1:1|true|t1\n',
+    'scansion/orphan.cex': 'urn|x\n1|2\n',
+    'scansion/headers/msA-header.cex': hdr('msA'),
+    'scansion/headers/msB-headers.cex': hdr('msB'),          // -headers is accepted too
+    'scansion/headers/lone-header.cex': hdr('lone'),
+  };
+  const { cex, report } = await assembleArchive({ archive: memorySource(files), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.deepEqual(report.parts.map(p => p.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+  assert.equal(report.parts[15].name, 'Scansions');
+  const tail = cex.slice(cex.indexOf('urn:cite2:hmt:rel.v1:all'));
+  const i = tail.indexOf('#!datamodels');
+  assert.ok(i > 0, 'the scansions come after the relation sets');
+  assert.equal(tail.slice(i), [
+    '#!datamodels', 'Collection|Model|Label|Description', 'urn:cite2:hmt:msA-scansion.v1:|||', '',
+    '#!citecollections', 'URN|Description|Labelling property|Ordering property|License', 'urn:cite2:hmt:msA-scansion.v1:|S|||x', '',
+    '#!citedata', 'urn|accepted|texturn', 'urn:cite2:hmt:msA-scansion.v1:1|true|t1', '',      // msA first (file-name order); its own #!citedata label is not repeated
+    '#!datamodels', 'Collection|Model|Label|Description', 'urn:cite2:hmt:msB-scansion.v1:|||', '',
+    '#!citecollections', 'URN|Description|Labelling property|Ordering property|License', 'urn:cite2:hmt:msB-scansion.v1:|S|||x', '',
+    '#!citedata', 'urn|accepted|texturn', 'urn:cite2:hmt:msB-scansion.v1:1|true|t1', '', ''].join('\n'));
+  assert.ok(report.warnings.some(w => /scansion\/orphan\.cex: no scansion\/headers\/orphan-header\.cex \(or orphan-headers\.cex\); the file was left out/.test(w)));
+  assert.ok(report.warnings.some(w => /scansion\/headers\/lone-header\.cex: no scansion\/lone\.cex/.test(w)));
+  assert.ok(!cex.includes('orphan') && !cex.includes('lone-scansion'));
+  assert.equal(parseRelease(cex).validate().filter(w => /do not have/.test(w)).length, 0);
+});
+
+test('assembleArchive: without a scansion directory there is no 16th part, only a warning', async () => {
+  const { report } = await assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.equal(report.parts.length, 15);
+  assert.ok(report.warnings.some(w => /scansion\/: no CEX files found/.test(w)));
+});
