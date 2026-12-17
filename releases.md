@@ -2,7 +2,11 @@
 
 ## Repository version tag
 
-Current version:  **0.24.0**
+Current version:  **0.25.0**
+
+**0.25.0**, **:
+
+- `hexametergrid-archive.html` and `reconcilescansion.html` work with valid CITE collections identified by CITE2 URN.
 
 
 **0.24.0**, *Dec. 16, 2026*:
@@ -628,10 +632,22 @@ Current version:  **0.24.0**
 
 ### `hexametergrid-archive.html`
 
+
+**0.1.1**, *Dec. 17, 2026*: 
+
+- lets users define a URN for the collection of scansions and exports valid citedata block.
+
 **0.1.0**, *Dec. 16, 2026*: initial release.
 
 
 ### `reconcilescansion.html`
+
+
+**0.1.1**, *Dec. 17, 2026*: 
+
+
+- works with data exported from version 0.1.1 of `hexametergrid-archive.html`.
+
 
 **0.1.0**, *Dec. 16, 2026*: initial release.
 
@@ -639,7 +655,7 @@ Current version:  **0.24.0**
 
 ### `archive.html`
 
-**0.1.`**, *Dec. 9, 2026*:
+**0.1.1`**, *Dec. 9, 2026*:
 
 - allow `-rc` pattern in CEX output file names
 

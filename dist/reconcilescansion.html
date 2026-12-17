@@ -47,7 +47,7 @@
 <style>
 /* The scansion grid (src/scan-grid.js). Uses the page variables --line --panel --head --muted --err --multi --none --edited --focus. */
 #filter { width: 11rem; }
-#filter-msg { color: var(--err); font-size: .875rem; }
+#filter-msg, #collection-msg { color: var(--err); font-size: .875rem; }
 #summary { color: var(--muted); font-size: .875rem; margin: 0 0 .5rem; min-height: 1.3em; }
 progress { width: 14rem; vertical-align: middle; }
 .pager { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .5rem 0; font-size: .9rem; }
@@ -98,6 +98,10 @@ td:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
     <label>Rows per page
       <select id="size"><option>25</option><option selected>50</option><option>100</option><option>250</option></select>
     </label>
+    <label>Collection URN
+      <input type="text" id="collection" size="34" placeholder="urn:cite2:hmt:msA-scansion.v1:" aria-describedby="collection-msg" autocomplete="off" spellcheck="false" disabled>
+    </label>
+    <span id="collection-msg" role="alert"></span>
     <button type="button" id="unsort" hidden>Original order</button>
     <button type="button" id="download" disabled>Download .cex</button>
     <button type="button" id="download-filtered" hidden>Download the rows shown by the filter</button>
@@ -834,7 +838,7 @@ return { analyse: analyse, rowsFor: rowsFor, clean: tidy, MARK: MARK };
 
 /** The columns of the grid and of the file made from it, in order. */
 const HEXAMETER_COLUMNS = [
-  'accepted', 'urn', 'result', 'status', 'text',
+  'accepted', 'texturn', 'result', 'status', 'text',
   'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
   'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
   'caesura',
@@ -880,12 +884,12 @@ function hexameterRefs(refs) { return refs.filter(r => !/\.title$/.test(r)); }
  * @returns {HexameterRow[]}
  */
 function scanPassage(textUrn, ref, text, opts = {}) {
-  const urn = scannedUrn(textUrn + ref);
+  const texturn = scannedUrn(textUrn + ref);
   const shown = Hexameter.clean(cleanScanText(text));
   /** @param {string} status @param {string} [result] */
   const failed = (status, result = '0/0') => {
     /** @type {HexameterRow} */
-    const row = { ref, accepted: false, urn, result, status, text: shown, caesura: '' };
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '' };
     for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
     return row;
   };
@@ -898,20 +902,60 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
     const result = `${k + 1}/${readings.length}`;
     /** @type {HexameterRow} */
-    const row = { ref, accepted: defaultAccepted(status, result), urn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode };
     for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
     return row;
   });
 }
 
 /**
- * The rows as delimited text, tabs between values and a header line.  A tab or line break inside a value becomes a space.
- * @param {HexameterRow[]} rows
+ * The version id in the text URN of a passage (`msA` for `urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1`), or '' if it has none.
+ * @param {string} texturn
  */
-function hexameterCex(rows) {
+function scanMsId(texturn) { return (String(texturn).split(':')[3] || '').split('.')[2] || ''; }
+
+/** The default CITE2 collection URN of the scansions of a manuscript: `urn:cite2:hmt:msA-scansion.v1:`. @param {string} msId */
+function defaultCollectionUrn(msId) { return `urn:cite2:hmt:${msId}-scansion.v1:`; }
+
+/** Is this a collection-level CITE2 URN (`urn:cite2:<namespace>:<collection>:`, nothing after the last colon)? @param {string} s */
+function isCollectionUrn(s) { return /^urn:cite2:[^:\s]+:[^:\s]+:$/.test(s); }
+
+/**
+ * The identifier of each row in its collection: a number for each distinct `texturn`, counting from 1 in the order of the
+ * rows, and, if a passage has more than one row (more than one scansion), a lower-case letter sequence after it: `3a`, `3b`, …
+ * (`z` is followed by `aa`).  Nothing is assumed about the text URNs themselves.
+ * @param {HexameterRow[]} rows
+ * @returns {Map<HexameterRow, string>}
+ */
+function citeIdentifiers(rows) {
+  /** @type {Map<string, HexameterRow[]>} */ const by = new Map();
+  for (const r of rows) { const k = String(r.texturn); if (!by.has(k)) by.set(k, []); /** @type {HexameterRow[]} */ (by.get(k)).push(r); }
+  const letters = (/** @type {number} */ i) => { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(97 + ((i - 1) % 26)) + s; return s; };
+  /** @type {Map<HexameterRow, string>} */ const ids = new Map();
+  let k = 0;
+  for (const list of by.values()) {
+    k++;
+    list.forEach((r, i) => ids.set(r, list.length > 1 ? `${k}${letters(i)}` : String(k)));
+  }
+  return ids;
+}
+
+/**
+ * The rows as delimited text: a header line, then a line for each row.  The first column, `urn`, is the CITE2 URN of the
+ * row: the collection URN and the identifier from `citeIdentifiers`, which is worked out over `allRows` (by default the
+ * rows themselves) so that a part of the table keeps the identifiers it has in the whole.  A `|`, tab or line break
+ * inside a value becomes a space.
+ * @param {HexameterRow[]} rows
+ * @param {string} collection  A collection-level CITE2 URN.
+ * @param {HexameterRow[]} [allRows]
+ */
+function hexameterCex(rows, collection, allRows = rows) {
+  if (!isCollectionUrn(collection)) throw new Error(`"${collection}" is not a collection-level CITE2 URN`);
+  const ids = citeIdentifiers(allRows);
   const value = (/** @type {HexameterRow} */ r, /** @type {string} */ c) =>
-    (c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
-  return HEXAMETER_COLUMNS.join('|') + '\n' + rows.map(r => HEXAMETER_COLUMNS.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
+    (c === 'urn' ? collection + ids.get(r) : c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
+  const cols = ['urn', ...HEXAMETER_COLUMNS];
+  return cols.join('|') + '\n' + rows.map(r => cols.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
 }
 
 /**
@@ -1014,8 +1058,9 @@ function scanLineDisplay(line, opts = {}) {
 // text with a header line of the columns of HEXAMETER_COLUMNS and a row for each reading of each passage.
 
 /**
- * Rows from the text of a scansion file.  The header line names the columns (in any order, but all of them and no
- * others); blank lines and lines beginning `//` are ignored.  `accepted` must be `true` or `false`.  Each row also
+ * Rows from the text of a scansion file (the file of hexametergrid-archive.html, whose header line starts `urn|accepted|texturn|…`; an older
+ * file without `urn`, whose `urn` column holds the text URN, is read as well).  The header line names the columns (in any order, but all of them and no
+ * others, except an optional `urn`, the row's CITE2 URN); blank lines and lines beginning `//` are ignored.  `accepted` must be `true` or `false`.  Each row also
  * has `ref`, the passage part of its URN.
  * @param {string} text
  * @returns {HexameterRow[]}
@@ -1029,8 +1074,11 @@ function parseScanCex(text) {
     if (!line.trim() || line.startsWith('//')) return;
     const f = line.split('|');
     if (!cols) {
+      // a file made before the `texturn` column existed has the text URN in `urn` and no collection URN
+      if (f.includes('urn') && !f.includes('texturn')) f[f.indexOf('urn')] = 'texturn';
+      const allowed = ['urn', ...HEXAMETER_COLUMNS];
       const missing = HEXAMETER_COLUMNS.filter(c => !f.includes(c));
-      const extra = f.filter(c => !HEXAMETER_COLUMNS.includes(c));
+      const extra = f.filter(c => !allowed.includes(c));
       if (missing.length || extra.length || new Set(f).size !== f.length) {
         throw new Error(`line ${i + 1} is not the header line of a scansion file` +
           (missing.length ? ` (missing: ${missing.join(', ')})` : extra.length ? ` (unknown: ${extra.join(', ')})` : ''));
@@ -1044,7 +1092,8 @@ function parseScanCex(text) {
     const a = String(row.accepted).trim().toLowerCase();
     if (a !== 'true' && a !== 'false') throw new Error(`line ${i + 1}: accepted is "${row.accepted}", not true or false`);
     row.accepted = a === 'true';
-    row.ref = String(row.urn).split(':').slice(4).join(':');
+    row.ref = String(row.texturn).split(':').slice(4).join(':');
+    if (row.urn !== undefined && !/^urn:cite2:[^:\s]+:[^:\s]+:[^:\s]+$/.test(row.urn)) delete row.urn;   // only a CITE2 URN is kept, and only to find the collection
     rows.push(row);
   });
   if (!cols) throw new Error('the file is empty (no header line)');
@@ -1052,12 +1101,21 @@ function parseScanCex(text) {
 }
 
 // the analysis of syllables and meter: everything but `accepted` and the placement of the caesura
+/**
+ * The collection URN of the first row with a CITE2 URN in its `urn` column (the identifier removed), or ''.
+ * @param {HexameterRow[]} rows
+ */
+function collectionOfRows(rows) {
+  const r = rows.find(x => typeof x.urn === 'string');
+  return r ? String(r.urn).replace(/[^:]*$/, '') : '';
+}
+
 const ANALYSIS_COLUMNS = HEXAMETER_COLUMNS.filter(c => c !== 'accepted' && c !== 'caesura');
 
 /** @param {HexameterRow[]} rows @returns {Map<string, HexameterRow[]>} the rows of each passage URN, in order of first appearance */
 function byPassage(rows) {
   /** @type {Map<string, HexameterRow[]>} */ const m = new Map();
-  for (const r of rows) { const k = String(r.urn); if (!m.has(k)) m.set(k, []); /** @type {HexameterRow[]} */ (m.get(k)).push(r); }
+  for (const r of rows) { const k = String(r.texturn); if (!m.has(k)) m.set(k, []); /** @type {HexameterRow[]} */ (m.get(k)).push(r); }
   return m;
 }
 const copy = (/** @type {HexameterRow[]} */ rows) => rows.map(r => Object.assign({}, r));
@@ -1108,20 +1166,20 @@ function mergeScansions(oldRows, newRows) {
   }
   for (const [urn, old] of oldBy) if (!newBy.has(urn)) { changes.onlyOld.push(urn); out.push(...copy(old)); }
   const counts = Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v.length]));
-  counts.passages = new Set(out.map(r => r.urn)).size;
+  counts.passages = new Set(out.map(r => r.texturn)).size;
   return { rows: out, counts, changes };
 }
 
 </script>
 <script>
-// The editable, sortable, paged table of scansion rows, with a filter by passage and a download as delimited text (.cex),
+// The editable, sortable, paged table of scansion rows, with a filter by passage and a download as delimited text (.cex), in which each row has a CITE2 URN in the collection that the user names,
 // shared by hexametergrid-archive.html and reconcilescansion.html.  The page supplies the markup (ids: filter, filter-msg,
-// size, unsort, download, download-filtered, summary-text, pager-top, pager-bottom, gridwrap, grid, grid-head, grid-body)
+// size, collection, collection-msg, unsort, download, download-filtered, summary-text, pager-top, pager-bottom, gridwrap, grid, grid-head, grid-body)
 // and the styles in src/scan-grid.css.  The page decides when there are rows (`load`) and when there are none (`clear`).
 
 /**
  * @param {{unit?: string}} [options]  `unit`: what a row's passages are called in the summary line (default `lines`).
- * @returns {{load: (rows: HexameterRow[], info: {label: string, lines: number, fileBase: string}) => void, clear: () => void, readonly dirty: boolean}}
+ * @returns {{load: (rows: HexameterRow[], info: {label: string, lines: number, fileBase: string, collection: string}) => void, clear: () => void, readonly dirty: boolean}}
  */
 function createScanGrid(options = {}) {
   const unit = options.unit || 'lines';
@@ -1257,7 +1315,7 @@ function createScanGrid(options = {}) {
         } else {
           td.contentEditable = PLAIN ? 'plaintext-only' : 'true';
           td.spellcheck = false;
-          td.className = c === 'urn' ? 'urn' : c === 'text' ? 'text' : /^syll/.test(c) ? 'syll' : 'mono';
+          td.className = c === 'texturn' ? 'urn' : c === 'text' ? 'text' : /^syll/.test(c) ? 'syll' : 'mono';
           if (GREEK.has(c)) td.lang = 'grc';
           td.textContent = String(r[c] ?? '');
         }
@@ -1324,8 +1382,18 @@ function createScanGrid(options = {}) {
     });
   }
 
+  function collectionProblem() {
+    const c = $('collection').value.trim();
+    const msg = isCollectionUrn(c) ? '' : 'Enter a collection-level CITE2 URN, like urn:cite2:hmt:msA-scansion.v1:';
+    $('collection-msg').textContent = msg;
+    return msg ? '' : c;
+  }
+  $('collection').addEventListener('input', collectionProblem);
+
   function download(list, name) {
-    const blob = new Blob([hexameterCex(list)], { type: 'text/plain;charset=utf-8' });
+    const collection = collectionProblem();
+    if (!collection) { $('collection').focus(); return; }
+    const blob = new Blob([hexameterCex(list, collection, rows)], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click();
@@ -1341,6 +1409,7 @@ function createScanGrid(options = {}) {
     orig = new WeakMap(); order = new Map();
     rows.forEach((r, i) => { orig.set(r, Object.assign({}, r)); order.set(r, i); });
     $('filter').disabled = false; $('download').disabled = false;
+    $('collection').disabled = false; $('collection').value = info.collection; $('collection-msg').textContent = '';
     $('filter').value = '';
     applyFilter();
   }
@@ -1352,6 +1421,7 @@ function createScanGrid(options = {}) {
     $('unsort').hidden = true;
     $('filter').disabled = true; $('filter').value = ''; $('filter-msg').textContent = '';
     $('download').disabled = true; $('download-filtered').hidden = true;
+    $('collection').disabled = true; $('collection').value = ''; $('collection-msg').textContent = '';
     $('gridwrap').hidden = true;
     for (const id of ['pager-top', 'pager-bottom']) $(id).hidden = true;
   }
@@ -1423,7 +1493,8 @@ function createScanGrid(options = {}) {
     const m = mergeScansions(oldRows, newRows);
     report(m, { old: files.old.name, new: files.new.name });
     $('edit').hidden = false;
-    grid.load(m.rows, { label: 'Merged', lines: m.counts.passages, fileBase: files.new.name.replace(/\.[^.]*$/, '') + '-merged' });
+    grid.load(m.rows, { label: 'Merged', lines: m.counts.passages, fileBase: files.new.name.replace(/\.[^.]*$/, '') + '-merged',
+      collection: collectionOfRows(newRows) || collectionOfRows(oldRows) || defaultCollectionUrn(scanMsId(m.rows[0] ? m.rows[0].texturn : '')) });
   });
 })();
 

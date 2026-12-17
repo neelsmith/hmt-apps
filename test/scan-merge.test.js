@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HEXAMETER_COLUMNS, scanPassage, hexameterCex } from '../src/hexameter.js';
-import { parseScanCex, mergeScansions } from '../src/scan-merge.js';
+const COLL = 'urn:cite2:hmt:msA-scansion.v1:';
+import { parseScanCex, mergeScansions, collectionOfRows } from '../src/scan-merge.js';
 
 const MS = 'urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:';
 const L1 = 'Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος';
@@ -14,28 +15,37 @@ const caes = m => `${m.counts.caesuraKept}/${m.counts.caesuraReplaced}`;
 
 test('parseScanCex reads what hexameterCex writes, with refs, in any column order; and refuses other files', () => {
   const written = rows(['1.1', L1], ['1.3', L3]);
-  const back = parseScanCex(hexameterCex(written));
+  const back = parseScanCex(hexameterCex(written, COLL));
   assert.equal(back.length, written.length);
   assert.deepEqual(back.map(r => r.ref), ['1.1', '1.3', '1.3']);
   assert.deepEqual(back.map(r => r.accepted), written.map(r => r.accepted));
   assert.equal(back[0].syll3, written[0].syll3);
   // reordered columns, a BOM, CRLF, a blank line and a comment
-  const cols = [...HEXAMETER_COLUMNS].reverse();
-  const line = r => cols.map(c => c === 'accepted' ? String(r.accepted) : r[c]).join('|');
+  const cols = ['urn', ...HEXAMETER_COLUMNS].reverse();
+  const line = r => cols.map(c => c === 'accepted' ? String(r.accepted) : c === 'urn' ? COLL + '1' : r[c]).join('|');
   const text = '﻿// scansions\r\n' + cols.join('|') + '\r\n\r\n' + written.map(line).join('\r\n') + '\r\n';
-  assert.deepEqual(parseScanCex(text).map(r => r.urn), written.map(r => r.urn));
+  assert.deepEqual(parseScanCex(text).map(r => r.texturn), written.map(r => r.texturn));
+  assert.equal(back[0].urn, COLL + '1');                  // the file's CITE2 URN is kept, to find the collection
+  assert.equal(collectionOfRows(back), COLL);
+  assert.deepEqual(back.map(r => r.urn), [COLL + '1', COLL + '2a', COLL + '2b']);
   assert.throws(() => parseScanCex(''), /empty/);
   assert.throws(() => parseScanCex('a|b|c\n1|2|3'), /header/);
   assert.throws(() => parseScanCex(HEXAMETER_COLUMNS.join('|') + '|extra\n'), /unknown: extra/);
   assert.throws(() => parseScanCex(HEXAMETER_COLUMNS.join('|') + '\ntrue|x'), /line 2 has 2 values/);
-  assert.throws(() => parseScanCex(hexameterCex(written).replace(/^true/m, 'yes')), /not true or false/);
+  // an older file has the text URN in `urn`, and no collection URN
+  const legacy = hexameterCex(written, COLL).split('\n').map(l => l.split('|').filter((_, i) => i !== 0).join('|')).join('\n').replace('accepted|texturn', 'accepted|urn');
+  const old = parseScanCex(legacy);
+  assert.deepEqual(old.map(r => r.texturn), written.map(r => r.texturn));
+  assert.equal(collectionOfRows(old), '');
+  assert.equal(old[0].ref, '1.1');
+  assert.throws(() => parseScanCex(hexameterCex(written, COLL).replace(/^([^|]*)\|true/m, '$1|yes')), /not true or false/);
 });
 
 test('merge: passage only in the new file is added; only in the old is kept; order is the new file then old-only', () => {
   const m = mergeScansions(rows(['1.2', L2], ['1.9', L1]), rows(['1.1', L1], ['1.2', L2]));
   assert.equal(summary(m), '1/0/0/1/0/0/1');
   assert.deepEqual(m.rows.map(r => r.ref), ['1.1', '1.2', '1.9']);
-  assert.deepEqual(m.changes.added, [rows(['1.1', L1])[0].urn]);
+  assert.deepEqual(m.changes.added, [rows(['1.1', L1])[0].texturn]);
 });
 
 test('merge rule 1: a different text replaces the old rows, whatever they held', () => {

@@ -348,7 +348,7 @@ return { analyse: analyse, rowsFor: rowsFor, clean: tidy, MARK: MARK };
 
 /** The columns of the grid and of the file made from it, in order. */
 export const HEXAMETER_COLUMNS = [
-  'accepted', 'urn', 'result', 'status', 'text',
+  'accepted', 'texturn', 'result', 'status', 'text',
   'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
   'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
   'caesura',
@@ -394,12 +394,12 @@ export function hexameterRefs(refs) { return refs.filter(r => !/\.title$/.test(r
  * @returns {HexameterRow[]}
  */
 export function scanPassage(textUrn, ref, text, opts = {}) {
-  const urn = scannedUrn(textUrn + ref);
+  const texturn = scannedUrn(textUrn + ref);
   const shown = Hexameter.clean(cleanScanText(text));
   /** @param {string} status @param {string} [result] */
   const failed = (status, result = '0/0') => {
     /** @type {HexameterRow} */
-    const row = { ref, accepted: false, urn, result, status, text: shown, caesura: '' };
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '' };
     for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
     return row;
   };
@@ -412,20 +412,60 @@ export function scanPassage(textUrn, ref, text, opts = {}) {
   return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
     const result = `${k + 1}/${readings.length}`;
     /** @type {HexameterRow} */
-    const row = { ref, accepted: defaultAccepted(status, result), urn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode };
     for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
     return row;
   });
 }
 
 /**
- * The rows as delimited text, tabs between values and a header line.  A tab or line break inside a value becomes a space.
- * @param {HexameterRow[]} rows
+ * The version id in the text URN of a passage (`msA` for `urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1`), or '' if it has none.
+ * @param {string} texturn
  */
-export function hexameterCex(rows) {
+export function scanMsId(texturn) { return (String(texturn).split(':')[3] || '').split('.')[2] || ''; }
+
+/** The default CITE2 collection URN of the scansions of a manuscript: `urn:cite2:hmt:msA-scansion.v1:`. @param {string} msId */
+export function defaultCollectionUrn(msId) { return `urn:cite2:hmt:${msId}-scansion.v1:`; }
+
+/** Is this a collection-level CITE2 URN (`urn:cite2:<namespace>:<collection>:`, nothing after the last colon)? @param {string} s */
+export function isCollectionUrn(s) { return /^urn:cite2:[^:\s]+:[^:\s]+:$/.test(s); }
+
+/**
+ * The identifier of each row in its collection: a number for each distinct `texturn`, counting from 1 in the order of the
+ * rows, and, if a passage has more than one row (more than one scansion), a lower-case letter sequence after it: `3a`, `3b`, …
+ * (`z` is followed by `aa`).  Nothing is assumed about the text URNs themselves.
+ * @param {HexameterRow[]} rows
+ * @returns {Map<HexameterRow, string>}
+ */
+export function citeIdentifiers(rows) {
+  /** @type {Map<string, HexameterRow[]>} */ const by = new Map();
+  for (const r of rows) { const k = String(r.texturn); if (!by.has(k)) by.set(k, []); /** @type {HexameterRow[]} */ (by.get(k)).push(r); }
+  const letters = (/** @type {number} */ i) => { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(97 + ((i - 1) % 26)) + s; return s; };
+  /** @type {Map<HexameterRow, string>} */ const ids = new Map();
+  let k = 0;
+  for (const list of by.values()) {
+    k++;
+    list.forEach((r, i) => ids.set(r, list.length > 1 ? `${k}${letters(i)}` : String(k)));
+  }
+  return ids;
+}
+
+/**
+ * The rows as delimited text: a header line, then a line for each row.  The first column, `urn`, is the CITE2 URN of the
+ * row: the collection URN and the identifier from `citeIdentifiers`, which is worked out over `allRows` (by default the
+ * rows themselves) so that a part of the table keeps the identifiers it has in the whole.  A `|`, tab or line break
+ * inside a value becomes a space.
+ * @param {HexameterRow[]} rows
+ * @param {string} collection  A collection-level CITE2 URN.
+ * @param {HexameterRow[]} [allRows]
+ */
+export function hexameterCex(rows, collection, allRows = rows) {
+  if (!isCollectionUrn(collection)) throw new Error(`"${collection}" is not a collection-level CITE2 URN`);
+  const ids = citeIdentifiers(allRows);
   const value = (/** @type {HexameterRow} */ r, /** @type {string} */ c) =>
-    (c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
-  return HEXAMETER_COLUMNS.join('|') + '\n' + rows.map(r => HEXAMETER_COLUMNS.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
+    (c === 'urn' ? collection + ids.get(r) : c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
+  const cols = ['urn', ...HEXAMETER_COLUMNS];
+  return cols.join('|') + '\n' + rows.map(r => cols.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
 }
 
 /**

@@ -34,3 +34,10 @@ The passage reference in a URN is an arbitrary string. That *Iliad* references l
 - Needs `reconcilescansion.html  0.1.0` in `version.txt` (user-owned) before `npm run build` and `test/build.test.js` will accept the app.
 
 Revision (14:30): rule 2b added to the merge: same text and same syllables/meter but a different caesura keeps an old row if `accepted` is true and takes the new row otherwise, reading by reading. `caesura` is no longer part of the analysis that decides rule 2c (replace).
+
+## `texturn` and the collection URN (2026-12-17)
+
+- The text URN column is now `texturn` (`HEXAMETER_COLUMNS`). The file written by the grid has a first column `urn`: `{collection URN}{id}`, made by `hexameterCex(rows, collection, allRows)` from `citeIdentifiers(allRows)` (a number per distinct `texturn` in row order; `a`, `b`, … after it when a passage has several rows; `z` then `aa`). Helpers: `scanMsId`, `defaultCollectionUrn`, `isCollectionUrn`.
+- The grid has a Collection URN box (`#collection`, `#collection-msg`), default `urn:cite2:hmt:{MS}-scansion.v1:`; load() takes `collection`. Downloading with an invalid value shows a message instead.
+- `parseScanCex` reads the new header (optional `urn` kept only to find the collection, via `collectionOfRows`) and old files whose `urn` held the text URN. Merging is keyed on `texturn`.
+- Decision not specified: the `urn` column is first in the file (the table does not show it).
