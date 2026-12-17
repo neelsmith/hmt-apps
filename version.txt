@@ -39,4 +39,5 @@ hexametergrid-archive.html  0.1.1
 reconcilescansion.html  0.1.1
 
 // utilities
+collectiondocumenter.html   0.1.0
 hexametergrid.html  0.1.0

@@ -83,4 +83,5 @@ website:
           - docs/hexametergrid-archive/index.qmd
           - docs/reconcilescansion/index.qmd
           - "---"
+          - docs/collectiondocumenter/index.qmd
           - docs/hexametergrid/index.qmd

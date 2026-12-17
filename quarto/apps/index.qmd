@@ -72,4 +72,5 @@ Utilities to help the HMT team identify and clean up issues in the HMT project's
 
 ## Utilities
 
+1. [Build full CEX documentation](../collectiondocumenter.html) of a dataset.
 1. Interactively [scan the meter of Homeric lines](../hexametergrid.html)
