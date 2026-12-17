@@ -32,7 +32,7 @@
     "href": "apps/index.html#utilities",
     "title": "Apps to work with HMT data sets",
     "section": "Utilities",
-    "text": "Utilities\n\nScan the meter of Homeric poetry"
+    "text": "Utilities\n\nBuild full CEX documentation of a dataset.\nInteractively scan the meter of Homeric lines"
   },
   {
     "objectID": "editing/index.html",
@@ -477,168 +477,340 @@
     ]
   },
   {
-    "objectID": "docs/hmt-mom/index.html",
-    "href": "docs/hmt-mom/index.html",
-    "title": "hmt-mom",
+    "objectID": "docs/collectiondocumenter/index.html",
+    "href": "docs/collectiondocumenter/index.html",
+    "title": "collectiondocumenter",
     "section": "",
-    "text": "Docs: TBA\nMandatory Ongoing Maintenance for HMT editors",
+    "text": "No docs yet.",
     "crumbs": [
       "Docs",
-      "`hmt-mom`"
+      "`collectiondocumenter`"
     ]
   },
   {
-    "objectID": "docs/hexametergrid/index.html",
-    "href": "docs/hexametergrid/index.html",
-    "title": "hexametergrid",
-    "section": "",
-    "text": "Docs not available yet.",
-    "crumbs": [
-      "Docs",
-      "`hexametergrid`"
-    ]
-  },
-  {
-    "objectID": "docs/images/index.html",
-    "href": "docs/images/index.html",
-    "title": "Browse images",
-    "section": "",
-    "text": "images.html: a light box of HMT image collections, with pannable, zoomable views of individual images.",
-    "crumbs": [
-      "Docs",
-      "Browse images"
-    ]
-  },
-  {
-    "objectID": "docs/images/index.html#summary",
-    "href": "docs/images/index.html#summary",
-    "title": "Browse images",
-    "section": "",
-    "text": "images.html: a light box of HMT image collections, with pannable, zoomable views of individual images.",
-    "crumbs": [
-      "Docs",
-      "Browse images"
-    ]
-  },
-  {
-    "objectID": "docs/images/index.html#user-options-and-display",
-    "href": "docs/images/index.html#user-options-and-display",
-    "title": "Browse images",
-    "section": "User options and display",
-    "text": "User options and display\nIn light-table view:\n\nCollection menu: choose an image collection.\nFind: search caption of images.\nSize slider: adjust width of the thumbnails.\nSelect an image to open it in single-image view.\n\nIn single-image view:\n\n‹ › (or [ and ]): move to previous or next image of the collection.\nRights: shows/hide rights statement.\n← Images (or Esc): return to light box view.\nNavigation: drag to pan; scroll or pinch to zoom; +, − and Fit (or the +, - and 0 keys).\n\nIf the image server cannot be reached, the thumbnails show “no image”.",
-    "crumbs": [
-      "Docs",
-      "Browse images"
-    ]
-  },
-  {
-    "objectID": "docs/images/index.html#optional-url-parameters",
-    "href": "docs/images/index.html#optional-url-parameters",
-    "title": "Browse images",
-    "section": "Optional URL parameters",
-    "text": "Optional URL parameters\n\nimage — an image URN. Collection-level URN opens in lightbox view, e.g. ?image=urn:cite2:hmt:vaimg.2017a:. Object-level URN opens in single image view, e.g. urn:cite2:hmt:vaimg.2017a:VA091RN_0092\npage — a page URN, e.g. urn:cite2:hmt:msA.v1:12r: opens the reference image for that page.\ntext — a CTS URN. Opens the image the passage is indexed to.\n\nIf multiple parameters are given, image takes priority, then page, then text",
-    "crumbs": [
-      "Docs",
-      "Browse images"
-    ]
-  },
-  {
-    "objectID": "docs/images/index.html#data-sources",
-    "href": "docs/images/index.html#data-sources",
-    "title": "Browse images",
-    "section": "Data sources",
-    "text": "Data sources\nFrom the HMT release:\n\n#!datamodels (image model urn:cite2:cite:datamodels.v1:imagemodel), #!citecollections and #!citedata: the image collections and their items (URN, caption, rights).\nOnly for the page and text parameters: the codex pages (#!datamodels codex model, #!citedata) and the DSE (#!citerelationset, urn:cite2:hmt:hmtdse.v1:all).\n#!citelibrary: the release name in the status line.\nThe pictures are not in the release: they are fetched from the HMT IIIF image server, at an address worked out from each image URN. A picture’s pixel size is read from its IIIF info.json when it is opened.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.",
-    "crumbs": [
-      "Docs",
-      "Browse images"
-    ]
-  },
-  {
-    "objectID": "docs/images/index.html#output-options",
-    "href": "docs/images/index.html#output-options",
-    "title": "Browse images",
-    "section": "Output options",
-    "text": "Output options\nNone.",
-    "crumbs": [
-      "Docs",
-      "Browse images"
-    ]
-  },
-  {
-    "objectID": "docs/commentary-check/index.html",
-    "href": "docs/commentary-check/index.html",
-    "title": "commentary-check",
+    "objectID": "docs/iliad-scholia-columns/index.html",
+    "href": "docs/iliad-scholia-columns/index.html",
+    "title": "iliad-scholia-columns",
     "section": "",
     "text": "Human-written docs not yet available.",
     "crumbs": [
       "Docs",
-      "`commentary-check`"
+      "`iliad-scholia-columns`"
     ]
   },
   {
-    "objectID": "docs/commentary-check/index.html#summary",
-    "href": "docs/commentary-check/index.html#summary",
-    "title": "commentary-check",
+    "objectID": "docs/iliad-scholia-columns/index.html#summary",
+    "href": "docs/iliad-scholia-columns/index.html#summary",
+    "title": "iliad-scholia-columns",
     "section": "Summary",
-    "text": "Summary\nGaps between the commentary index, the editions of the scholia and the DSE. Findings are warnings only.",
+    "text": "Summary\nLike iliad-scholia.html (choose a version of the Iliad and a passage), but the passage is shown in parallel columns: the chosen reference version first, then every other version of the Iliad that has at least one line of the passage, with the words that differ from the reference shaded.",
     "crumbs": [
       "Docs",
-      "`commentary-check`"
+      "`iliad-scholia-columns`"
     ]
   },
   {
-    "objectID": "docs/commentary-check/index.html#user-options-and-display",
-    "href": "docs/commentary-check/index.html#user-options-and-display",
-    "title": "commentary-check",
+    "objectID": "docs/iliad-scholia-columns/index.html#user-options-and-display",
+    "href": "docs/iliad-scholia-columns/index.html#user-options-and-display",
+    "title": "iliad-scholia-columns",
     "section": "User options and display",
-    "text": "User options and display\n\nA summary table by group of scholia: in editions, in index, not indexed, not in editions.\nCharts by book, a series for each manuscript: scholia not indexed to an Iliad passage; and index entries for scholia not in the editions (a message in place of a chart when there are none).\nFolding lists by group: the scholia in each gap; scholia indexed to an Iliad passage that is not on the same page of the manuscript (page of each; compared only where both have DSE records and the passage is in the same manuscript); and index entries whose Iliad passage cannot be found.",
+    "text": "User options and display\n\nReference version and, on the same line, Text (diplomatic or normalized; the other versions use the same kind if they have it, else their first text, and a note says so) and Passage (a line, a range or whole books; a range follows the reference version’s order; at most 600 lines are shown). The default passage is 9.1-9.20; the clickable examples (9.5, 9.1-9.20, 9) show several versions.\nOne row per line of the reference version. A column per version that has at least one line of the passage, in the order of the version menu; a version without a given line shows “—”. Versions with no line of the passage are listed in a note.\nDifferences: each other column’s line is compared with the reference’s line word by word (the comparison of the interwoven editorial view, on words separated by whitespace). Punctuation and case are ignored: Unicode punctuation and elision marks are dropped from a word and it is put in lower case before comparing, while accents and breathings still count; each text is shown with its own punctuation. A word that is not the reference’s is shaded, with the reference’s word in its tooltip (or “not in the reference”); a word the reference has and the version lacks is marked by a small raised ‸, with the missing word in its tooltip. The reference column is not marked. Each column’s heading says how many lines differ.\nScholia go with the version they are indexed to: a line of a version has a badge “N scholia” for the scholia whose index entry names that version’s line; click it to open the scholia (lemma, comment) under the line, in that column, in the chosen kind of text.\nClosing columns: a Columns: row of checkboxes above the table (one per version, the reference’s fixed) and a × in each other column’s heading close and reopen columns; a closed column’s cells are hidden and the others share the width. A closed version stays closed when the passage, text or reference changes, until the page is reloaded. The summary line still counts all the versions.\nCode spans: text that a release marks with backticks (Markdown `like this`) is shown in &lt;code&gt; elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.",
     "crumbs": [
       "Docs",
-      "`commentary-check`"
+      "`iliad-scholia-columns`"
     ]
   },
   {
-    "objectID": "docs/commentary-check/index.html#optional-url-parameters",
-    "href": "docs/commentary-check/index.html#optional-url-parameters",
-    "title": "commentary-check",
+    "objectID": "docs/iliad-scholia-columns/index.html#optional-url-parameters",
+    "href": "docs/iliad-scholia-columns/index.html#optional-url-parameters",
+    "title": "iliad-scholia-columns",
     "section": "Optional URL parameters",
-    "text": "Optional URL parameters\nNone.",
+    "text": "Optional URL parameters\nQuery-string parameters (?name=value), never # tags.\n\ntext — a CTS URN: version (optionally with a text, …msA.normalized) and optionally a passage or range, which is shown at once, e.g. ?text=urn:cts:greekLit:tlg0012.tlg001.msA:9.1-9.20. The address follows the passage shown.\npage and image, which iliad-scholia also takes, are not used here.",
     "crumbs": [
       "Docs",
-      "`commentary-check`"
+      "`iliad-scholia-columns`"
     ]
   },
   {
-    "objectID": "docs/commentary-check/index.html#data-sources",
-    "href": "docs/commentary-check/index.html#data-sources",
-    "title": "commentary-check",
+    "objectID": "docs/iliad-scholia-columns/index.html#data-sources",
+    "href": "docs/iliad-scholia-columns/index.html#data-sources",
+    "title": "iliad-scholia-columns",
     "section": "Data sources",
-    "text": "Data sources\n\n#!citerelationset: the commentary index (urn:cite2:hmt:commentary.v1:all, scholion|iliad, found through #!datamodels) and the DSE (urn:cite2:hmt:hmtdse.v1:all).\n#!ctscatalog and #!ctsdata: the scholia in the editions, and the Iliad passages the index points to.\n#!datamodels and #!citelibrary: the model that finds the commentary index, and the release name in the status line.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.",
+    "text": "Data sources\n\n#!ctscatalog and #!ctsdata: the versions, their diplomatic and normalized texts, and the scholia text.\nThe commentary index (relation sets following the commentary model, urn:cite2:cite:datamodels.v1:commentarymodel): the scholia of each version’s lines.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.\nDropped release: a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as Release: name. Plain clicks only; see notes/links.md.",
     "crumbs": [
       "Docs",
-      "`commentary-check`"
+      "`iliad-scholia-columns`"
     ]
   },
   {
-    "objectID": "docs/commentary-check/index.html#output-options",
-    "href": "docs/commentary-check/index.html#output-options",
-    "title": "commentary-check",
+    "objectID": "docs/iliad-scholia-columns/index.html#output-options",
+    "href": "docs/iliad-scholia-columns/index.html#output-options",
+    "title": "iliad-scholia-columns",
     "section": "Output options",
-    "text": "Output options\n\nDownload findings as CSV (commentary-check.csv: kind of finding, manuscript, group, scholion, Iliad passage, pages, note).",
+    "text": "Output options\nNone (nothing is copied or saved).",
     "crumbs": [
       "Docs",
-      "`commentary-check`"
+      "`iliad-scholia-columns`"
     ]
   },
   {
-    "objectID": "docs/commentary-check/index.html#links",
-    "href": "docs/commentary-check/index.html#links",
-    "title": "commentary-check",
+    "objectID": "docs/iliad-scholia-columns/index.html#links",
+    "href": "docs/iliad-scholia-columns/index.html#links",
+    "title": "iliad-scholia-columns",
     "section": "Links",
-    "text": "Links\nNone: the app builds no links to other apps.",
+    "text": "Links\n\nPassage links: each line number and each scholion heading links to codices.html?text=&lt;passage URN&gt;, in a new tab. (There are no page headings, so no page links.)\nRelative links: the addresses above are relative (codices.html?…), so the target is found in the same folder or on the same site. The header checkbox Relative links (on by default) makes them go to https://neelsmith.github.io/hmt-apps/… instead. See notes/links.md.",
     "crumbs": [
       "Docs",
-      "`commentary-check`"
+      "`iliad-scholia-columns`"
+    ]
+  },
+  {
+    "objectID": "docs/stringsearch/index.html",
+    "href": "docs/stringsearch/index.html",
+    "title": "Simple text search",
+    "section": "",
+    "text": "stringsearch : Find passages containing a Greek string, and read passage in the context of their manuscript page.",
+    "crumbs": [
+      "Docs",
+      "Simple text search"
+    ]
+  },
+  {
+    "objectID": "docs/stringsearch/index.html#summary",
+    "href": "docs/stringsearch/index.html#summary",
+    "title": "Simple text search",
+    "section": "",
+    "text": "stringsearch : Find passages containing a Greek string, and read passage in the context of their manuscript page.",
+    "crumbs": [
+      "Docs",
+      "Simple text search"
+    ]
+  },
+  {
+    "objectID": "docs/stringsearch/index.html#user-options-and-display",
+    "href": "docs/stringsearch/index.html#user-options-and-display",
+    "title": "Simple text search",
+    "section": "User options and display",
+    "text": "User options and display\n\nType a Greek string (at least two letters; accents, breathings, capitals and punctuation do not matter). Press Search; typing also searches after a short pause.\nChoose where to search: all texts, Iliad or scholia; and the text searched and shown: diplomatic or normalized.\nMatching passages are listed under the word forms that contain the string, by version (60 at a time, with a “show more” button). Choosing one shows its manuscript page: the Iliad lines and scholia on it, every match marked, the scholia panels with a match unfolded.\nEvery manuscript page in the page view has ‹ Previous page and Next page › buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.",
+    "crumbs": [
+      "Docs",
+      "Simple text search"
+    ]
+  },
+  {
+    "objectID": "docs/stringsearch/index.html#optional-url-parameters",
+    "href": "docs/stringsearch/index.html#optional-url-parameters",
+    "title": "Simple text search",
+    "section": "Optional URL parameters",
+    "text": "Optional URL parameters\nUnlike the browsing apps, this app still keeps its state in a # hash (no query-string parameters); the address follows the search, so bookmarks and Back and Forward work.\n\n#q=&lt;string&gt;&s=&lt;all|iliad|scholia&gt;&t=&lt;diplomatic|normalized&gt;[&p=&lt;passage&gt;] — the string; where to search (s, default all); the text searched and shown (t, default diplomatic); and the passage chosen (p).",
+    "crumbs": [
+      "Docs",
+      "Simple text search"
+    ]
+  },
+  {
+    "objectID": "docs/stringsearch/index.html#data-sources",
+    "href": "docs/stringsearch/index.html#data-sources",
+    "title": "Simple text search",
+    "section": "Data sources",
+    "text": "Data sources\n\n#!ctscatalog and #!ctsdata: the texts searched.\nFor the page view of a chosen passage: #!citerelationset (the DSE urn:cite2:hmt:hmtdse.v1:all and the commentary index urn:cite2:hmt:commentary.v1:all, found through #!datamodels), #!datamodels, #!citecollections and #!citedata (codex pages and their labels); #!citelibrary (release name in the status line).\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.",
+    "crumbs": [
+      "Docs",
+      "Simple text search"
+    ]
+  },
+  {
+    "objectID": "docs/stringsearch/index.html#output-options",
+    "href": "docs/stringsearch/index.html#output-options",
+    "title": "Simple text search",
+    "section": "Output options",
+    "text": "Output options\nNone.",
+    "crumbs": [
+      "Docs",
+      "Simple text search"
+    ]
+  },
+  {
+    "objectID": "docs/hexametergrid-archive/index.html",
+    "href": "docs/hexametergrid-archive/index.html",
+    "title": "hexametergrid-archive",
+    "section": "",
+    "text": "Docs not available yet.",
+    "crumbs": [
+      "Docs",
+      "`hexametergrid-archive`"
+    ]
+  },
+  {
+    "objectID": "docs/archive/index.html",
+    "href": "docs/archive/index.html",
+    "title": "archive",
+    "section": "",
+    "text": "No docs yet",
+    "crumbs": [
+      "Docs",
+      "`archive`"
+    ]
+  },
+  {
+    "objectID": "docs/iliad-scholia-image/index.html",
+    "href": "docs/iliad-scholia-image/index.html",
+    "title": "iliad-scholia-image",
+    "section": "",
+    "text": "Human-written docs not yet available.",
+    "crumbs": [
+      "Docs",
+      "`iliad-scholia-image`"
+    ]
+  },
+  {
+    "objectID": "docs/iliad-scholia-image/index.html#summary",
+    "href": "docs/iliad-scholia-image/index.html#summary",
+    "title": "iliad-scholia-image",
+    "section": "Summary",
+    "text": "Summary\nIdentical to iliad-scholia.html (same code, src/apps/iliad-scholia/app.js, with &lt;body data-roi=\"image\"&gt;) except that the pictures of the regions of interest are shown.",
+    "crumbs": [
+      "Docs",
+      "`iliad-scholia-image`"
+    ]
+  },
+  {
+    "objectID": "docs/iliad-scholia-image/index.html#user-options-and-display",
+    "href": "docs/iliad-scholia-image/index.html#user-options-and-display",
+    "title": "iliad-scholia-image",
+    "section": "User options and display",
+    "text": "User options and display\nEverything of iliad-scholia (version and text choice, passage box, lines grouped by page, scholia badges, page buttons), plus:\n\nBelow each Iliad line, the part of the manuscript image its DSE record(s) index it to. A line with several regions shows each; a line with none shows nothing.\nIn the body of a scholion, directly below its text, the picture of the scholion’s own region (lemma and comment records are one scholion). Pictures in folded scholia or collapsed panels are not fetched until they are opened.\nA picture that cannot be loaded is marked as such.\nEnter a Passage: a line (1.5), a range (1.1-1.10) or a whole book (1); the example buttons fill the field, and a note shows which books the text has. Press Show.\nThe display lists the lines grouped by manuscript page (at most 2,000 lines and 40 pages), each line with a badge counting its scholia; clicking the badge unfolds them. Requested lines are marked. A note lists passages the DSE does not place on a page.\nUnfold all scholia opens or folds every scholion on a page.\nEvery manuscript page in the page view has ‹ Previous page and Next page › buttons (the first and last page of a codex have one button disabled). These reopen the app at the Iliad lines on the neighbouring page (skipping pages with no indexed text); the address becomes the ?text=… range of that page, in the version of the page, so the version menu may change.\nChanging the version or text re-runs the display.\nCode spans: text that a release marks with backticks (Markdown `like this`) is shown in &lt;code&gt; elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.",
+    "crumbs": [
+      "Docs",
+      "`iliad-scholia-image`"
+    ]
+  },
+  {
+    "objectID": "docs/iliad-scholia-image/index.html#optional-url-parameters",
+    "href": "docs/iliad-scholia-image/index.html#optional-url-parameters",
+    "title": "iliad-scholia-image",
+    "section": "Optional URL parameters",
+    "text": "Optional URL parameters\nQuery-string parameters (?name=value), never # tags.\nThe same as iliad-scholia; nothing is added.\n\ntext — a CTS URN, e.g. ?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10. The URN names the version, optionally a text (…msA.normalized) and optionally the passage or range, which is then shown at once.\npage or image — a page URN or an image URN: shows the Iliad lines the DSE puts on it, as one range in the version of that manuscript (for a page of scholia only, the lines they comment on).\nIf several are given, text wins, then page, then image. A value that gives no passage puts a message in the form.\nShowing a passage writes ?text=… (version, text and passage) into the address, so the address is a bookmark of what is on the screen.",
+    "crumbs": [
+      "Docs",
+      "`iliad-scholia-image`"
+    ]
+  },
+  {
+    "objectID": "docs/iliad-scholia-image/index.html#data-sources",
+    "href": "docs/iliad-scholia-image/index.html#data-sources",
+    "title": "iliad-scholia-image",
+    "section": "Data sources",
+    "text": "Data sources\n\n#!ctscatalog and #!ctsdata: the texts.\n#!citerelationset: the DSE (urn:cite2:hmt:hmtdse.v1:all) placing passages on pages, and the commentary index (urn:cite2:hmt:commentary.v1:all, found through #!datamodels) linking scholia to Iliad passages.\n#!datamodels, #!citecollections and #!citedata: the codices and their pages (page labels and order).\nThe DSE imageroi values give the regions for the pictures.\nThe pictures come from the IIIF image service named by the image URN, cut as {service}/x,y,w,h/{width},/0/default.jpg (width at most 1200 px). The image size comes from info.json, fetched once per image; if that fails the region is asked for as percentages (pct:).\n#!citelibrary: the release name in the status line.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.\nDropped release: a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as Release: name. Plain clicks only; see notes/links.md.",
+    "crumbs": [
+      "Docs",
+      "`iliad-scholia-image`"
+    ]
+  },
+  {
+    "objectID": "docs/iliad-scholia-image/index.html#output-options",
+    "href": "docs/iliad-scholia-image/index.html#output-options",
+    "title": "iliad-scholia-image",
+    "section": "Output options",
+    "text": "Output options\nNone.",
+    "crumbs": [
+      "Docs",
+      "`iliad-scholia-image`"
+    ]
+  },
+  {
+    "objectID": "docs/iliad-scholia-image/index.html#links",
+    "href": "docs/iliad-scholia-image/index.html#links",
+    "title": "iliad-scholia-image",
+    "section": "Links",
+    "text": "Links\n\nPage URN: the page URN under each page heading links to codices.html?page=&lt;page URN&gt;, in a new tab (so your place here is kept).\nPassage links: in the page view, each Iliad line number (and the number of any other text passage) and each scholion heading (“Scholion 1.13 (main) on 1.9”) links to codices.html?text=&lt;passage URN&gt;, in a new tab. The passage lists (the buttons you choose a passage from) are not links.\nRelative links: the addresses above are relative (codices.html?…), so the target is found in the same folder or on the same site. The header checkbox Relative links (on by default) makes them go to https://neelsmith.github.io/hmt-apps/… instead. See notes/links.md.\nPictures: each picture links to images.html?image=&lt;image URN&gt;@x,y,w,h, in a new tab: the image opens in single-image view with that region highlighted.",
+    "crumbs": [
+      "Docs",
+      "`iliad-scholia-image`"
+    ]
+  },
+  {
+    "objectID": "start/index.html",
+    "href": "start/index.html",
+    "title": "Where should I start?",
+    "section": "",
+    "text": "The HMT archive is large and complex. Rather than try to produce a single, comprehensive HMT app, I am experimenting with numerous small, focused apps. The list of currently running apps has grown to the point it might not be obvious how to get started. Here are some suggestions.\n\nif you want to read editions of the Iliad and scholia, try physical-text.html\nif you want to browse manuscript fascimiles, use manuscripts.html open to our most completely edited manuscript, the Venetus A.\nif you want to browse the HMT project’s collection of manuscript images, try images.html"
+  },
+  {
+    "objectID": "docs/manuscripts/index.html",
+    "href": "docs/manuscripts/index.html",
+    "title": "manuscripts",
+    "section": "",
+    "text": "Human-written docs not yet available. # manuscripts.html — Manuscripts",
+    "crumbs": [
+      "Docs",
+      "`manuscripts`"
+    ]
+  },
+  {
+    "objectID": "docs/manuscripts/index.html#summary",
+    "href": "docs/manuscripts/index.html#summary",
+    "title": "manuscripts",
+    "section": "Summary",
+    "text": "Summary\nPage images of every codex in the release, with a rectangle over each text passage the DSE indexes, a documents bar to show or hide each text, and tools to mark and cite regions of interest. Code: src/apps/codices/.",
+    "crumbs": [
+      "Docs",
+      "`manuscripts`"
+    ]
+  },
+  {
+    "objectID": "docs/manuscripts/index.html#user-options-and-display",
+    "href": "docs/manuscripts/index.html#user-options-and-display",
+    "title": "manuscripts",
+    "section": "User options and display",
+    "text": "User options and display\n\nChoose a Codex: its pages appear as a light box of thumbnails, in order, like the images app. A number on a page is how many indexed text passages it has. Find narrows the pages by name, Only pages with indexed text hides the rest, and Size changes the thumbnails. Choose a page to open it (the single-page view below); ← Pages or Esc returns to the light box, with its Find text and scroll position kept. In the page view step with ‹ › or the [ ] keys.\nThe page image is shown with a rectangle over each indexed passage. Hovering a rectangle shows its text (diplomatic at first, or normalized, as chosen with the radio buttons in the page bar).\nDrag to pan; scroll or pinch to zoom; or use the narrow tools column at the left of the image: +, −, Fit and Select (keys +, -, 0).\nIn the page view the page’s CITE2 URN is shown, small and grey, right after the bold page label (e.g. Venetus A (Marciana 454 = 822), folio 12, recto urn:cite2:hmt:msA.v1:12r); you can select it to copy.\nWhen the address has text=&lt;passage URN&gt; (for a range, its first passage), every document starts switched off and only the regions of that passage are drawn (heavier outline). Check a box to show a document again. The address keeps text next to page/image (e.g. ?page=…&text=…); going to another page drops it.\n\n\nDocuments bar\nUnder the page controls, the bar lists every document with at least one indexed region on the open page, e.g. Iliad — Venetus A (24), Scholia — Venetus A interior (12), … exterior, … interlinear, … intermarginal; it changes with the page.\n\nA document is a text version (the version-level CTS URN of a region’s passage, e.g. urn:cts:greekLit:tlg5026.msAint.hmt:), named from the #!ctscatalog as “work title — version label”. Hovering the entry shows the URN.\nEach document has its own colour (fixed across pages: the Iliad first, then scholia, then other texts, each in catalog order; the palette repeats after 12), a checkbox and a count of its regions on the page. All and None switch every document on the page on or off. A document switched off stays off on other pages. A page with no indexed text says so.\nThe list can be folded up: click its heading (▾ 24 documents:) to hide the checkboxes and All/None; the heading then reads ▸ 24 documents · 5 shown. Click again to unfold. Folded or not, the regions stay as set; the state is kept from page to page (not between visits).\n\n\n\nMarking regions of interest\nOn the open image you can mark rectangular regions and cite them. Hold Shift and drag to draw one at any time, or press Select and drag (the way on a touch screen). With Select on, drag a region to move it, drag a corner handle to resize it, or click a region to make it current; Delete removes the current region and Esc leaves Select. A region is kept as fractions of the whole image, so it bounds the same part of the image however you pan or zoom.\nThe Regions of interest panel under the image lists each region as the page image’s CITE2 URN plus @x,y,w,h (four decimals, each from 0 to 1), e.g. urn:cite2:hmt:vaimg.2017a:VA051RN_0052@0.2140,0.5184,0.1710,0.0225. Copy puts one URN on the clipboard, Copy all puts them all, one per line. Regions are kept for each image while the page stays open; they are not saved or written to the address.\n\n\nOther images of the page\nWhen the illustration index has images whose illustrated value is the page’s URN, the page bar shows a link N images (or 1 image) after the page count. The link is not shown for a page with no entries.\n\nCode spans: text that a release marks with backticks (Markdown `like this`) is shown in &lt;code&gt; elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.",
+    "crumbs": [
+      "Docs",
+      "`manuscripts`"
+    ]
+  },
+  {
+    "objectID": "docs/manuscripts/index.html#optional-url-parameters",
+    "href": "docs/manuscripts/index.html#optional-url-parameters",
+    "title": "manuscripts",
+    "section": "Optional URL parameters",
+    "text": "Optional URL parameters\nQuery-string parameters (?name=value), never # tags.\n\nPriority: page, then image, then text.\npage — a codex URN (?page=urn:cite2:hmt:msA.v1:) opens the light box of that codex; a page URN (?page=urn:cite2:hmt:msA.v1:12r) opens the single-page view. A page that names no codex or page is passed over for the next parameter. With no parameter the app opens at the light box with no codex chosen.\nimage — an image URN, with or without a region (…:VA012RN_0013@0.2,0.3,0.1,0.1): opens the single-page view of the page the DSE (or the catalog) gives that image. With a region, that region is marked on the image (outlined, numbered and listed in the Regions of interest panel as a citable URN) and every document starts switched off. Without a region the documents stay on. If the image is on several pages (a bifolio), the page the text is on is chosen, else the first. An image that goes with no page gives a message in the light box.\ntext — a passage URN: opens the single-page view of the page the DSE puts it on; for a range, the page of its first passage (one page is shown at a time; move on with the page buttons).\nA text given along with page or image does not change the page; it marks its own region.\nThe address of an image is kept as typed (?image=…), so a reload or a copied link does the same; an address with page or text becomes ?page=… (with the text, if any, as ?page=…&text=…). The page buttons and the light box give ?page=… and drop the text. Bookmarks, links and Back and Forward work. A value that matches no page gives a message in the light box.",
+    "crumbs": [
+      "Docs",
+      "`manuscripts`"
+    ]
+  },
+  {
+    "objectID": "docs/manuscripts/index.html#data-sources",
+    "href": "docs/manuscripts/index.html#data-sources",
+    "title": "manuscripts",
+    "section": "Data sources",
+    "text": "Data sources\n\n#!datamodels (codex model urn:cite2:hmt:datamodels.v1:codexmodel; image model), #!citecollections and #!citedata: the codices, their pages (in sequence) and their images.\n#!citerelationset: the DSE (urn:cite2:hmt:hmtdse.v1:all).\n#!ctscatalog and #!ctsdata: the diplomatic and normalized text shown for each region, and the names of the documents.\n#!citerelationset following the illustration model (urn:cite2:cite:datamodels.v1:illustrationmodel, listed in #!datamodels), with the heading image|illustrated: each row gives an image and the object (here a page) it illustrates. Optional: releases without it show no link. (A relation set with image and illustrated columns is also used if the release does not list it in #!datamodels.)\n#!citelibrary: the release name in the status line. The page images come from the IIIF service named in the data.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.\nDropped release: a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as Release: name. Plain clicks only; see notes/links.md.",
+    "crumbs": [
+      "Docs",
+      "`manuscripts`"
+    ]
+  },
+  {
+    "objectID": "docs/manuscripts/index.html#output-options",
+    "href": "docs/manuscripts/index.html#output-options",
+    "title": "manuscripts",
+    "section": "Output options",
+    "text": "Output options\n\nClicking a region copies its passage URN and its text to the clipboard (URN on the first line, the text on the second; a message confirms). The text is the diplomatic or the normalized edition, as chosen in the page bar.\nCopy / Copy all on the Regions of interest panel put region URNs on the clipboard. Nothing is saved to a file.",
+    "crumbs": [
+      "Docs",
+      "`manuscripts`"
+    ]
+  },
+  {
+    "objectID": "docs/manuscripts/index.html#links",
+    "href": "docs/manuscripts/index.html#links",
+    "title": "manuscripts",
+    "section": "Links",
+    "text": "Links\n\nOther images of the page: the N images link opens images.html?urns=URN1,URN2,… in a new tab, which shows just those images in a light box.\nRelative links: the addresses above are relative (codices.html?…), so the target is found in the same folder or on the same site. The header checkbox Relative links (on by default) makes them go to https://neelsmith.github.io/hmt-apps/… instead. See notes/links.md.",
+    "crumbs": [
+      "Docs",
+      "`manuscripts`"
     ]
   },
   {
@@ -719,329 +891,168 @@
     ]
   },
   {
-    "objectID": "docs/manuscripts/index.html",
-    "href": "docs/manuscripts/index.html",
-    "title": "manuscripts",
-    "section": "",
-    "text": "Human-written docs not yet available. # manuscripts.html — Manuscripts",
-    "crumbs": [
-      "Docs",
-      "`manuscripts`"
-    ]
-  },
-  {
-    "objectID": "docs/manuscripts/index.html#summary",
-    "href": "docs/manuscripts/index.html#summary",
-    "title": "manuscripts",
-    "section": "Summary",
-    "text": "Summary\nPage images of every codex in the release, with a rectangle over each text passage the DSE indexes, a documents bar to show or hide each text, and tools to mark and cite regions of interest. Code: src/apps/codices/.",
-    "crumbs": [
-      "Docs",
-      "`manuscripts`"
-    ]
-  },
-  {
-    "objectID": "docs/manuscripts/index.html#user-options-and-display",
-    "href": "docs/manuscripts/index.html#user-options-and-display",
-    "title": "manuscripts",
-    "section": "User options and display",
-    "text": "User options and display\n\nChoose a Codex: its pages appear as a light box of thumbnails, in order, like the images app. A number on a page is how many indexed text passages it has. Find narrows the pages by name, Only pages with indexed text hides the rest, and Size changes the thumbnails. Choose a page to open it (the single-page view below); ← Pages or Esc returns to the light box, with its Find text and scroll position kept. In the page view step with ‹ › or the [ ] keys.\nThe page image is shown with a rectangle over each indexed passage. Hovering a rectangle shows its text (diplomatic at first, or normalized, as chosen with the radio buttons in the page bar).\nDrag to pan; scroll or pinch to zoom; or use the narrow tools column at the left of the image: +, −, Fit and Select (keys +, -, 0).\nIn the page view the page’s CITE2 URN is shown, small and grey, right after the bold page label (e.g. Venetus A (Marciana 454 = 822), folio 12, recto urn:cite2:hmt:msA.v1:12r); you can select it to copy.\nWhen the address has text=&lt;passage URN&gt; (for a range, its first passage), every document starts switched off and only the regions of that passage are drawn (heavier outline). Check a box to show a document again. The address keeps text next to page/image (e.g. ?page=…&text=…); going to another page drops it.\n\n\nDocuments bar\nUnder the page controls, the bar lists every document with at least one indexed region on the open page, e.g. Iliad — Venetus A (24), Scholia — Venetus A interior (12), … exterior, … interlinear, … intermarginal; it changes with the page.\n\nA document is a text version (the version-level CTS URN of a region’s passage, e.g. urn:cts:greekLit:tlg5026.msAint.hmt:), named from the #!ctscatalog as “work title — version label”. Hovering the entry shows the URN.\nEach document has its own colour (fixed across pages: the Iliad first, then scholia, then other texts, each in catalog order; the palette repeats after 12), a checkbox and a count of its regions on the page. All and None switch every document on the page on or off. A document switched off stays off on other pages. A page with no indexed text says so.\nThe list can be folded up: click its heading (▾ 24 documents:) to hide the checkboxes and All/None; the heading then reads ▸ 24 documents · 5 shown. Click again to unfold. Folded or not, the regions stay as set; the state is kept from page to page (not between visits).\n\n\n\nMarking regions of interest\nOn the open image you can mark rectangular regions and cite them. Hold Shift and drag to draw one at any time, or press Select and drag (the way on a touch screen). With Select on, drag a region to move it, drag a corner handle to resize it, or click a region to make it current; Delete removes the current region and Esc leaves Select. A region is kept as fractions of the whole image, so it bounds the same part of the image however you pan or zoom.\nThe Regions of interest panel under the image lists each region as the page image’s CITE2 URN plus @x,y,w,h (four decimals, each from 0 to 1), e.g. urn:cite2:hmt:vaimg.2017a:VA051RN_0052@0.2140,0.5184,0.1710,0.0225. Copy puts one URN on the clipboard, Copy all puts them all, one per line. Regions are kept for each image while the page stays open; they are not saved or written to the address.\n\n\nOther images of the page\nWhen the illustration index has images whose illustrated value is the page’s URN, the page bar shows a link N images (or 1 image) after the page count. The link is not shown for a page with no entries.\n\nCode spans: text that a release marks with backticks (Markdown `like this`) is shown in &lt;code&gt; elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.",
-    "crumbs": [
-      "Docs",
-      "`manuscripts`"
-    ]
-  },
-  {
-    "objectID": "docs/manuscripts/index.html#optional-url-parameters",
-    "href": "docs/manuscripts/index.html#optional-url-parameters",
-    "title": "manuscripts",
-    "section": "Optional URL parameters",
-    "text": "Optional URL parameters\nQuery-string parameters (?name=value), never # tags.\n\nPriority: page, then image, then text.\npage — a codex URN (?page=urn:cite2:hmt:msA.v1:) opens the light box of that codex; a page URN (?page=urn:cite2:hmt:msA.v1:12r) opens the single-page view. A page that names no codex or page is passed over for the next parameter. With no parameter the app opens at the light box with no codex chosen.\nimage — an image URN, with or without a region (…:VA012RN_0013@0.2,0.3,0.1,0.1): opens the single-page view of the page the DSE (or the catalog) gives that image. With a region, that region is marked on the image (outlined, numbered and listed in the Regions of interest panel as a citable URN) and every document starts switched off. Without a region the documents stay on. If the image is on several pages (a bifolio), the page the text is on is chosen, else the first. An image that goes with no page gives a message in the light box.\ntext — a passage URN: opens the single-page view of the page the DSE puts it on; for a range, the page of its first passage (one page is shown at a time; move on with the page buttons).\nA text given along with page or image does not change the page; it marks its own region.\nThe address of an image is kept as typed (?image=…), so a reload or a copied link does the same; an address with page or text becomes ?page=… (with the text, if any, as ?page=…&text=…). The page buttons and the light box give ?page=… and drop the text. Bookmarks, links and Back and Forward work. A value that matches no page gives a message in the light box.",
-    "crumbs": [
-      "Docs",
-      "`manuscripts`"
-    ]
-  },
-  {
-    "objectID": "docs/manuscripts/index.html#data-sources",
-    "href": "docs/manuscripts/index.html#data-sources",
-    "title": "manuscripts",
-    "section": "Data sources",
-    "text": "Data sources\n\n#!datamodels (codex model urn:cite2:hmt:datamodels.v1:codexmodel; image model), #!citecollections and #!citedata: the codices, their pages (in sequence) and their images.\n#!citerelationset: the DSE (urn:cite2:hmt:hmtdse.v1:all).\n#!ctscatalog and #!ctsdata: the diplomatic and normalized text shown for each region, and the names of the documents.\n#!citerelationset following the illustration model (urn:cite2:cite:datamodels.v1:illustrationmodel, listed in #!datamodels), with the heading image|illustrated: each row gives an image and the object (here a page) it illustrates. Optional: releases without it show no link. (A relation set with image and illustrated columns is also used if the release does not list it in #!datamodels.)\n#!citelibrary: the release name in the status line. The page images come from the IIIF service named in the data.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.\nDropped release: a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as Release: name. Plain clicks only; see notes/links.md.",
-    "crumbs": [
-      "Docs",
-      "`manuscripts`"
-    ]
-  },
-  {
-    "objectID": "docs/manuscripts/index.html#output-options",
-    "href": "docs/manuscripts/index.html#output-options",
-    "title": "manuscripts",
-    "section": "Output options",
-    "text": "Output options\n\nClicking a region copies its passage URN and its text to the clipboard (URN on the first line, the text on the second; a message confirms). The text is the diplomatic or the normalized edition, as chosen in the page bar.\nCopy / Copy all on the Regions of interest panel put region URNs on the clipboard. Nothing is saved to a file.",
-    "crumbs": [
-      "Docs",
-      "`manuscripts`"
-    ]
-  },
-  {
-    "objectID": "docs/manuscripts/index.html#links",
-    "href": "docs/manuscripts/index.html#links",
-    "title": "manuscripts",
-    "section": "Links",
-    "text": "Links\n\nOther images of the page: the N images link opens images.html?urns=URN1,URN2,… in a new tab, which shows just those images in a light box.\nRelative links: the addresses above are relative (codices.html?…), so the target is found in the same folder or on the same site. The header checkbox Relative links (on by default) makes them go to https://neelsmith.github.io/hmt-apps/… instead. See notes/links.md.",
-    "crumbs": [
-      "Docs",
-      "`manuscripts`"
-    ]
-  },
-  {
-    "objectID": "start/index.html",
-    "href": "start/index.html",
-    "title": "Where should I start?",
-    "section": "",
-    "text": "The HMT archive is large and complex. Rather than try to produce a single, comprehensive HMT app, I am experimenting with numerous small, focused apps. The list of currently running apps has grown to the point it might not be obvious how to get started. Here are some suggestions.\n\nif you want to read editions of the Iliad and scholia, try physical-text.html\nif you want to browse manuscript fascimiles, use manuscripts.html open to our most completely edited manuscript, the Venetus A.\nif you want to browse the HMT project’s collection of manuscript images, try images.html"
-  },
-  {
-    "objectID": "docs/iliad-scholia-image/index.html",
-    "href": "docs/iliad-scholia-image/index.html",
-    "title": "iliad-scholia-image",
+    "objectID": "docs/commentary-check/index.html",
+    "href": "docs/commentary-check/index.html",
+    "title": "commentary-check",
     "section": "",
     "text": "Human-written docs not yet available.",
     "crumbs": [
       "Docs",
-      "`iliad-scholia-image`"
+      "`commentary-check`"
     ]
   },
   {
-    "objectID": "docs/iliad-scholia-image/index.html#summary",
-    "href": "docs/iliad-scholia-image/index.html#summary",
-    "title": "iliad-scholia-image",
+    "objectID": "docs/commentary-check/index.html#summary",
+    "href": "docs/commentary-check/index.html#summary",
+    "title": "commentary-check",
     "section": "Summary",
-    "text": "Summary\nIdentical to iliad-scholia.html (same code, src/apps/iliad-scholia/app.js, with &lt;body data-roi=\"image\"&gt;) except that the pictures of the regions of interest are shown.",
+    "text": "Summary\nGaps between the commentary index, the editions of the scholia and the DSE. Findings are warnings only.",
     "crumbs": [
       "Docs",
-      "`iliad-scholia-image`"
+      "`commentary-check`"
     ]
   },
   {
-    "objectID": "docs/iliad-scholia-image/index.html#user-options-and-display",
-    "href": "docs/iliad-scholia-image/index.html#user-options-and-display",
-    "title": "iliad-scholia-image",
+    "objectID": "docs/commentary-check/index.html#user-options-and-display",
+    "href": "docs/commentary-check/index.html#user-options-and-display",
+    "title": "commentary-check",
     "section": "User options and display",
-    "text": "User options and display\nEverything of iliad-scholia (version and text choice, passage box, lines grouped by page, scholia badges, page buttons), plus:\n\nBelow each Iliad line, the part of the manuscript image its DSE record(s) index it to. A line with several regions shows each; a line with none shows nothing.\nIn the body of a scholion, directly below its text, the picture of the scholion’s own region (lemma and comment records are one scholion). Pictures in folded scholia or collapsed panels are not fetched until they are opened.\nA picture that cannot be loaded is marked as such.\nEnter a Passage: a line (1.5), a range (1.1-1.10) or a whole book (1); the example buttons fill the field, and a note shows which books the text has. Press Show.\nThe display lists the lines grouped by manuscript page (at most 2,000 lines and 40 pages), each line with a badge counting its scholia; clicking the badge unfolds them. Requested lines are marked. A note lists passages the DSE does not place on a page.\nUnfold all scholia opens or folds every scholion on a page.\nEvery manuscript page in the page view has ‹ Previous page and Next page › buttons (the first and last page of a codex have one button disabled). These reopen the app at the Iliad lines on the neighbouring page (skipping pages with no indexed text); the address becomes the ?text=… range of that page, in the version of the page, so the version menu may change.\nChanging the version or text re-runs the display.\nCode spans: text that a release marks with backticks (Markdown `like this`) is shown in &lt;code&gt; elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.",
+    "text": "User options and display\n\nA summary table by group of scholia: in editions, in index, not indexed, not in editions.\nCharts by book, a series for each manuscript: scholia not indexed to an Iliad passage; and index entries for scholia not in the editions (a message in place of a chart when there are none).\nFolding lists by group: the scholia in each gap; scholia indexed to an Iliad passage that is not on the same page of the manuscript (page of each; compared only where both have DSE records and the passage is in the same manuscript); and index entries whose Iliad passage cannot be found.",
     "crumbs": [
       "Docs",
-      "`iliad-scholia-image`"
+      "`commentary-check`"
     ]
   },
   {
-    "objectID": "docs/iliad-scholia-image/index.html#optional-url-parameters",
-    "href": "docs/iliad-scholia-image/index.html#optional-url-parameters",
-    "title": "iliad-scholia-image",
+    "objectID": "docs/commentary-check/index.html#optional-url-parameters",
+    "href": "docs/commentary-check/index.html#optional-url-parameters",
+    "title": "commentary-check",
     "section": "Optional URL parameters",
-    "text": "Optional URL parameters\nQuery-string parameters (?name=value), never # tags.\nThe same as iliad-scholia; nothing is added.\n\ntext — a CTS URN, e.g. ?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10. The URN names the version, optionally a text (…msA.normalized) and optionally the passage or range, which is then shown at once.\npage or image — a page URN or an image URN: shows the Iliad lines the DSE puts on it, as one range in the version of that manuscript (for a page of scholia only, the lines they comment on).\nIf several are given, text wins, then page, then image. A value that gives no passage puts a message in the form.\nShowing a passage writes ?text=… (version, text and passage) into the address, so the address is a bookmark of what is on the screen.",
+    "text": "Optional URL parameters\nNone.",
     "crumbs": [
       "Docs",
-      "`iliad-scholia-image`"
+      "`commentary-check`"
     ]
   },
   {
-    "objectID": "docs/iliad-scholia-image/index.html#data-sources",
-    "href": "docs/iliad-scholia-image/index.html#data-sources",
-    "title": "iliad-scholia-image",
+    "objectID": "docs/commentary-check/index.html#data-sources",
+    "href": "docs/commentary-check/index.html#data-sources",
+    "title": "commentary-check",
     "section": "Data sources",
-    "text": "Data sources\n\n#!ctscatalog and #!ctsdata: the texts.\n#!citerelationset: the DSE (urn:cite2:hmt:hmtdse.v1:all) placing passages on pages, and the commentary index (urn:cite2:hmt:commentary.v1:all, found through #!datamodels) linking scholia to Iliad passages.\n#!datamodels, #!citecollections and #!citedata: the codices and their pages (page labels and order).\nThe DSE imageroi values give the regions for the pictures.\nThe pictures come from the IIIF image service named by the image URN, cut as {service}/x,y,w,h/{width},/0/default.jpg (width at most 1200 px). The image size comes from info.json, fetched once per image; if that fails the region is asked for as percentages (pct:).\n#!citelibrary: the release name in the status line.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.\nDropped release: a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as Release: name. Plain clicks only; see notes/links.md.",
+    "text": "Data sources\n\n#!citerelationset: the commentary index (urn:cite2:hmt:commentary.v1:all, scholion|iliad, found through #!datamodels) and the DSE (urn:cite2:hmt:hmtdse.v1:all).\n#!ctscatalog and #!ctsdata: the scholia in the editions, and the Iliad passages the index points to.\n#!datamodels and #!citelibrary: the model that finds the commentary index, and the release name in the status line.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.",
     "crumbs": [
       "Docs",
-      "`iliad-scholia-image`"
+      "`commentary-check`"
     ]
   },
   {
-    "objectID": "docs/iliad-scholia-image/index.html#output-options",
-    "href": "docs/iliad-scholia-image/index.html#output-options",
-    "title": "iliad-scholia-image",
+    "objectID": "docs/commentary-check/index.html#output-options",
+    "href": "docs/commentary-check/index.html#output-options",
+    "title": "commentary-check",
+    "section": "Output options",
+    "text": "Output options\n\nDownload findings as CSV (commentary-check.csv: kind of finding, manuscript, group, scholion, Iliad passage, pages, note).",
+    "crumbs": [
+      "Docs",
+      "`commentary-check`"
+    ]
+  },
+  {
+    "objectID": "docs/commentary-check/index.html#links",
+    "href": "docs/commentary-check/index.html#links",
+    "title": "commentary-check",
+    "section": "Links",
+    "text": "Links\nNone: the app builds no links to other apps.",
+    "crumbs": [
+      "Docs",
+      "`commentary-check`"
+    ]
+  },
+  {
+    "objectID": "docs/images/index.html",
+    "href": "docs/images/index.html",
+    "title": "Browse images",
+    "section": "",
+    "text": "images.html: a light box of HMT image collections, with pannable, zoomable views of individual images.",
+    "crumbs": [
+      "Docs",
+      "Browse images"
+    ]
+  },
+  {
+    "objectID": "docs/images/index.html#summary",
+    "href": "docs/images/index.html#summary",
+    "title": "Browse images",
+    "section": "",
+    "text": "images.html: a light box of HMT image collections, with pannable, zoomable views of individual images.",
+    "crumbs": [
+      "Docs",
+      "Browse images"
+    ]
+  },
+  {
+    "objectID": "docs/images/index.html#user-options-and-display",
+    "href": "docs/images/index.html#user-options-and-display",
+    "title": "Browse images",
+    "section": "User options and display",
+    "text": "User options and display\nIn light-table view:\n\nCollection menu: choose an image collection.\nFind: search caption of images.\nSize slider: adjust width of the thumbnails.\nSelect an image to open it in single-image view.\n\nIn single-image view:\n\n‹ › (or [ and ]): move to previous or next image of the collection.\nRights: shows/hide rights statement.\n← Images (or Esc): return to light box view.\nNavigation: drag to pan; scroll or pinch to zoom; +, − and Fit (or the +, - and 0 keys).\n\nIf the image server cannot be reached, the thumbnails show “no image”.",
+    "crumbs": [
+      "Docs",
+      "Browse images"
+    ]
+  },
+  {
+    "objectID": "docs/images/index.html#optional-url-parameters",
+    "href": "docs/images/index.html#optional-url-parameters",
+    "title": "Browse images",
+    "section": "Optional URL parameters",
+    "text": "Optional URL parameters\n\nimage — an image URN. Collection-level URN opens in lightbox view, e.g. ?image=urn:cite2:hmt:vaimg.2017a:. Object-level URN opens in single image view, e.g. urn:cite2:hmt:vaimg.2017a:VA091RN_0092\npage — a page URN, e.g. urn:cite2:hmt:msA.v1:12r: opens the reference image for that page.\ntext — a CTS URN. Opens the image the passage is indexed to.\n\nIf multiple parameters are given, image takes priority, then page, then text",
+    "crumbs": [
+      "Docs",
+      "Browse images"
+    ]
+  },
+  {
+    "objectID": "docs/images/index.html#data-sources",
+    "href": "docs/images/index.html#data-sources",
+    "title": "Browse images",
+    "section": "Data sources",
+    "text": "Data sources\nFrom the HMT release:\n\n#!datamodels (image model urn:cite2:cite:datamodels.v1:imagemodel), #!citecollections and #!citedata: the image collections and their items (URN, caption, rights).\nOnly for the page and text parameters: the codex pages (#!datamodels codex model, #!citedata) and the DSE (#!citerelationset, urn:cite2:hmt:hmtdse.v1:all).\n#!citelibrary: the release name in the status line.\nThe pictures are not in the release: they are fetched from the HMT IIIF image server, at an address worked out from each image URN. A picture’s pixel size is read from its IIIF info.json when it is opened.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.",
+    "crumbs": [
+      "Docs",
+      "Browse images"
+    ]
+  },
+  {
+    "objectID": "docs/images/index.html#output-options",
+    "href": "docs/images/index.html#output-options",
+    "title": "Browse images",
     "section": "Output options",
     "text": "Output options\nNone.",
     "crumbs": [
       "Docs",
-      "`iliad-scholia-image`"
+      "Browse images"
     ]
   },
   {
-    "objectID": "docs/iliad-scholia-image/index.html#links",
-    "href": "docs/iliad-scholia-image/index.html#links",
-    "title": "iliad-scholia-image",
-    "section": "Links",
-    "text": "Links\n\nPage URN: the page URN under each page heading links to codices.html?page=&lt;page URN&gt;, in a new tab (so your place here is kept).\nPassage links: in the page view, each Iliad line number (and the number of any other text passage) and each scholion heading (“Scholion 1.13 (main) on 1.9”) links to codices.html?text=&lt;passage URN&gt;, in a new tab. The passage lists (the buttons you choose a passage from) are not links.\nRelative links: the addresses above are relative (codices.html?…), so the target is found in the same folder or on the same site. The header checkbox Relative links (on by default) makes them go to https://neelsmith.github.io/hmt-apps/… instead. See notes/links.md.\nPictures: each picture links to images.html?image=&lt;image URN&gt;@x,y,w,h, in a new tab: the image opens in single-image view with that region highlighted.",
-    "crumbs": [
-      "Docs",
-      "`iliad-scholia-image`"
-    ]
-  },
-  {
-    "objectID": "docs/archive/index.html",
-    "href": "docs/archive/index.html",
-    "title": "archive",
-    "section": "",
-    "text": "No docs yet",
-    "crumbs": [
-      "Docs",
-      "`archive`"
-    ]
-  },
-  {
-    "objectID": "docs/hexametergrid-archive/index.html",
-    "href": "docs/hexametergrid-archive/index.html",
-    "title": "hexametergrid-archive",
+    "objectID": "docs/hexametergrid/index.html",
+    "href": "docs/hexametergrid/index.html",
+    "title": "hexametergrid",
     "section": "",
     "text": "Docs not available yet.",
     "crumbs": [
       "Docs",
-      "`hexametergrid-archive`"
+      "`hexametergrid`"
     ]
   },
   {
-    "objectID": "docs/stringsearch/index.html",
-    "href": "docs/stringsearch/index.html",
-    "title": "Simple text search",
+    "objectID": "docs/hmt-mom/index.html",
+    "href": "docs/hmt-mom/index.html",
+    "title": "hmt-mom",
     "section": "",
-    "text": "stringsearch : Find passages containing a Greek string, and read passage in the context of their manuscript page.",
+    "text": "Docs: TBA\nMandatory Ongoing Maintenance for HMT editors",
     "crumbs": [
       "Docs",
-      "Simple text search"
-    ]
-  },
-  {
-    "objectID": "docs/stringsearch/index.html#summary",
-    "href": "docs/stringsearch/index.html#summary",
-    "title": "Simple text search",
-    "section": "",
-    "text": "stringsearch : Find passages containing a Greek string, and read passage in the context of their manuscript page.",
-    "crumbs": [
-      "Docs",
-      "Simple text search"
-    ]
-  },
-  {
-    "objectID": "docs/stringsearch/index.html#user-options-and-display",
-    "href": "docs/stringsearch/index.html#user-options-and-display",
-    "title": "Simple text search",
-    "section": "User options and display",
-    "text": "User options and display\n\nType a Greek string (at least two letters; accents, breathings, capitals and punctuation do not matter). Press Search; typing also searches after a short pause.\nChoose where to search: all texts, Iliad or scholia; and the text searched and shown: diplomatic or normalized.\nMatching passages are listed under the word forms that contain the string, by version (60 at a time, with a “show more” button). Choosing one shows its manuscript page: the Iliad lines and scholia on it, every match marked, the scholia panels with a match unfolded.\nEvery manuscript page in the page view has ‹ Previous page and Next page › buttons: the page before or after in the codex, even one with no indexed text. The marks stay on the passages that match.",
-    "crumbs": [
-      "Docs",
-      "Simple text search"
-    ]
-  },
-  {
-    "objectID": "docs/stringsearch/index.html#optional-url-parameters",
-    "href": "docs/stringsearch/index.html#optional-url-parameters",
-    "title": "Simple text search",
-    "section": "Optional URL parameters",
-    "text": "Optional URL parameters\nUnlike the browsing apps, this app still keeps its state in a # hash (no query-string parameters); the address follows the search, so bookmarks and Back and Forward work.\n\n#q=&lt;string&gt;&s=&lt;all|iliad|scholia&gt;&t=&lt;diplomatic|normalized&gt;[&p=&lt;passage&gt;] — the string; where to search (s, default all); the text searched and shown (t, default diplomatic); and the passage chosen (p).",
-    "crumbs": [
-      "Docs",
-      "Simple text search"
-    ]
-  },
-  {
-    "objectID": "docs/stringsearch/index.html#data-sources",
-    "href": "docs/stringsearch/index.html#data-sources",
-    "title": "Simple text search",
-    "section": "Data sources",
-    "text": "Data sources\n\n#!ctscatalog and #!ctsdata: the texts searched.\nFor the page view of a chosen passage: #!citerelationset (the DSE urn:cite2:hmt:hmtdse.v1:all and the commentary index urn:cite2:hmt:commentary.v1:all, found through #!datamodels), #!datamodels, #!citecollections and #!citedata (codex pages and their labels); #!citelibrary (release name in the status line).\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.",
-    "crumbs": [
-      "Docs",
-      "Simple text search"
-    ]
-  },
-  {
-    "objectID": "docs/stringsearch/index.html#output-options",
-    "href": "docs/stringsearch/index.html#output-options",
-    "title": "Simple text search",
-    "section": "Output options",
-    "text": "Output options\nNone.",
-    "crumbs": [
-      "Docs",
-      "Simple text search"
-    ]
-  },
-  {
-    "objectID": "docs/iliad-scholia-columns/index.html",
-    "href": "docs/iliad-scholia-columns/index.html",
-    "title": "iliad-scholia-columns",
-    "section": "",
-    "text": "Human-written docs not yet available.",
-    "crumbs": [
-      "Docs",
-      "`iliad-scholia-columns`"
-    ]
-  },
-  {
-    "objectID": "docs/iliad-scholia-columns/index.html#summary",
-    "href": "docs/iliad-scholia-columns/index.html#summary",
-    "title": "iliad-scholia-columns",
-    "section": "Summary",
-    "text": "Summary\nLike iliad-scholia.html (choose a version of the Iliad and a passage), but the passage is shown in parallel columns: the chosen reference version first, then every other version of the Iliad that has at least one line of the passage, with the words that differ from the reference shaded.",
-    "crumbs": [
-      "Docs",
-      "`iliad-scholia-columns`"
-    ]
-  },
-  {
-    "objectID": "docs/iliad-scholia-columns/index.html#user-options-and-display",
-    "href": "docs/iliad-scholia-columns/index.html#user-options-and-display",
-    "title": "iliad-scholia-columns",
-    "section": "User options and display",
-    "text": "User options and display\n\nReference version and, on the same line, Text (diplomatic or normalized; the other versions use the same kind if they have it, else their first text, and a note says so) and Passage (a line, a range or whole books; a range follows the reference version’s order; at most 600 lines are shown). The default passage is 9.1-9.20; the clickable examples (9.5, 9.1-9.20, 9) show several versions.\nOne row per line of the reference version. A column per version that has at least one line of the passage, in the order of the version menu; a version without a given line shows “—”. Versions with no line of the passage are listed in a note.\nDifferences: each other column’s line is compared with the reference’s line word by word (the comparison of the interwoven editorial view, on words separated by whitespace). Punctuation and case are ignored: Unicode punctuation and elision marks are dropped from a word and it is put in lower case before comparing, while accents and breathings still count; each text is shown with its own punctuation. A word that is not the reference’s is shaded, with the reference’s word in its tooltip (or “not in the reference”); a word the reference has and the version lacks is marked by a small raised ‸, with the missing word in its tooltip. The reference column is not marked. Each column’s heading says how many lines differ.\nScholia go with the version they are indexed to: a line of a version has a badge “N scholia” for the scholia whose index entry names that version’s line; click it to open the scholia (lemma, comment) under the line, in that column, in the chosen kind of text.\nClosing columns: a Columns: row of checkboxes above the table (one per version, the reference’s fixed) and a × in each other column’s heading close and reopen columns; a closed column’s cells are hidden and the others share the width. A closed version stays closed when the passage, text or reference changes, until the page is reloaded. The summary line still counts all the versions.\nCode spans: text that a release marks with backticks (Markdown `like this`) is shown in &lt;code&gt; elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.",
-    "crumbs": [
-      "Docs",
-      "`iliad-scholia-columns`"
-    ]
-  },
-  {
-    "objectID": "docs/iliad-scholia-columns/index.html#optional-url-parameters",
-    "href": "docs/iliad-scholia-columns/index.html#optional-url-parameters",
-    "title": "iliad-scholia-columns",
-    "section": "Optional URL parameters",
-    "text": "Optional URL parameters\nQuery-string parameters (?name=value), never # tags.\n\ntext — a CTS URN: version (optionally with a text, …msA.normalized) and optionally a passage or range, which is shown at once, e.g. ?text=urn:cts:greekLit:tlg0012.tlg001.msA:9.1-9.20. The address follows the passage shown.\npage and image, which iliad-scholia also takes, are not used here.",
-    "crumbs": [
-      "Docs",
-      "`iliad-scholia-columns`"
-    ]
-  },
-  {
-    "objectID": "docs/iliad-scholia-columns/index.html#data-sources",
-    "href": "docs/iliad-scholia-columns/index.html#data-sources",
-    "title": "iliad-scholia-columns",
-    "section": "Data sources",
-    "text": "Data sources\n\n#!ctscatalog and #!ctsdata: the versions, their diplomatic and normalized texts, and the scholia text.\nThe commentary index (relation sets following the commentary model, urn:cite2:cite:datamodels.v1:commentarymodel): the scholia of each version’s lines.\nThe release (hmt-current.cex) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.\nDropped release: a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as Release: name. Plain clicks only; see notes/links.md.",
-    "crumbs": [
-      "Docs",
-      "`iliad-scholia-columns`"
-    ]
-  },
-  {
-    "objectID": "docs/iliad-scholia-columns/index.html#output-options",
-    "href": "docs/iliad-scholia-columns/index.html#output-options",
-    "title": "iliad-scholia-columns",
-    "section": "Output options",
-    "text": "Output options\nNone (nothing is copied or saved).",
-    "crumbs": [
-      "Docs",
-      "`iliad-scholia-columns`"
-    ]
-  },
-  {
-    "objectID": "docs/iliad-scholia-columns/index.html#links",
-    "href": "docs/iliad-scholia-columns/index.html#links",
-    "title": "iliad-scholia-columns",
-    "section": "Links",
-    "text": "Links\n\nPassage links: each line number and each scholion heading links to codices.html?text=&lt;passage URN&gt;, in a new tab. (There are no page headings, so no page links.)\nRelative links: the addresses above are relative (codices.html?…), so the target is found in the same folder or on the same site. The header checkbox Relative links (on by default) makes them go to https://neelsmith.github.io/hmt-apps/… instead. See notes/links.md.",
-    "crumbs": [
-      "Docs",
-      "`iliad-scholia-columns`"
+      "`hmt-mom`"
     ]
   },
   {
@@ -1203,66 +1214,42 @@
     "href": "docs/iliad-scholia/index.html",
     "title": "Read texts by manuscript page",
     "section": "",
-    "text": "physical-text: Read a passage of text in a Homer Multitext edition in the context of the manuscript page where it is found.",
-    "crumbs": [
-      "Docs",
-      "Read texts by manuscript page"
-    ]
+    "text": "physical-text: Read a passage of text in a Homer Multitext edition in the context of the manuscript page where it is found."
   },
   {
     "objectID": "docs/iliad-scholia/index.html#overview",
     "href": "docs/iliad-scholia/index.html#overview",
     "title": "Read texts by manuscript page",
     "section": "",
-    "text": "physical-text: Read a passage of text in a Homer Multitext edition in the context of the manuscript page where it is found.",
-    "crumbs": [
-      "Docs",
-      "Read texts by manuscript page"
-    ]
+    "text": "physical-text: Read a passage of text in a Homer Multitext edition in the context of the manuscript page where it is found."
   },
   {
     "objectID": "docs/iliad-scholia/index.html#user-options-and-display",
     "href": "docs/iliad-scholia/index.html#user-options-and-display",
     "title": "Read texts by manuscript page",
     "section": "User options and display",
-    "text": "User options and display\n\nVersion of the Iliad: choose a manuscript.\nText: display diplomatic or normalized Iliad edition.\nPassage: a line (1.5), a range (1.1-1.10) or a whole book (1)\nShow: displays requested passage highlighted, along with all other text on the same manuscript page.\nScholia count: appears next to a line commented on by scholia. Click the button to show scholia refernces; selecting a scholion displays its text.\nUnfold/fold all scholia unfolds or folds up all scholia on a page.\n‹ Previous page and Next page ›: display a single preceding or following page.",
-    "crumbs": [
-      "Docs",
-      "Read texts by manuscript page"
-    ]
+    "text": "User options and display\n\nVersion of the Iliad: choose a manuscript.\nText: display diplomatic or normalized Iliad edition.\nPassage: a line (1.5), a range (1.1-1.10) or a whole book (1)\nShow: displays requested passage highlighted, along with all other text on the same manuscript page.\nScholia count: appears next to a line commented on by scholia. Click the button to show scholia refernces; selecting a scholion displays its text.\nUnfold/fold all scholia unfolds or folds up all scholia on a page.\n‹ Previous page and Next page ›: display a single preceding or following page."
   },
   {
     "objectID": "docs/iliad-scholia/index.html#optional-parameters",
     "href": "docs/iliad-scholia/index.html#optional-parameters",
     "title": "Read texts by manuscript page",
     "section": "Optional parameters",
-    "text": "Optional parameters\n\ntext — a CTS URN, shows all text indexed to that page, highlighting the requested passage. Example: ?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10.\npage — a page URN. Shows text indexed to that page.\nimage — an image URN. Shows the text indexed to that image.\n\nIf multiple parameters are given, text takes priority, then page, then image.",
-    "crumbs": [
-      "Docs",
-      "Read texts by manuscript page"
-    ]
+    "text": "Optional parameters\n\ntext — a CTS URN, shows all text indexed to that page, highlighting the requested passage. Example: ?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10.\npage — a page URN. Shows text indexed to that page.\nimage — an image URN. Shows the text indexed to that image.\n\nIf multiple parameters are given, text takes priority, then page, then image."
   },
   {
     "objectID": "docs/iliad-scholia/index.html#data-sources",
     "href": "docs/iliad-scholia/index.html#data-sources",
     "title": "Read texts by manuscript page",
     "section": "Data sources",
-    "text": "Data sources\nFrom the HMT release\n\n#!ctscatalog and #!ctsdata: the texts.\n#!citerelationset: DSE records\n#!datamodels, #!citecollections and #!citedata: the codices and their pages\n\nA saved copy of a release can be dropped on the page or chosen with the file picker.",
-    "crumbs": [
-      "Docs",
-      "Read texts by manuscript page"
-    ]
+    "text": "Data sources\nFrom the HMT release\n\n#!ctscatalog and #!ctsdata: the texts.\n#!citerelationset: DSE records\n#!datamodels, #!citecollections and #!citedata: the codices and their pages\n\nA saved copy of a release can be dropped on the page or chosen with the file picker."
   },
   {
     "objectID": "docs/iliad-scholia/index.html#output-options",
     "href": "docs/iliad-scholia/index.html#output-options",
     "title": "Read texts by manuscript page",
     "section": "Output options",
-    "text": "Output options\nNone.",
-    "crumbs": [
-      "Docs",
-      "Read texts by manuscript page"
-    ]
+    "text": "Output options\nNone."
   },
   {
     "objectID": "docs/dsecheck-viz/index.html",
