@@ -18,8 +18,8 @@ Each app displays an individual version number. Github release numbers refer to 
 
 ### 1. Manuscript facsimiles
 
-1. [Manuscript facsimiles](../codices.html): browse a facsimile of a manuscript, see indexed images, and overlay texts where HMT editions exist.
-1. [Interwoven text/image](../iliad-scholia-image.html): an  edition juxtaposing text with documentary images linked to manuscript facsimiles.
+1. [Manuscript facsimiles](../manuscripts.html): browse a facsimile of a manuscript, see indexed images, and overlay texts where HMT editions exist.
+1. [Interwoven text/image](../text-image.html): an  edition juxtaposing text with documentary images linked to manuscript facsimiles.
 
 ### 2. Browsing images
 
@@ -33,6 +33,7 @@ Each app displays an individual version number. Github release numbers refer to 
 1. [Cross-manuscript *scholia* reader](../all-scholia.html): select a passage of text and view the passage together with *scholia* from *all* edited versions.
 1. [Interwoven diplomatic/normalized reader](../editorial.html): read texts in diplomatic transcription with editorial normalizations in parentheses.
 1. [Side-by-side reader](../iliad-scholia-columns.html): read *Iliad* and *scholia* texts in parallel multitextual view across manuscripts.
+1. Read texts by manuscript [with scansion of *Iliad* lines](../scansion.html)
 
 
 ### 4. Searching text contents
