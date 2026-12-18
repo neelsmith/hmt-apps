@@ -36,6 +36,8 @@
  * @property {string} id    `t1`, `t2`, ... for lexical tokens; `t3a`, `t3b`, ... for punctuation after `t3`.
  * @property {'lexical' | 'punctuation'} type
  * @property {string} text
+ * @property {number} start  Offset of the token in the passage (in UTF-16 code units, as `String.prototype.slice` counts).
+ * @property {number} end    Offset just after the token, so `passage.slice(start, end)` is `text`.
  */
 
 /** Characters that count as lexical in HMT texts although they are not letters: plus, underscore, circumflex, omission bracket, apostrophe (elision). */
@@ -71,18 +73,22 @@ export function tokenizePassage(text) {
   let lexical = 0;      // lexical tokens so far
   let after = 0;        // punctuation tokens since the last lexical token
   let run = '';         // the lexical token being read
+  let at = 0;           // offset of the next character
+  let runStart = 0;
   const endRun = () => {
     if (!run) return;
     lexical++; after = 0;
-    out.push({ id: `t${lexical}`, type: 'lexical', text: run });
+    out.push({ id: `t${lexical}`, type: 'lexical', text: run, start: runStart, end: runStart + run.length });
     run = '';
   };
   for (const ch of text) {            // by code point
-    if (isLexicalChar(ch)) { run += ch; continue; }
+    const here = at;
+    at += ch.length;
+    if (isLexicalChar(ch)) { if (!run) runStart = here; run += ch; continue; }
     endRun();
     if (isSpaceChar(ch)) continue;
     after++;
-    out.push({ id: `t${lexical}${alphaSuffix(after)}`, type: 'punctuation', text: ch });
+    out.push({ id: `t${lexical}${alphaSuffix(after)}`, type: 'punctuation', text: ch, start: here, end: at });
   }
   endRun();
   return out;

@@ -43,6 +43,12 @@ test('plus, underscore, circumflex, the omission bracket and the apostrophe belo
   assert.ok(!isLexicalChar('\u2051'));
 });
 
+test('tokens know where they are in the passage', () => {
+  const s = 'ὅ,τι  𐅀α';
+  for (const t of tokenizePassage(s)) assert.equal(s.slice(t.start, t.end), t.text);
+  assert.deepEqual(tokenizePassage('α β').map(t => [t.start, t.end]), [[0, 1], [2, 3]]);
+});
+
 test('letters are named by a bijective base 26 sequence', () => {
   assert.deepEqual([1, 2, 26, 27, 28, 52, 53, 702, 703].map(alphaSuffix), ['a', 'b', 'z', 'aa', 'ab', 'az', 'ba', 'zz', 'aaa']);
   const t = tokenizePassage('α' + ','.repeat(28));
