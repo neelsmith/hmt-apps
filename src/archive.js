@@ -160,6 +160,8 @@ export async function assembleArchive({ archive, authlists, releaseId, appVersio
   const paths = archive.paths ? await archive.paths() : [];
   /** @type {Map<string, import('./xml-lite.js').XmlElement | Error>} */
   const xml = new Map();
+  /** XML files that could not be read, by the name in `citation.cex`: a release made without them would silently lack texts.  @type {Map<string, string>} */
+  const unreadable = new Map();
   /** @type {import('./mom.js').Edition[]} */
   const editions = [];
   /** @type {{scholion: string, iliad: string}[]} */
@@ -172,9 +174,15 @@ export async function assembleArchive({ archive, authlists, releaseId, appVersio
     if (!inCatalog.has(splitCtsUrn(row.urn).version)) report.warnings.push(`${row.urn}: its version is not in ${ARCHIVE_PATHS.catalog}`);
     if (!xml.has(row.file)) {
       const path = findXml(row.file, paths) ?? ARCHIVE_PATHS.teiDir + '/' + row.file.replace(/^\.?\//, '');
-      try { xml.set(row.file, parseXml(await archive.read(path))); report.files.push({ path: `archive/${path}`, lines: 0 }); }
-      catch (e) { xml.set(row.file, e instanceof Error ? e : new Error(String(e))); }
+      /** @type {string | null} */ let source = null;
+      try { source = await archive.read(path); }
+      catch (e) { unreadable.set(row.file, `${path}: ${e instanceof Error ? e.message : String(e)}`); }
+      if (source !== null) {
+        try { xml.set(row.file, parseXml(source)); report.files.push({ path: `archive/${path}`, lines: 0 }); }
+        catch (e) { xml.set(row.file, e instanceof Error ? e : new Error(String(e))); }
+      }
     }
+    if (unreadable.has(row.file)) continue;
     const root = xml.get(row.file);
     if (root instanceof Error) { report.warnings.push(`${row.urn}: ${row.file}: ${root.message}`); continue; }
     const el = /** @type {import('./xml-lite.js').XmlElement} */ (root);
@@ -192,6 +200,10 @@ export async function assembleArchive({ archive, authlists, releaseId, appVersio
     report.warnings.push(...nm.warnings);
     Object.assign(report.details, nm.details);
     for (const kd of NAME_KINDS) nameRows[kd].push(...nm.rows[kd]);
+  }
+  if (unreadable.size) {
+    const names = [...unreadable.values()];
+    throw new Error(`Could not read ${names.length === 1 ? '1 XML file' : `${names.length} XML files`} that ${ARCHIVE_PATHS.citation} names, so the release would lack their texts and nothing was built (choose the folder again if its files have changed since you chose it): ${names.slice(0, 5).join('; ')}${names.length > 5 ? `; and ${names.length - 5} more` : ''}`);
   }
   for (const kind of /** @type {const} */ (['diplomatic', 'normalized'])) {
     const eds = editions.filter(e => e.kind === kind);
