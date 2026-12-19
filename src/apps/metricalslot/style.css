@@ -1,0 +1,8 @@
+/* Tokens of Iliad lines in metricalslot.html */
+.tok { cursor: help; border-radius: 2px; }
+.tok.has-slot { border-bottom: 1px dotted currentColor; }
+.tok:hover { background: rgba(26, 91, 184, .16); }
+#slot-tip { position: fixed; z-index: 20; max-width: 22rem; padding: .35rem .55rem; border-radius: 6px; font-size: .85rem; line-height: 1.35;
+  background: Canvas; color: CanvasText; border: 1px solid GrayText; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); pointer-events: none; }
+#slot-tip .head { font-weight: 600; margin-bottom: .1rem; }
+#slot-tip .greek { font-size: 1rem; }
