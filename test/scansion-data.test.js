@@ -82,3 +82,18 @@ test('caesuraIndexOf: the foot and syllable of the foot', () => {
   assert.equal(caesuraIndexOf(syl, ''), -1);
   assert.equal(caesuraIndexOf(syl, 'x'), -1);
 });
+
+test('recordReading: bucolicAfter is the last syllable of the fourth foot if there is a word break there', () => {
+  const get = (ref, line) => scansionRecords(release({ rows: rowsOf([ref, line]) })).get('urn:cts:greekLit:tlg0012.tlg001.msA:' + ref)[0];
+  const r1 = get('1.1', L1);                       // no bucolic diaeresis
+  assert.equal(r1.bucolic, 'false');
+  assert.equal(recordReading(r1).bucolicAfter, -1);
+  const r2 = get('1.2', L2);                       // bucolic diaeresis
+  assert.equal(r2.bucolic, 'true');
+  const v = recordReading(r2);
+  const feet = v.syllables.map((s, i) => [s, i]).filter(([s]) => s.foot).map(([, i]) => i);
+  assert.equal(v.bucolicAfter, feet[3] - 1);       // just before the fifth foot
+  // a record from a file without the column: worked out from text and syllables
+  const old = { ...r2 }; delete old.bucolic;
+  assert.equal(recordReading(old).bucolicAfter, v.bucolicAfter);
+});

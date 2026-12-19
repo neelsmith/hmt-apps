@@ -2,13 +2,22 @@
 
 ## Repository version tag
 
-Current version:  **0.25.0**
 
-**0.25.0**, **:
+
+Current version:  **0.26.0**
+
+**0.26.0**Dec. 19, 2026**:
+
+- adds new app `metricalslots.html`
+- `hexametergid.html`, `hexametergrid-archive.html` and `reconcilescans.html` add tagging for bucolic diaeresis.
+
+
+**0.25.0**, *Dec. 17, 2026*:
 
 - `hexametergrid-archive.html` and `reconcilescansion.html` work with valid CITE collections identified by CITE2 URN.
 - adds new utility app `collectiondocumenter.html`
 - adds new app `scansion.html`
+
 
 
 **0.24.0**, *Dec. 16, 2026*:
@@ -370,6 +379,10 @@ Current version:  **0.25.0**
 
 ### `scansion.html`
 
+**0.1.1**, *Dec. 19, 2026*:
+
+- adds display of caesurae and bucolic diaeresis.
+
 **0.1.0**, *Dec. 17, 2026*: initial release. Read selected passages with metrical scansion of *Iliad*.
 
 ## Text searching apps
@@ -639,6 +652,9 @@ Current version:  **0.25.0**
 
 ### `hexametergrid-archive.html`
 
+**0.1.2**, *Dec. 19, 2026*: 
+
+- tag bucolic diaeresis
 
 **0.1.1**, *Dec. 17, 2026*: 
 
@@ -649,6 +665,9 @@ Current version:  **0.25.0**
 
 ### `reconcilescansion.html`
 
+**0.1.2**, *Dec. 19, 2026*: 
+
+- account for bucolic diaeresis
 
 **0.1.1**, *Dec. 17, 2026*: 
 
@@ -673,5 +692,10 @@ Current version:  **0.25.0**
 ## Utilities
 
 ### `hexametergrid.html`
+
+
+**0.1.1**, *Dec. 19, 2026*: 
+
+- tag bucolic diaeresis
 
 **0.1.0**, *Dec. 16, 2026*: initial release.

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Metrical slots of tokens</title>
+<!-- @inline-style src/apps/physical-text/style.css -->
+<!-- @inline-style src/page-text.css -->
+<!-- @inline-style src/apps/metricalslot/style.css -->
+</head>
+<body data-texts="any" data-slots="true">
+<main>
+  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/metricalslot/">Docs</a></p>
+  <h1>Metrical slots of tokens</h1>
+  <p class="sub">Choose a manuscript and one of its texts, name a passage, and read it in the context of the manuscript page it is on, as in the text reader. In addition, hover over a word of an <em>Iliad</em> line to see its metrical position: the <code>foot.syllable</code> id of the syllable or syllables of the line\u2019s accepted scansion that it is in (<code>1.1</code> is the first syllable of the first foot). Punctuation has no position.</p>
+
+  <div class="card" id="loading-panel">
+    <p id="status" role="status">Loading the current HMT release…</p>
+    <div id="load-error" hidden></div>
+    <div id="drop" hidden>
+      Load a release file you have saved (<code>hmt-current.cex</code>): drop it here or
+      <input type="file" id="file" accept=".cex,.txt,text/plain">
+    </div>
+  </div>
+
+  <form class="card" id="form" autocomplete="off">
+    <div class="field">
+      <label for="codex">Manuscript</label>
+      <select id="codex" disabled></select>
+    </div>
+    <div class="field">
+      <label for="version">Text</label>
+      <select id="version" disabled></select>
+    </div>
+    <div class="field" id="kind-field" hidden>
+      <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
+    </div>
+    <div class="field">
+      <div class="row">
+        <div>
+          <label for="ref">Passage</label>
+          <input type="text" id="ref" value="1.1-1.10" spellcheck="false" aria-describedby="ref-hint" disabled>
+        </div>
+        <div class="shrink"><button class="go" id="go" disabled>Show</button></div>
+      </div>
+      <p class="hint" id="ref-hint">
+        A line (<span class="examples"><button type="button">1.5</button></span>),
+        a range (<span class="examples"><button type="button">1.1-1.10</button></span>),
+        or a whole book (<span class="examples"><button type="button">1</button></span>).
+        Lines follow the order of the edition.
+      </p>
+      <p class="hint" id="coverage"></p>
+      <p id="error" role="alert"></p>
+    </div>
+  </form>
+
+  <section id="results" hidden aria-live="polite">
+    <p id="summary"></p>
+    <p id="notes"></p>
+    <div class="passages" id="passages"></div>
+  </section>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/text-marks.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/locate.js -->
+<!-- @inline src/iliad-scholia.js -->
+<!-- @inline src/propernames.js -->
+<!-- @inline src/hexameter.js -->
+<!-- @inline src/scansion-data.js -->
+<!-- @inline src/tokenize.js -->
+<!-- @inline src/metrical-slots.js -->
+<!-- @inline src/abstract-text.js -->
+<!-- @inline src/page-view.js -->
+<!-- @inline src/code-spans.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/physical-text/app.js -->
+</body>
+</html>

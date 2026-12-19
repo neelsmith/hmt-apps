@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.1.0">
+<meta name="app-version" content="0.1.1">
 <title>Hexameter scansion</title>
 <style>
   :root {
@@ -48,13 +48,14 @@
 .sc-t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
 .sc-foot { border-left: 1px solid var(--foot, #b9b1a1); margin-left: .25rem; padding-left: .3rem; }
 .sc-gap { margin-right: .5rem; }
+.sc-buc { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }
 .sc-caes { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }
 </style>
 </head>
 <body>
 <header>
   <h1>Hexameter scansion</h1>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hexametergrid/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/hexametergrid/">Docs</a></span>
 </header>
 
 <main>
@@ -428,8 +429,30 @@ const HEXAMETER_COLUMNS = [
   'accepted', 'texturn', 'result', 'status', 'text',
   'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
   'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
-  'caesura',
+  'caesura', 'bucolic',
 ];
+
+/**
+ * Does the line have bucolic diaeresis: a word break before the fifth foot (between the fourth and the fifth)?  It is worked out from
+ * the text of the line and the syllables of the first four feet, as a row of the grid has them: the break is there if the character
+ * that follows the last syllable of the fourth foot in the text is white space.  (A syllable that holds the end of one word and the
+ * beginning of the next, `δ' ἰφ`, begins its foot before its first letter, so it makes a break before it.)
+ * @param {string} text  The text scanned (`Hexameter.clean(cleanScanText(...))`).
+ * @param {string[]} syllables  `syll1`–`syll4`, or all six.
+ * @returns {'true' | 'false' | ''}  `''` if there is no scansion (a syllable of the first four feet is missing) or the syllables are not the text.
+ */
+function bucolicOfFields(text, syllables) {
+  const four = syllables.slice(0, 4);
+  if (four.length < 4 || four.some(s => !String(s ?? '').trim())) return '';
+  /** @param {string} s */
+  const chars = s => [...s.normalize('NFD')].filter(c => !/\s/u.test(c));
+  const n = chars(four.join(' ')).length;
+  const t = [...text.normalize('NFD')];
+  let seen = 0, i = 0;
+  while (i < t.length && seen < n) { if (!/\s/u.test(t[i])) seen++; i++; }
+  if (seen < n) return '';
+  return i >= t.length ? '' : /\s/u.test(t[i]) ? 'true' : 'false';
+}
 
 /**
  * A row of the grid: the values of `HEXAMETER_COLUMNS` (`accepted` is a boolean, the others strings) and `ref`, the
@@ -438,13 +461,13 @@ const HEXAMETER_COLUMNS = [
  */
 
 /**
- * The URN of the scanned passage: that of the diplomatic text, with `scanned` for the name of the exemplar.
- * @param {string} urn  e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.1`
+ * The URN of the scanned passage: that of the normalized (or diplomatic) text, with `scanned` for the name of the exemplar.
+ * @param {string} urn  e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.1`
  */
-function scannedUrn(urn) { return urn.replace(/\.diplomatic:/, '.scanned:'); }
+function scannedUrn(urn) { return urn.replace(/\.(?:normalized|diplomatic):/, '.scanned:'); }
 
 /**
- * The text that is scanned: the quantity marks of the diplomatic texts (`_`, `^` and `+`) left out, since they are not
+ * The text that is scanned: the quantity marks of the texts (`_`, `^` and `+`) left out, since they are not
  * letters or word breaks, and runs of white space made one space.
  * @param {string} text
  */
@@ -457,14 +480,14 @@ function cleanScanText(text) { return text.replace(/[_^+]/g, '').replace(/\s+/g,
 function defaultAccepted(status, result) { return status === 'ok' && result === '1/1'; }
 
 /**
- * References of a diplomatic text that are lines to scan: all but the titles of books (`1.title`).
+ * References of a text that are lines to scan: all but the titles of books (`1.title`).
  * @param {string[]} refs
  */
 function hexameterRefs(refs) { return refs.filter(r => !/\.title$/.test(r)); }
 
 /**
  * Scan one line: a row for each reading, or one row saying why there is none.
- * @param {string} textUrn  The diplomatic text, ending in `:`.
+ * @param {string} textUrn  The text scanned, ending in `:`.
  * @param {string} ref
  * @param {string} text
  * @param {{corr?: boolean, syn?: boolean}} [opts]  Correption and synizesis, both allowed by default.
@@ -476,7 +499,7 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   /** @param {string} status @param {string} [result] */
   const failed = (status, result = '0/0') => {
     /** @type {HexameterRow} */
-    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '' };
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '', bucolic: '' };
     for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
     return row;
   };
@@ -489,8 +512,9 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
     const result = `${k + 1}/${readings.length}`;
     /** @type {HexameterRow} */
-    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode, bucolic: '' };
     for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
+    row.bucolic = bucolicOfFields(shown, [1, 2, 3, 4].map(i => String(row['syll' + i])));
     return row;
   });
 }
@@ -656,8 +680,8 @@ function scanLineDisplay(line, opts = {}) {
  */
 
 /**
- * @param {{syllables: ViewSyllable[], caesuraAfter: number}} reading  `caesuraAfter` is the index of the syllable the main caesura follows (-1 for none).
- * @param {{showCaesura?: boolean}} [opts]  The caesura is marked only if `showCaesura` is true.
+ * @param {{syllables: ViewSyllable[], caesuraAfter: number, bucolicAfter?: number}} reading  `caesuraAfter` is the index of the syllable the main caesura follows (-1 for none); `bucolicAfter`, if there is one, is the index of the syllable that the bucolic diaeresis follows (the last syllable of the fourth foot; -1 or missing for none).
+ * @param {{showCaesura?: boolean}} [opts]  The caesura (and the bucolic diaeresis, if the reading has one) is marked only if `showCaesura` is true.
  * @returns {HTMLElement}
  */
 function renderScannedLine(reading, opts = {}) {
@@ -672,6 +696,11 @@ function renderScannedLine(reading, opts = {}) {
     t.className = 'sc-t'; t.lang = 'grc'; t.textContent = s.text;
     c.append(q, t);
     box.appendChild(c);
+    if (opts.showCaesura && i === reading.bucolicAfter && i !== reading.caesuraAfter) {
+      const m = document.createElement('span');
+      m.className = 'sc-buc'; m.textContent = '|'; m.title = 'bucolic diaeresis';
+      box.appendChild(m);
+    }
     if (opts.showCaesura && i === reading.caesuraAfter) {
       const m = document.createElement('span');
       m.className = 'sc-caes'; m.textContent = '\u2016'; m.title = 'main caesura';

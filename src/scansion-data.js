@@ -1,5 +1,5 @@
 import { ctsVersionOf, collectionOfObject } from './hmt-release.js';
-import { Hexameter, cleanScanText, readingDisplay, QUANTITY_MARKS } from './hexameter.js';
+import { Hexameter, cleanScanText, readingDisplay, bucolicOfFields, QUANTITY_MARKS } from './hexameter.js';
 
 // The scansions of Iliad lines in a release, for scansion.html: the collections that follow the scansion data model, the records
 // of them that are accepted, and the syllables of a record for display (src/scan-view.js).  Needs src/hexameter.js.
@@ -66,9 +66,21 @@ export function caesuraIndexOf(syllables, code) {
  * and feet match in number is shown syllable by syllable, any other foot as one block with its pattern above.  The caesura is
  * always the record's own.
  * @param {Record<string, string>} record
- * @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, exact: boolean}}
+ * `bucolicAfter` is the index of the last syllable of the fourth foot if the line has bucolic diaeresis (the record's `bucolic`, or
+ * worked out from its text and syllables if it has none), -1 if not.
+ * @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, bucolicAfter: number, exact: boolean}}
  */
 export function recordReading(record) {
+  const r = recordReadingBase(record);
+  let b = String(record.bucolic ?? '').trim().toLowerCase();
+  if (b !== 'true' && b !== 'false') b = bucolicOfFields(String(record.text ?? ''), [1, 2, 3, 4].map(i => String(record['syll' + i] ?? '')));
+  let bucolicAfter = -1;
+  if (b === 'true') { let n = 0; r.syllables.forEach((s, i) => { if (s.foot && ++n === 4) bucolicAfter = i - 1; }); }
+  return { ...r, bucolicAfter };
+}
+
+/** @param {Record<string, string>} record  @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, exact: boolean}} */
+function recordReadingBase(record) {
   const feet = [1, 2, 3, 4, 5, 6].map(i => String(record['foot' + i] ?? '').trim());
   const sylls = [1, 2, 3, 4, 5, 6].map(i => String(record['syll' + i] ?? '').trim());
   let found = null;

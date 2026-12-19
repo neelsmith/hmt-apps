@@ -4,10 +4,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   Hexameter, HEXAMETER_COLUMNS, scannedUrn, cleanScanText, defaultAccepted, hexameterRefs, scanPassage, hexameterCex, citeIdentifiers, scanMsId, defaultCollectionUrn, isScanCollectionUrn, filterScanRows, sortScanRows, scanLineDisplay, QUANTITY_MARKS,
 } from '../src/hexameter.js';
+import { bucolicOfFields, readingDisplay } from '../src/hexameter.js';
+import { parseScanCex } from '../src/scan-merge.js';
 import { parseRelease } from '../src/hmt-release.js';
 import { buildTextIndex } from '../src/text-index.js';
 
-const MS = 'urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:';
+const MS = 'urn:cts:greekLit:tlg0012.tlg001.msA.normalized:';
 // The first five lines of the Iliad, and what scratch/hexameter-scansion.html makes of them (scratch/hexameter-scansion.tsv).
 const ILIAD = [
   'Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος',
@@ -20,7 +22,7 @@ const feet = r => [1, 2, 3, 4, 5, 6].map(i => r['foot' + i]).join('|');
 const sylls = r => [1, 2, 3, 4, 5, 6].map(i => r['syll' + i]).join(' | ');
 
 test('the columns are those of the grid, in order', () => {
-  assert.equal(HEXAMETER_COLUMNS.join('|'), 'accepted|texturn|result|status|text|foot1|foot2|foot3|foot4|foot5|foot6|syll1|syll2|syll3|syll4|syll5|syll6|caesura');
+  assert.equal(HEXAMETER_COLUMNS.join('|'), 'accepted|texturn|result|status|text|foot1|foot2|foot3|foot4|foot5|foot6|syll1|syll2|syll3|syll4|syll5|syll6|caesura|bucolic');
 });
 
 test('scannedUrn names the exemplar scanned; the quantity marks and extra white space are not scanned', () => {
@@ -139,11 +141,11 @@ test('filterScanRows: the order is that of the text, which need not look sequent
 // ---- the real release (see scratch/, which git ignores) -------------------------------------------------------------------
 
 const REAL = new URL('../scratch/hmt-current.cex', import.meta.url);
-test('real release: the diplomatic Iliad of the Venetus A is scanned, mostly with one reading', { skip: !existsSync(REAL) }, () => {
+test('real release: the normalized Iliad of the Venetus A is scanned, mostly with one reading', { skip: !existsSync(REAL) }, () => {
   const t = buildTextIndex(parseRelease(readFileSync(REAL, 'utf8'))).get(MS);
   const refs = hexameterRefs(t.refs);
   assert.ok(refs.length > 15000 && !refs.some(r => /title/.test(r)));
-  const rows = refs.flatMap(ref => scanPassage(MS, ref, t.raw[t.pos.get(ref)]));
+  const rows = refs.flatMap(ref => scanPassage(MS, ref, (t.raw || t.texts)[t.pos.get(ref)]));
   const lines = new Set(rows.map(r => r.ref));
   assert.equal(lines.size, refs.length, 'every line has at least one row');
   const one = rows.filter(r => r.status === 'ok').length;
@@ -160,6 +162,49 @@ test('real release: the diplomatic Iliad of the Venetus A is scanned, mostly wit
   }
   const first = rows.find(r => r.ref === '1.1');
   assert.deepEqual([first.status, first.caesura, feet(first)], ['ok', '3.1', '-uu|-uu|--|-uu|-uu|-x']);
+});
+
+test('bucolic: a word break before the fifth foot', () => {
+  const rows = ILIAD.map((t, i) => scanPassage(MS, '1.' + (i + 1), t));
+  // 1.1 Πηληϊάδεω is divided inside the word; 1.2 has Ἀχαιοῖς | ἄλγε'; 1.4 has ἑλώρια | τεῦχε; 1.5 Διὸς δ' ἐτε|λείετο is not a break
+  assert.deepEqual(rows[2].map(r => r.bucolic), ['false', 'false']);
+  assert.equal(rows[0][0].bucolic, 'false');
+  assert.equal(rows[1][0].bucolic, 'true');
+  assert.equal(rows[3][0].bucolic, 'true');
+  assert.equal(rows[4][0].bucolic, 'false');
+  const failed = scanPassage(MS, '9.9', 'ὁ');
+  assert.equal(failed[0].bucolic, '');
+  assert.equal(bucolicOfFields('α β γ δ ε', ['α', 'β', 'γ']), '');
+  assert.equal(bucolicOfFields('Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος', ['Μῆ νιν ἄ', 'ει δε θε', 'ὰ Πη', 'λη ϊ ά']), 'false');
+  assert.equal(bucolicOfFields("πολλὰς δ' ἰφθίμους ψυχὰς Ἄϊδι προΐαψεν", ['πολ λὰς', "δ' ἰφ θί", 'μους ψυ', 'χὰς Ἄ']), 'false');
+  assert.equal(hexameterCex(rows.flat(), 'urn:cite2:hmt:msA-scansion.v1:').split('\n')[0].split('|').pop(), 'bucolic');
+});
+
+test('real release: bucolic agrees with the word ends of the reading', { skip: !existsSync(REAL) }, () => {
+  const t = buildTextIndex(parseRelease(readFileSync(REAL, 'utf8'))).get('urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:');
+  let n = 0, yes = 0;
+  t.refs.forEach((ref, i) => {
+    if (!hexameterRefs([ref]).length) return;
+    const a = Hexameter.analyse(Hexameter.clean(cleanScanText((t.raw ?? t.texts)[i])));
+    for (const r of a.readings.filter(x => x.layout.feet.length === 6 && x.layout.syllables.length === 6)) {
+      const d = readingDisplay(r);
+      const f5 = d.syllables.map((s, k) => (s.foot ? k : -1)).filter(k => k >= 0)[3];
+      const expected = d.syllables[f5 - 1].wordEnd ? 'true' : 'false';
+      const row = scanPassage(MS, ref, (t.raw ?? t.texts)[i]).find(x => x.syll1 === r.layout.syllables[0] && x.syll4 === r.layout.syllables[3] && x.syll5 === r.layout.syllables[4]);
+      assert.equal(row.bucolic, expected, ref);
+      n++; if (expected === 'true') yes++;
+    }
+  });
+  assert.ok(n > 15000 && yes > n * 0.2 && yes < n * 0.9, `${yes} of ${n}`);
+});
+
+test('a scansion file without the bucolic column is still read: the value is worked out from the text and syllables', () => {
+  const rows = ILIAD.slice(0, 2).map((t, i) => scanPassage(MS, '1.' + (i + 1), t)).flat();
+  const withCol = hexameterCex(rows, 'urn:cite2:hmt:msA-scansion.v1:');
+  const lines = withCol.trimEnd().split('\n').map(l => l.split('|'));
+  const old = lines.map(f => f.slice(0, -1).join('|')).join('\n');
+  assert.deepEqual(parseScanCex(old).map(r => r.bucolic), ['false', 'true']);
+  assert.deepEqual(parseScanCex(withCol).map(r => r.bucolic), ['false', 'true']);
 });
 
 test('sortScanRows: ascending, descending, numeric-aware, empties last, original order restored', () => {
@@ -196,4 +241,8 @@ test('scanLineDisplay: marks removed, several readings, blank and unscannable li
   assert.equal(m.status, 'multiple readings (2)');
   assert.equal(m.readings.length, 2);
   assert.equal(scanLineDisplay('Μῆνιν ἄειδε θεὰ_ Πηληϊάδεω Ἀχιλῆος').status, 'ok');
+});
+
+test('scannedUrn also accepts a diplomatic URN', () => {
+  assert.equal(scannedUrn('urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.1'), 'urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1');
 });

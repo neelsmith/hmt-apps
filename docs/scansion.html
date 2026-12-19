@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.1.0">
+<meta name="app-version" content="0.1.1">
 <title>Read scanned text by MS page</title>
 <style>
   :root {
@@ -134,6 +134,7 @@
 .sc-t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
 .sc-foot { border-left: 1px solid var(--foot, #b9b1a1); margin-left: .25rem; padding-left: .3rem; }
 .sc-gap { margin-right: .5rem; }
+.sc-buc { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }
 .sc-caes { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }
 </style>
 <style>
@@ -141,11 +142,12 @@
 .scan-missing, .scan-stale { border-bottom: 2px dotted #c0392b; background: rgba(192, 57, 43, .09); }
 .scan-stale { border-bottom-color: #c98a00; background: rgba(201, 138, 0, .11); }
 .greek .sc-line, .text .sc-line { vertical-align: bottom; }
+label.plain { font-weight: 400; }
 </style>
 </head>
 <body data-texts="any" data-scansion="true">
 <main>
-  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/scansion/">Docs</a></p>
+  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/scansion/">Docs</a></p>
   <h1>Read scanned text by MS page</h1>
   <p class="sub">Choose a manuscript and one of its texts, name a passage, and read it in the context of the manuscript page it is on. On a page, each scholion is shown with the <em>Iliad</em> line it comments on, and each line says how many scholia comment on it. An <em>Iliad</em> line that has an accepted scansion in the release is shown scanned: the metrical value of each syllable (<b>–</b> long, <b>⏑</b> short, <b>×</b> anceps) above its text. A line with no accepted scansion is shown as plain text with a red dotted underline.</p>
 
@@ -166,6 +168,9 @@
     <div class="field">
       <label for="version">Text</label>
       <select id="version" disabled></select>
+    </div>
+    <div class="field">
+      <label class="plain"><input type="checkbox" id="show-caes"> Show caesura markers in scanned lines (‖ main caesura, | bucolic diaeresis)</label>
     </div>
     <div class="field" id="kind-field" hidden>
       <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
@@ -2933,8 +2938,30 @@ const HEXAMETER_COLUMNS = [
   'accepted', 'texturn', 'result', 'status', 'text',
   'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
   'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
-  'caesura',
+  'caesura', 'bucolic',
 ];
+
+/**
+ * Does the line have bucolic diaeresis: a word break before the fifth foot (between the fourth and the fifth)?  It is worked out from
+ * the text of the line and the syllables of the first four feet, as a row of the grid has them: the break is there if the character
+ * that follows the last syllable of the fourth foot in the text is white space.  (A syllable that holds the end of one word and the
+ * beginning of the next, `δ' ἰφ`, begins its foot before its first letter, so it makes a break before it.)
+ * @param {string} text  The text scanned (`Hexameter.clean(cleanScanText(...))`).
+ * @param {string[]} syllables  `syll1`–`syll4`, or all six.
+ * @returns {'true' | 'false' | ''}  `''` if there is no scansion (a syllable of the first four feet is missing) or the syllables are not the text.
+ */
+function bucolicOfFields(text, syllables) {
+  const four = syllables.slice(0, 4);
+  if (four.length < 4 || four.some(s => !String(s ?? '').trim())) return '';
+  /** @param {string} s */
+  const chars = s => [...s.normalize('NFD')].filter(c => !/\s/u.test(c));
+  const n = chars(four.join(' ')).length;
+  const t = [...text.normalize('NFD')];
+  let seen = 0, i = 0;
+  while (i < t.length && seen < n) { if (!/\s/u.test(t[i])) seen++; i++; }
+  if (seen < n) return '';
+  return i >= t.length ? '' : /\s/u.test(t[i]) ? 'true' : 'false';
+}
 
 /**
  * A row of the grid: the values of `HEXAMETER_COLUMNS` (`accepted` is a boolean, the others strings) and `ref`, the
@@ -2981,7 +3008,7 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   /** @param {string} status @param {string} [result] */
   const failed = (status, result = '0/0') => {
     /** @type {HexameterRow} */
-    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '' };
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '', bucolic: '' };
     for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
     return row;
   };
@@ -2994,8 +3021,9 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
     const result = `${k + 1}/${readings.length}`;
     /** @type {HexameterRow} */
-    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode, bucolic: '' };
     for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
+    row.bucolic = bucolicOfFields(shown, [1, 2, 3, 4].map(i => String(row['syll' + i])));
     return row;
   });
 }
@@ -3161,8 +3189,8 @@ function scanLineDisplay(line, opts = {}) {
  */
 
 /**
- * @param {{syllables: ViewSyllable[], caesuraAfter: number}} reading  `caesuraAfter` is the index of the syllable the main caesura follows (-1 for none).
- * @param {{showCaesura?: boolean}} [opts]  The caesura is marked only if `showCaesura` is true.
+ * @param {{syllables: ViewSyllable[], caesuraAfter: number, bucolicAfter?: number}} reading  `caesuraAfter` is the index of the syllable the main caesura follows (-1 for none); `bucolicAfter`, if there is one, is the index of the syllable that the bucolic diaeresis follows (the last syllable of the fourth foot; -1 or missing for none).
+ * @param {{showCaesura?: boolean}} [opts]  The caesura (and the bucolic diaeresis, if the reading has one) is marked only if `showCaesura` is true.
  * @returns {HTMLElement}
  */
 function renderScannedLine(reading, opts = {}) {
@@ -3177,6 +3205,11 @@ function renderScannedLine(reading, opts = {}) {
     t.className = 'sc-t'; t.lang = 'grc'; t.textContent = s.text;
     c.append(q, t);
     box.appendChild(c);
+    if (opts.showCaesura && i === reading.bucolicAfter && i !== reading.caesuraAfter) {
+      const m = document.createElement('span');
+      m.className = 'sc-buc'; m.textContent = '|'; m.title = 'bucolic diaeresis';
+      box.appendChild(m);
+    }
     if (opts.showCaesura && i === reading.caesuraAfter) {
       const m = document.createElement('span');
       m.className = 'sc-caes'; m.textContent = '\u2016'; m.title = 'main caesura';
@@ -3255,9 +3288,21 @@ function caesuraIndexOf(syllables, code) {
  * and feet match in number is shown syllable by syllable, any other foot as one block with its pattern above.  The caesura is
  * always the record's own.
  * @param {Record<string, string>} record
- * @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, exact: boolean}}
+ * `bucolicAfter` is the index of the last syllable of the fourth foot if the line has bucolic diaeresis (the record's `bucolic`, or
+ * worked out from its text and syllables if it has none), -1 if not.
+ * @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, bucolicAfter: number, exact: boolean}}
  */
 function recordReading(record) {
+  const r = recordReadingBase(record);
+  let b = String(record.bucolic ?? '').trim().toLowerCase();
+  if (b !== 'true' && b !== 'false') b = bucolicOfFields(String(record.text ?? ''), [1, 2, 3, 4].map(i => String(record['syll' + i] ?? '')));
+  let bucolicAfter = -1;
+  if (b === 'true') { let n = 0; r.syllables.forEach((s, i) => { if (s.foot && ++n === 4) bucolicAfter = i - 1; }); }
+  return { ...r, bucolicAfter };
+}
+
+/** @param {Record<string, string>} record  @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, exact: boolean}} */
+function recordReadingBase(record) {
   const feet = [1, 2, 3, 4, 5, 6].map(i => String(record['foot' + i] ?? '').trim());
   const sylls = [1, 2, 3, 4, 5, 6].map(i => String(record['syll' + i] ?? '').trim());
   let found = null;
@@ -4039,6 +4084,10 @@ if (typeof document !== 'undefined') {
 // With <body data-scansion="true"> (scansion.html) an Iliad line that has an accepted scansion in the release is shown scanned,
 // syllable by syllable, and one that has none is marked.  Everything else is as in physical-text.html.
 //
+// With <body data-slots="true"> (metricalslot.html) the lexical tokens of an Iliad line are shown as such: hovering over one shows its
+// metrical position, the foot.syllable id of the syllable or syllables of the accepted scansion that it is in.  Everything else is as
+// in physical-text.html.
+//
 // With <body data-scholia="all"> (the all-scholia page) a line counts the scholia
 // on the same passage in any version of the Iliad, not only in the version shown.
 (function () {
@@ -4050,6 +4099,7 @@ if (typeof document !== 'undefined') {
   const ALL = document.body.dataset.scholia === 'all';
   const ANY = document.body.dataset.texts === 'any';   // physical-text: any text of a manuscript, not only the Iliad
   const SCAN = document.body.dataset.scansion === 'true';   // scansion.html: Iliad lines are shown scanned
+  const SLOTS = document.body.dataset.slots === 'true';   // metricalslot.html: hover over a token of an Iliad line for its metrical position
   const ROI_PICS = document.body.dataset.roi === 'image';   // text-image: the picture of each region under its text
   const $ = id => document.getElementById(id);
 
@@ -4078,7 +4128,7 @@ if (typeof document !== 'undefined') {
     textIndex = buildTextIndex(rel);
     pairs = commentaryPairs(rel);
     versions = iliadVersions(rel, textIndex);
-    scanIdx = SCAN ? scansionRecords(rel) : new Map();
+    scanIdx = SCAN || SLOTS ? scansionRecords(rel) : new Map();
     spanCache.clear();
     unitCache.clear();
     neighbours = null;
@@ -4363,6 +4413,7 @@ if (typeof document !== 'undefined') {
     box.textContent = '';
     const pagesNote = renderPages(box, shown, cur);
     if (pagesNote) { notes.push(pagesNote); $('notes').textContent = notes.join(' '); $('notes').hidden = false; }
+    if (slotTip) slotTip.hidden = true;
     $('results').hidden = false;
     setQuery({ text: (WOVEN ? cur.version.urn : cur.text.urn) + input.trim() }, true);   // the address is now a bookmark of this passage
     const firstCur = box.querySelector('#page .cur');
@@ -4392,7 +4443,7 @@ if (typeof document !== 'undefined') {
     const ok = records.filter(r => recordScansText(r, raw));
     if (ok.length) {
       el.classList.add('scanned');
-      for (const r of ok) { const w = document.createElement('div'); w.appendChild(renderScannedLine(recordReading(r))); el.appendChild(w); }
+      for (const r of ok) { const w = document.createElement('div'); w.appendChild(renderScannedLine(recordReading(r), { showCaesura: SCAN && $('show-caes').checked })); el.appendChild(w); }
       return true;
     }
     if (!scanIdx.size) return false;       // a release with no scansions: nothing to mark
@@ -4400,6 +4451,107 @@ if (typeof document !== 'undefined') {
     el.title = records.length ? 'The accepted scansion of this line is of a different text' : 'No accepted scansion for this line';
     return false;
   }
+
+  /**
+   * SLOTS: fill `el` with an Iliad line whose lexical tokens (spans `.tok`) know their metrical positions.  The scansion is of the
+   * normalized text; the tokens are those of the edition shown, which must agree with it letter for letter (apart from the quantity
+   * marks).  A token that has no position says why (`data-reason`).  Returns true if the line was filled.
+   * @param {HTMLElement} el @param {string} pk  The passage URN, version-level.  @param {string} kind
+   */
+  function fillSlots(el, pk, kind) {
+    if (!SLOTS) return false;
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(pk);
+    const version = m && ctsVersionOf(m[1]);
+    if (!m || !version || !isIliadVersion(version) || !hexameterRefs([m[2]]).length) return false;     // not a book title
+    const ref = m[2];
+    const textOf = k => { const x = textsOfVersion(textIndex, version).find(t => t.kind === k); return x ? textIndex.get(x.urn) : null; };
+    const shown = textOf(kind), norm = textOf('normalized');
+    const i = shown ? shown.pos.get(ref) : undefined;
+    if (!shown || i === undefined) return false;
+    const raw = (shown.raw || shown.texts)[i];
+    const ni = norm ? norm.pos.get(ref) : undefined;
+    const normRaw = norm && ni !== undefined ? (norm.raw || norm.texts)[ni] : raw;
+    const records = scanIdx.get(version + ref) || [];
+    const ok = records.filter(r => recordScansText(r, normRaw));
+    /** One entry per reading of the line: token id to its position and the quantities of its syllables. @type {Map<string, {label: string, q: string}>[]} */ const by = [];
+    /** Where the feet begin, by token id: from the first reading. @type {Map<string, number[]>} */ let breaks = new Map();
+    let reason = '';
+    if (!scanIdx.size) reason = 'this release has no metrical data';
+    else if (!records.length) reason = 'no accepted scansion for this line';
+    else if (!ok.length) reason = 'the accepted scansion is of a different text';
+    else {
+      for (const r of ok) {
+        const l = lineSlots(raw, recordReading(r));
+        if (!l) continue;
+        if (!by.length) breaks = l.breaks;
+        by.push(new Map([...l.positions].map(([id, p]) => [id, { label: p.label, q: p.indexes.map(x => QUANTITY_MARKS[l.slots[x].q] ?? '?').join(' ') }])));
+      }
+      if (!by.length) reason = kind === 'diplomatic' ? 'the diplomatic text of this line is not the text that was scanned' : 'the text of this line does not agree with its scansion';
+    }
+    el.classList.add('slotted');
+    let at = 0;
+    for (const t of tokenizePassage(raw)) {
+      if (t.start > at) el.append(raw.slice(at, t.start));
+      at = t.end;
+      // a bar for each foot that begins in this token: before it, or inside it
+      const cuts = breaks.get(t.id) || [];
+      const bar = mid => { const b = document.createElement('span'); b.className = mid ? 'foot-bar mid' : 'foot-bar'; b.setAttribute('aria-hidden', 'true'); return b; };
+      if (cuts[0] === 0) el.appendChild(bar(false));
+      const inside = cuts.filter(c => c > 0);
+      if (t.type !== 'lexical') { el.append(forDisplay(t.text, kind)); continue; }
+      const span = document.createElement('span');
+      span.className = 'tok'; span.dataset.token = t.id; span.dataset.text = forDisplay(t.text, kind);
+      let from = 0;
+      for (const c of inside) { span.append(forDisplay(t.text.slice(from, c), kind), bar(true)); from = c; }
+      span.append(forDisplay(t.text.slice(from), kind));
+      if (by.length) {
+        span.classList.add('has-slot');
+        span.dataset.slot = by.map(x => /** @type {any} */ (x.get(t.id)).label).join(' | ');
+        span.dataset.q = by.map(x => /** @type {any} */ (x.get(t.id)).q).join(' | ');
+      } else span.dataset.reason = reason;
+      el.appendChild(span);
+    }
+    if (at < raw.length) el.append(raw.slice(at));
+    return true;
+  }
+
+  /** SLOTS: the tip that tells the metrical position of the token under the pointer. */
+  function initSlotTip() {
+    const tip = document.createElement('div');
+    tip.id = 'slot-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    const tokOf = e => (e.target instanceof Element ? e.target.closest('.tok') : null);
+    const place = el => {
+      const r = el.getBoundingClientRect();
+      tip.textContent = '';
+      const head = document.createElement('div');
+      head.className = 'head';
+      const g = document.createElement('span'); g.className = 'greek'; g.lang = 'grc'; g.textContent = el.dataset.text || '';
+      head.append(g, ` \u00b7 token ${el.dataset.token}`);
+      tip.appendChild(head);
+      const body = document.createElement('div');
+      if (el.dataset.slot) {
+        const slots = el.dataset.slot.split(' | '), qs = (el.dataset.q || '').split(' | ');
+        slots.forEach((x, k) => {
+          const d = document.createElement('div');
+          d.textContent = `${slots.length > 1 ? `reading ${k + 1}: ` : ''}metrical position ${x}${qs[k] ? ` (${qs[k]})` : ''}`;
+          body.appendChild(d);
+        });
+      } else body.textContent = `no metrical position: ${el.dataset.reason}`;
+      tip.appendChild(body);
+      tip.hidden = false;
+      tip.style.left = Math.max(4, Math.min(r.left, window.innerWidth - tip.offsetWidth - 4)) + 'px';
+      const below = r.bottom + 6;
+      tip.style.top = (below + tip.offsetHeight > window.innerHeight ? Math.max(4, r.top - tip.offsetHeight - 6) : below) + 'px';
+    };
+    const results = $('results');
+    results.addEventListener('mouseover', e => { const el = tokOf(e); if (el) place(el); });
+    results.addEventListener('mouseout', e => { if (tokOf(e)) tip.hidden = true; });
+    results.addEventListener('click', e => { const el = tokOf(e); if (el) place(el); else tip.hidden = true; });   // a tap, where there is no hover
+    window.addEventListener('scroll', () => { tip.hidden = true; }, true);
+    return tip;
+  }
+  const slotTip = SLOTS ? initSlotTip() : null;
 
   /**
    * Show the lines of the range in the context of their manuscript pages: each page
@@ -4424,7 +4576,7 @@ if (typeof document !== 'undefined') {
       skipEmpty: true, onNavigate: openPage, extra: roiPics || undefined,
       fillText(el, pk) {
         el.lang = 'grc';
-        if (fillScan(el, pk, cur.kind)) return;
+        if (fillScan(el, pk, cur.kind) || fillSlots(el, pk, cur.kind)) return;
         const base = passageText(textIndex, pk, cur.kind).parts;
         if (!base.length) { el.append('(text not available in this release)'); return; }
         const alt = WOVEN ? passageText(textIndex, pk, 'normalized').parts : [];
@@ -4618,6 +4770,7 @@ if (typeof document !== 'undefined') {
     if (ANY) { updateExamples(); $('results').hidden = true; $('error').textContent = ''; return; }
     if (!$('results').hidden) show();
   });
+  if (SCAN) $('show-caes').addEventListener('change', () => { if (!$('results').hidden) show(); });
   if (!WOVEN) $('kinds').addEventListener('change', () => { if (!$('results').hidden) show(); });
   for (const b of document.querySelectorAll('.examples button')) {
     b.addEventListener('click', () => { $('ref').value = b.textContent; $('ref').focus(); });
