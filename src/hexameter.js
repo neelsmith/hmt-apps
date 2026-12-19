@@ -351,8 +351,30 @@ export const HEXAMETER_COLUMNS = [
   'accepted', 'texturn', 'result', 'status', 'text',
   'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
   'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
-  'caesura',
+  'caesura', 'bucolic',
 ];
+
+/**
+ * Does the line have bucolic diaeresis: a word break before the fifth foot (between the fourth and the fifth)?  It is worked out from
+ * the text of the line and the syllables of the first four feet, as a row of the grid has them: the break is there if the character
+ * that follows the last syllable of the fourth foot in the text is white space.  (A syllable that holds the end of one word and the
+ * beginning of the next, `δ' ἰφ`, begins its foot before its first letter, so it makes a break before it.)
+ * @param {string} text  The text scanned (`Hexameter.clean(cleanScanText(...))`).
+ * @param {string[]} syllables  `syll1`–`syll4`, or all six.
+ * @returns {'true' | 'false' | ''}  `''` if there is no scansion (a syllable of the first four feet is missing) or the syllables are not the text.
+ */
+export function bucolicOfFields(text, syllables) {
+  const four = syllables.slice(0, 4);
+  if (four.length < 4 || four.some(s => !String(s ?? '').trim())) return '';
+  /** @param {string} s */
+  const chars = s => [...s.normalize('NFD')].filter(c => !/\s/u.test(c));
+  const n = chars(four.join(' ')).length;
+  const t = [...text.normalize('NFD')];
+  let seen = 0, i = 0;
+  while (i < t.length && seen < n) { if (!/\s/u.test(t[i])) seen++; i++; }
+  if (seen < n) return '';
+  return i >= t.length ? '' : /\s/u.test(t[i]) ? 'true' : 'false';
+}
 
 /**
  * A row of the grid: the values of `HEXAMETER_COLUMNS` (`accepted` is a boolean, the others strings) and `ref`, the
@@ -399,7 +421,7 @@ export function scanPassage(textUrn, ref, text, opts = {}) {
   /** @param {string} status @param {string} [result] */
   const failed = (status, result = '0/0') => {
     /** @type {HexameterRow} */
-    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '' };
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '', bucolic: '' };
     for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
     return row;
   };
@@ -412,8 +434,9 @@ export function scanPassage(textUrn, ref, text, opts = {}) {
   return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
     const result = `${k + 1}/${readings.length}`;
     /** @type {HexameterRow} */
-    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode, bucolic: '' };
     for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
+    row.bucolic = bucolicOfFields(shown, [1, 2, 3, 4].map(i => String(row['syll' + i])));
     return row;
   });
 }

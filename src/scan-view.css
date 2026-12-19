@@ -5,4 +5,5 @@
 .sc-t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
 .sc-foot { border-left: 1px solid var(--foot, #b9b1a1); margin-left: .25rem; padding-left: .3rem; }
 .sc-gap { margin-right: .5rem; }
+.sc-buc { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }
 .sc-caes { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }

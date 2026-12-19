@@ -3796,7 +3796,7 @@ if (typeof document !== 'undefined') {
     const ok = records.filter(r => recordScansText(r, raw));
     if (ok.length) {
       el.classList.add('scanned');
-      for (const r of ok) { const w = document.createElement('div'); w.appendChild(renderScannedLine(recordReading(r))); el.appendChild(w); }
+      for (const r of ok) { const w = document.createElement('div'); w.appendChild(renderScannedLine(recordReading(r), { showCaesura: SCAN && $('show-caes').checked })); el.appendChild(w); }
       return true;
     }
     if (!scanIdx.size) return false;       // a release with no scansions: nothing to mark
@@ -3827,6 +3827,7 @@ if (typeof document !== 'undefined') {
     const records = scanIdx.get(version + ref) || [];
     const ok = records.filter(r => recordScansText(r, normRaw));
     /** One entry per reading of the line: token id to its position and the quantities of its syllables. @type {Map<string, {label: string, q: string}>[]} */ const by = [];
+    /** Where the feet begin, by token id: from the first reading. @type {Map<string, number[]>} */ let breaks = new Map();
     let reason = '';
     if (!scanIdx.size) reason = 'this release has no metrical data';
     else if (!records.length) reason = 'no accepted scansion for this line';
@@ -3835,6 +3836,7 @@ if (typeof document !== 'undefined') {
       for (const r of ok) {
         const l = lineSlots(raw, recordReading(r));
         if (!l) continue;
+        if (!by.length) breaks = l.breaks;
         by.push(new Map([...l.positions].map(([id, p]) => [id, { label: p.label, q: p.indexes.map(x => QUANTITY_MARKS[l.slots[x].q] ?? '?').join(' ') }])));
       }
       if (!by.length) reason = kind === 'diplomatic' ? 'the diplomatic text of this line is not the text that was scanned' : 'the text of this line does not agree with its scansion';
@@ -3844,10 +3846,17 @@ if (typeof document !== 'undefined') {
     for (const t of tokenizePassage(raw)) {
       if (t.start > at) el.append(raw.slice(at, t.start));
       at = t.end;
-      const text = forDisplay(t.text, kind);
-      if (t.type !== 'lexical') { el.append(text); continue; }
+      // a bar for each foot that begins in this token: before it, or inside it
+      const cuts = breaks.get(t.id) || [];
+      const bar = mid => { const b = document.createElement('span'); b.className = mid ? 'foot-bar mid' : 'foot-bar'; b.setAttribute('aria-hidden', 'true'); return b; };
+      if (cuts[0] === 0) el.appendChild(bar(false));
+      const inside = cuts.filter(c => c > 0);
+      if (t.type !== 'lexical') { el.append(forDisplay(t.text, kind)); continue; }
       const span = document.createElement('span');
-      span.className = 'tok'; span.textContent = text; span.dataset.token = t.id;
+      span.className = 'tok'; span.dataset.token = t.id; span.dataset.text = forDisplay(t.text, kind);
+      let from = 0;
+      for (const c of inside) { span.append(forDisplay(t.text.slice(from, c), kind), bar(true)); from = c; }
+      span.append(forDisplay(t.text.slice(from), kind));
       if (by.length) {
         span.classList.add('has-slot');
         span.dataset.slot = by.map(x => /** @type {any} */ (x.get(t.id)).label).join(' | ');
@@ -3870,7 +3879,7 @@ if (typeof document !== 'undefined') {
       tip.textContent = '';
       const head = document.createElement('div');
       head.className = 'head';
-      const g = document.createElement('span'); g.className = 'greek'; g.lang = 'grc'; g.textContent = el.textContent;
+      const g = document.createElement('span'); g.className = 'greek'; g.lang = 'grc'; g.textContent = el.dataset.text || '';
       head.append(g, ` \u00b7 token ${el.dataset.token}`);
       tip.appendChild(head);
       const body = document.createElement('div');
@@ -4114,6 +4123,7 @@ if (typeof document !== 'undefined') {
     if (ANY) { updateExamples(); $('results').hidden = true; $('error').textContent = ''; return; }
     if (!$('results').hidden) show();
   });
+  if (SCAN) $('show-caes').addEventListener('change', () => { if (!$('results').hidden) show(); });
   if (!WOVEN) $('kinds').addEventListener('change', () => { if (!$('results').hidden) show(); });
   for (const b of document.querySelectorAll('.examples button')) {
     b.addEventListener('click', () => { $('ref').value = b.textContent; $('ref').focus(); });

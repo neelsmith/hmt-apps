@@ -135,6 +135,9 @@
   background: Canvas; color: CanvasText; border: 1px solid GrayText; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); pointer-events: none; }
 #slot-tip .head { font-weight: 600; margin-bottom: .1rem; }
 #slot-tip .greek { font-size: 1rem; }
+/* The bars between feet: drawn by CSS, so that they are not in the text that is copied or read out */
+.foot-bar::before { content: "|"; color: GrayText; margin-right: .25em; font-weight: 300; user-select: none; }
+.foot-bar.mid::before { margin: 0 .08em; }
 </style>
 </head>
 <body data-texts="any" data-slots="true">
@@ -2675,8 +2678,30 @@ const HEXAMETER_COLUMNS = [
   'accepted', 'texturn', 'result', 'status', 'text',
   'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
   'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
-  'caesura',
+  'caesura', 'bucolic',
 ];
+
+/**
+ * Does the line have bucolic diaeresis: a word break before the fifth foot (between the fourth and the fifth)?  It is worked out from
+ * the text of the line and the syllables of the first four feet, as a row of the grid has them: the break is there if the character
+ * that follows the last syllable of the fourth foot in the text is white space.  (A syllable that holds the end of one word and the
+ * beginning of the next, `δ' ἰφ`, begins its foot before its first letter, so it makes a break before it.)
+ * @param {string} text  The text scanned (`Hexameter.clean(cleanScanText(...))`).
+ * @param {string[]} syllables  `syll1`–`syll4`, or all six.
+ * @returns {'true' | 'false' | ''}  `''` if there is no scansion (a syllable of the first four feet is missing) or the syllables are not the text.
+ */
+function bucolicOfFields(text, syllables) {
+  const four = syllables.slice(0, 4);
+  if (four.length < 4 || four.some(s => !String(s ?? '').trim())) return '';
+  /** @param {string} s */
+  const chars = s => [...s.normalize('NFD')].filter(c => !/\s/u.test(c));
+  const n = chars(four.join(' ')).length;
+  const t = [...text.normalize('NFD')];
+  let seen = 0, i = 0;
+  while (i < t.length && seen < n) { if (!/\s/u.test(t[i])) seen++; i++; }
+  if (seen < n) return '';
+  return i >= t.length ? '' : /\s/u.test(t[i]) ? 'true' : 'false';
+}
 
 /**
  * A row of the grid: the values of `HEXAMETER_COLUMNS` (`accepted` is a boolean, the others strings) and `ref`, the
@@ -2723,7 +2748,7 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   /** @param {string} status @param {string} [result] */
   const failed = (status, result = '0/0') => {
     /** @type {HexameterRow} */
-    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '' };
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '', bucolic: '' };
     for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
     return row;
   };
@@ -2736,8 +2761,9 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
     const result = `${k + 1}/${readings.length}`;
     /** @type {HexameterRow} */
-    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode, bucolic: '' };
     for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
+    row.bucolic = bucolicOfFields(shown, [1, 2, 3, 4].map(i => String(row['syll' + i])));
     return row;
   });
 }
@@ -2961,9 +2987,21 @@ function caesuraIndexOf(syllables, code) {
  * and feet match in number is shown syllable by syllable, any other foot as one block with its pattern above.  The caesura is
  * always the record's own.
  * @param {Record<string, string>} record
- * @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, exact: boolean}}
+ * `bucolicAfter` is the index of the last syllable of the fourth foot if the line has bucolic diaeresis (the record's `bucolic`, or
+ * worked out from its text and syllables if it has none), -1 if not.
+ * @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, bucolicAfter: number, exact: boolean}}
  */
 function recordReading(record) {
+  const r = recordReadingBase(record);
+  let b = String(record.bucolic ?? '').trim().toLowerCase();
+  if (b !== 'true' && b !== 'false') b = bucolicOfFields(String(record.text ?? ''), [1, 2, 3, 4].map(i => String(record['syll' + i] ?? '')));
+  let bucolicAfter = -1;
+  if (b === 'true') { let n = 0; r.syllables.forEach((s, i) => { if (s.foot && ++n === 4) bucolicAfter = i - 1; }); }
+  return { ...r, bucolicAfter };
+}
+
+/** @param {Record<string, string>} record  @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, exact: boolean}} */
+function recordReadingBase(record) {
   const feet = [1, 2, 3, 4, 5, 6].map(i => String(record['foot' + i] ?? '').trim());
   const sylls = [1, 2, 3, 4, 5, 6].map(i => String(record['syll' + i] ?? '').trim());
   let found = null;
@@ -3241,10 +3279,54 @@ function slotLabel(slots, indexes) {
 }
 
 /**
+ * Where the feet of a line begin, in the text of its tokens: before the first character of the first syllable of each foot after the
+ * first.  A foot can begin at the start of a word (`θεὰ, | Πηληϊάδεω`: the position is the start of that token) or in the middle of
+ * one (`Πηλη|ϊάδεω`: an offset into the token).  Characters that the scansion leaves out (the quantity marks `_ ^ +`) are skipped,
+ * so a boundary never comes before one of them.  A boundary at the start of a syllable that holds the end of one word and the
+ * beginning of the next (`δ' ἰφ`) is before its first character (`πολλὰς | δ' ἰφθίμους`).
+ * @param {{id: string, text: string}[]} tokens  All the tokens of the line, punctuation included.
+ * @param {{text: string, foot: boolean}[]} syllables
+ * @returns {Map<string, number[]> | null}  Token id to the offsets in its text (UTF-16 code units, ascending) that a bar comes before; null if the tokens are not the text of the syllables.
+ */
+function footBreaks(tokens, syllables) {
+  if (!alignTokens(tokens, syllables)) return null;
+  /** @type {number[]} */ const firstChar = [];     // index of the first significant character of each syllable
+  let n = 0;
+  syllables.forEach((s, i) => { firstChar[i] = n; n += significant(s.text).length; });
+  /** @type {Map<string, number[]>} */ const out = new Map();
+  syllables.forEach((s, i) => {
+    if (i === 0 || !s.foot) return;
+    let start = 0;                                   // index of the first character of the token being looked at
+    for (const t of tokens) {
+      const len = significant(t.text).length;
+      if (firstChar[i] < start + len) {
+        const offset = offsetOfChar(t.text, firstChar[i] - start);
+        const list = out.get(t.id);
+        if (list) list.push(offset); else out.set(t.id, [offset]);
+        return;
+      }
+      start += len;
+    }
+  });
+  return out;
+}
+
+/** The offset in `text` of the character that is the k-th significant one (0-origin), or of the first one that contains it.  @param {string} text @param {number} k */
+function offsetOfChar(text, k) {
+  let counted = 0, at = 0;
+  for (const ch of text) {
+    const n = significant(ch).length;
+    if (n > 0 && counted + n > k) return at;
+    counted += n; at += ch.length;
+  }
+  return text.length;
+}
+
+/**
  * The positions of the tokens of a line.
  * @param {string} text  The text of the line, as the release has it (the quantity marks may be in it).
  * @param {{syllables: {text: string, foot: boolean, q: string}[]}} reading  A reading of the line (`recordReading`).
- * @returns {{tokens: import('./tokenize.js').Token[], slots: Slot[], positions: Map<string, {indexes: number[], label: string}>} | null}  Null if the reading is not of this text.
+ * @returns {{tokens: import('./tokenize.js').Token[], slots: Slot[], positions: Map<string, {indexes: number[], label: string}>, breaks: Map<string, number[]>} | null}  Null if the reading is not of this text.  `breaks` is from `footBreaks`.
  */
 function lineSlots(text, reading) {
   const tokens = tokenizePassage(text);
@@ -3257,7 +3339,7 @@ function lineSlots(text, reading) {
     const indexes = found.get(t.id) ?? [];
     positions.set(t.id, { indexes, label: slotLabel(slots, indexes) });
   }
-  return { tokens, slots, positions };
+  return { tokens, slots, positions, breaks: /** @type {Map<string, number[]>} */ (footBreaks(tokens, reading.syllables)) };
 }
 
 </script>
@@ -4627,7 +4709,7 @@ if (typeof document !== 'undefined') {
     const ok = records.filter(r => recordScansText(r, raw));
     if (ok.length) {
       el.classList.add('scanned');
-      for (const r of ok) { const w = document.createElement('div'); w.appendChild(renderScannedLine(recordReading(r))); el.appendChild(w); }
+      for (const r of ok) { const w = document.createElement('div'); w.appendChild(renderScannedLine(recordReading(r), { showCaesura: SCAN && $('show-caes').checked })); el.appendChild(w); }
       return true;
     }
     if (!scanIdx.size) return false;       // a release with no scansions: nothing to mark
@@ -4658,6 +4740,7 @@ if (typeof document !== 'undefined') {
     const records = scanIdx.get(version + ref) || [];
     const ok = records.filter(r => recordScansText(r, normRaw));
     /** One entry per reading of the line: token id to its position and the quantities of its syllables. @type {Map<string, {label: string, q: string}>[]} */ const by = [];
+    /** Where the feet begin, by token id: from the first reading. @type {Map<string, number[]>} */ let breaks = new Map();
     let reason = '';
     if (!scanIdx.size) reason = 'this release has no metrical data';
     else if (!records.length) reason = 'no accepted scansion for this line';
@@ -4666,6 +4749,7 @@ if (typeof document !== 'undefined') {
       for (const r of ok) {
         const l = lineSlots(raw, recordReading(r));
         if (!l) continue;
+        if (!by.length) breaks = l.breaks;
         by.push(new Map([...l.positions].map(([id, p]) => [id, { label: p.label, q: p.indexes.map(x => QUANTITY_MARKS[l.slots[x].q] ?? '?').join(' ') }])));
       }
       if (!by.length) reason = kind === 'diplomatic' ? 'the diplomatic text of this line is not the text that was scanned' : 'the text of this line does not agree with its scansion';
@@ -4675,10 +4759,17 @@ if (typeof document !== 'undefined') {
     for (const t of tokenizePassage(raw)) {
       if (t.start > at) el.append(raw.slice(at, t.start));
       at = t.end;
-      const text = forDisplay(t.text, kind);
-      if (t.type !== 'lexical') { el.append(text); continue; }
+      // a bar for each foot that begins in this token: before it, or inside it
+      const cuts = breaks.get(t.id) || [];
+      const bar = mid => { const b = document.createElement('span'); b.className = mid ? 'foot-bar mid' : 'foot-bar'; b.setAttribute('aria-hidden', 'true'); return b; };
+      if (cuts[0] === 0) el.appendChild(bar(false));
+      const inside = cuts.filter(c => c > 0);
+      if (t.type !== 'lexical') { el.append(forDisplay(t.text, kind)); continue; }
       const span = document.createElement('span');
-      span.className = 'tok'; span.textContent = text; span.dataset.token = t.id;
+      span.className = 'tok'; span.dataset.token = t.id; span.dataset.text = forDisplay(t.text, kind);
+      let from = 0;
+      for (const c of inside) { span.append(forDisplay(t.text.slice(from, c), kind), bar(true)); from = c; }
+      span.append(forDisplay(t.text.slice(from), kind));
       if (by.length) {
         span.classList.add('has-slot');
         span.dataset.slot = by.map(x => /** @type {any} */ (x.get(t.id)).label).join(' | ');
@@ -4701,7 +4792,7 @@ if (typeof document !== 'undefined') {
       tip.textContent = '';
       const head = document.createElement('div');
       head.className = 'head';
-      const g = document.createElement('span'); g.className = 'greek'; g.lang = 'grc'; g.textContent = el.textContent;
+      const g = document.createElement('span'); g.className = 'greek'; g.lang = 'grc'; g.textContent = el.dataset.text || '';
       head.append(g, ` \u00b7 token ${el.dataset.token}`);
       tip.appendChild(head);
       const body = document.createElement('div');
@@ -4945,6 +5036,7 @@ if (typeof document !== 'undefined') {
     if (ANY) { updateExamples(); $('results').hidden = true; $('error').textContent = ''; return; }
     if (!$('results').hidden) show();
   });
+  if (SCAN) $('show-caes').addEventListener('change', () => { if (!$('results').hidden) show(); });
   if (!WOVEN) $('kinds').addEventListener('change', () => { if (!$('results').hidden) show(); });
   for (const b of document.querySelectorAll('.examples button')) {
     b.addEventListener('click', () => { $('ref').value = b.textContent; $('ref').focus(); });

@@ -84,10 +84,54 @@ export function slotLabel(slots, indexes) {
 }
 
 /**
+ * Where the feet of a line begin, in the text of its tokens: before the first character of the first syllable of each foot after the
+ * first.  A foot can begin at the start of a word (`θεὰ, | Πηληϊάδεω`: the position is the start of that token) or in the middle of
+ * one (`Πηλη|ϊάδεω`: an offset into the token).  Characters that the scansion leaves out (the quantity marks `_ ^ +`) are skipped,
+ * so a boundary never comes before one of them.  A boundary at the start of a syllable that holds the end of one word and the
+ * beginning of the next (`δ' ἰφ`) is before its first character (`πολλὰς | δ' ἰφθίμους`).
+ * @param {{id: string, text: string}[]} tokens  All the tokens of the line, punctuation included.
+ * @param {{text: string, foot: boolean}[]} syllables
+ * @returns {Map<string, number[]> | null}  Token id to the offsets in its text (UTF-16 code units, ascending) that a bar comes before; null if the tokens are not the text of the syllables.
+ */
+export function footBreaks(tokens, syllables) {
+  if (!alignTokens(tokens, syllables)) return null;
+  /** @type {number[]} */ const firstChar = [];     // index of the first significant character of each syllable
+  let n = 0;
+  syllables.forEach((s, i) => { firstChar[i] = n; n += significant(s.text).length; });
+  /** @type {Map<string, number[]>} */ const out = new Map();
+  syllables.forEach((s, i) => {
+    if (i === 0 || !s.foot) return;
+    let start = 0;                                   // index of the first character of the token being looked at
+    for (const t of tokens) {
+      const len = significant(t.text).length;
+      if (firstChar[i] < start + len) {
+        const offset = offsetOfChar(t.text, firstChar[i] - start);
+        const list = out.get(t.id);
+        if (list) list.push(offset); else out.set(t.id, [offset]);
+        return;
+      }
+      start += len;
+    }
+  });
+  return out;
+}
+
+/** The offset in `text` of the character that is the k-th significant one (0-origin), or of the first one that contains it.  @param {string} text @param {number} k */
+function offsetOfChar(text, k) {
+  let counted = 0, at = 0;
+  for (const ch of text) {
+    const n = significant(ch).length;
+    if (n > 0 && counted + n > k) return at;
+    counted += n; at += ch.length;
+  }
+  return text.length;
+}
+
+/**
  * The positions of the tokens of a line.
  * @param {string} text  The text of the line, as the release has it (the quantity marks may be in it).
  * @param {{syllables: {text: string, foot: boolean, q: string}[]}} reading  A reading of the line (`recordReading`).
- * @returns {{tokens: import('./tokenize.js').Token[], slots: Slot[], positions: Map<string, {indexes: number[], label: string}>} | null}  Null if the reading is not of this text.
+ * @returns {{tokens: import('./tokenize.js').Token[], slots: Slot[], positions: Map<string, {indexes: number[], label: string}>, breaks: Map<string, number[]>} | null}  Null if the reading is not of this text.  `breaks` is from `footBreaks`.
  */
 export function lineSlots(text, reading) {
   const tokens = tokenizePassage(text);
@@ -100,5 +144,5 @@ export function lineSlots(text, reading) {
     const indexes = found.get(t.id) ?? [];
     positions.set(t.id, { indexes, label: slotLabel(slots, indexes) });
   }
-  return { tokens, slots, positions };
+  return { tokens, slots, positions, breaks: /** @type {Map<string, number[]>} */ (footBreaks(tokens, reading.syllables)) };
 }

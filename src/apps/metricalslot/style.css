@@ -6,3 +6,6 @@
   background: Canvas; color: CanvasText; border: 1px solid GrayText; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); pointer-events: none; }
 #slot-tip .head { font-weight: 600; margin-bottom: .1rem; }
 #slot-tip .greek { font-size: 1rem; }
+/* The bars between feet: drawn by CSS, so that they are not in the text that is copied or read out */
+.foot-bar::before { content: "|"; color: GrayText; margin-right: .25em; font-weight: 300; user-select: none; }
+.foot-bar.mid::before { margin: 0 .08em; }

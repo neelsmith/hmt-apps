@@ -86,3 +86,4 @@ website:
           - "---"
           - docs/collectiondocumenter/index.qmd
           - docs/hexametergrid/index.qmd
+          - docs/metricalslot/index.qmd

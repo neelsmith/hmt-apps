@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.1.1">
+<meta name="app-version" content="0.1.2">
 <title>Reconcile scansions</title>
 <style>
   :root {
@@ -76,7 +76,7 @@ td:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
 <header>
   <h1>Reconcile scansions</h1>
   <span id="status" role="status"></span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/reconcilescansion/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.2</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/reconcilescansion/">Docs</a></span>
 </header>
 
 <main id="app">
@@ -841,8 +841,30 @@ const HEXAMETER_COLUMNS = [
   'accepted', 'texturn', 'result', 'status', 'text',
   'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
   'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
-  'caesura',
+  'caesura', 'bucolic',
 ];
+
+/**
+ * Does the line have bucolic diaeresis: a word break before the fifth foot (between the fourth and the fifth)?  It is worked out from
+ * the text of the line and the syllables of the first four feet, as a row of the grid has them: the break is there if the character
+ * that follows the last syllable of the fourth foot in the text is white space.  (A syllable that holds the end of one word and the
+ * beginning of the next, `δ' ἰφ`, begins its foot before its first letter, so it makes a break before it.)
+ * @param {string} text  The text scanned (`Hexameter.clean(cleanScanText(...))`).
+ * @param {string[]} syllables  `syll1`–`syll4`, or all six.
+ * @returns {'true' | 'false' | ''}  `''` if there is no scansion (a syllable of the first four feet is missing) or the syllables are not the text.
+ */
+function bucolicOfFields(text, syllables) {
+  const four = syllables.slice(0, 4);
+  if (four.length < 4 || four.some(s => !String(s ?? '').trim())) return '';
+  /** @param {string} s */
+  const chars = s => [...s.normalize('NFD')].filter(c => !/\s/u.test(c));
+  const n = chars(four.join(' ')).length;
+  const t = [...text.normalize('NFD')];
+  let seen = 0, i = 0;
+  while (i < t.length && seen < n) { if (!/\s/u.test(t[i])) seen++; i++; }
+  if (seen < n) return '';
+  return i >= t.length ? '' : /\s/u.test(t[i]) ? 'true' : 'false';
+}
 
 /**
  * A row of the grid: the values of `HEXAMETER_COLUMNS` (`accepted` is a boolean, the others strings) and `ref`, the
@@ -889,7 +911,7 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   /** @param {string} status @param {string} [result] */
   const failed = (status, result = '0/0') => {
     /** @type {HexameterRow} */
-    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '' };
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '', bucolic: '' };
     for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
     return row;
   };
@@ -902,8 +924,9 @@ function scanPassage(textUrn, ref, text, opts = {}) {
   return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
     const result = `${k + 1}/${readings.length}`;
     /** @type {HexameterRow} */
-    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode };
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode, bucolic: '' };
     for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
+    row.bucolic = bucolicOfFields(shown, [1, 2, 3, 4].map(i => String(row['syll' + i])));
     return row;
   });
 }
@@ -1067,7 +1090,7 @@ function scanLineDisplay(line, opts = {}) {
 /**
  * Rows from the text of a scansion file (the file of hexametergrid-archive.html, whose header line starts `urn|accepted|texturn|…`; an older
  * file without `urn`, whose `urn` column holds the text URN, is read as well).  The header line names the columns (in any order, but all of them and no
- * others, except an optional `urn`, the row's CITE2 URN); blank lines and lines beginning `//` are ignored.  `accepted` must be `true` or `false`.  Each row also
+ * others, except an optional `urn`, the row's CITE2 URN, and `bucolic`, which an older file does not have: it is then worked out from the text and the syllables); blank lines and lines beginning `//` are ignored.  `accepted` must be `true` or `false`.  Each row also
  * has `ref`, the passage part of its URN.
  * @param {string} text
  * @returns {HexameterRow[]}
@@ -1084,7 +1107,7 @@ function parseScanCex(text) {
       // a file made before the `texturn` column existed has the text URN in `urn` and no collection URN
       if (f.includes('urn') && !f.includes('texturn')) f[f.indexOf('urn')] = 'texturn';
       const allowed = ['urn', ...HEXAMETER_COLUMNS];
-      const missing = HEXAMETER_COLUMNS.filter(c => !f.includes(c));
+      const missing = HEXAMETER_COLUMNS.filter(c => c !== 'bucolic' && !f.includes(c));
       const extra = f.filter(c => !allowed.includes(c));
       if (missing.length || extra.length || new Set(f).size !== f.length) {
         throw new Error(`line ${i + 1} is not the header line of a scansion file` +
@@ -1099,6 +1122,7 @@ function parseScanCex(text) {
     const a = String(row.accepted).trim().toLowerCase();
     if (a !== 'true' && a !== 'false') throw new Error(`line ${i + 1}: accepted is "${row.accepted}", not true or false`);
     row.accepted = a === 'true';
+    if (row.bucolic === undefined) row.bucolic = bucolicOfFields(String(row.text), [1, 2, 3, 4].map(k => String(row['syll' + k])));
     row.ref = String(row.texturn).split(':').slice(4).join(':');
     if (row.urn !== undefined && !/^urn:cite2:[^:\s]+:[^:\s]+:[^:\s]+$/.test(row.urn)) delete row.urn;   // only a CITE2 URN is kept, and only to find the collection
     rows.push(row);
@@ -1117,7 +1141,7 @@ function collectionOfRows(rows) {
   return r ? String(r.urn).replace(/[^:]*$/, '') : '';
 }
 
-const ANALYSIS_COLUMNS = HEXAMETER_COLUMNS.filter(c => c !== 'accepted' && c !== 'caesura');
+const ANALYSIS_COLUMNS = HEXAMETER_COLUMNS.filter(c => c !== 'accepted' && c !== 'caesura' && c !== 'bucolic');
 
 /** @param {HexameterRow[]} rows @returns {Map<string, HexameterRow[]>} the rows of each passage URN, in order of first appearance */
 function byPassage(rows) {

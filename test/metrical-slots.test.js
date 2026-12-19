@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { syllableSlots, alignTokens, slotLabel, lineSlots } from '../src/metrical-slots.js';
+import { syllableSlots, alignTokens, slotLabel, lineSlots, footBreaks } from '../src/metrical-slots.js';
 import { tokenizePassage } from '../src/tokenize.js';
 import { scanLineDisplay, hexameterRefs } from '../src/hexameter.js';
 import { parseRelease } from '../src/hmt-release.js';
@@ -39,6 +39,27 @@ test('the quantity marks of a diplomatic text do not matter; a different text do
   assert.equal(lineSlots('Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλλῆος', r), null);
   assert.equal(lineSlots('Μῆνιν ἄειδε θεὰ', r), null);
   assert.equal(alignTokens(tokenizePassage('α β'), [{ text: 'α' }]), null);
+});
+
+test('feet begin before a word or inside one', () => {
+  const text = 'Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος';
+  const l = /** @type {any} */ (lineSlots(text, line(text)));
+  assert.deepEqual([...l.breaks], [['t2', [1]], ['t3', [2]], ['t4', [2, 6]], ['t5', [3]]]);
+  const bar = (tok) => { const at = l.breaks.get(tok.id) ?? []; let s = ''; let from = 0; for (const o of at) { s += tok.text.slice(from, o) + '|'; from = o; } return s + tok.text.slice(from); };
+  assert.equal(l.tokens.map(bar).join(' '), 'Μῆνιν ἄ|ειδε θε|ὰ Πηλ|ηϊά|δεω Ἀχι|λῆος'.replace('Πηλ|ηϊά|δεω', 'Πη|ληϊά|δεω'));
+  // a foot that begins with a word: before the word, after punctuation
+  const t2 = 'ἣ μυρί\' Ἀχαιοῖς, ἄλγε\' ἔθηκε,';
+  const l2 = lineSlots(t2, line('οὐλομένην, ' + t2));
+  assert.equal(l2, null);                                        // not the text of that scansion
+  // a syllable with the end of one word and the beginning of the next begins the foot before the first
+  const t3 = 'πολλὰς δ\' ἰφθίμους ψυχὰς Ἄϊδι προΐαψεν';
+  const l3 = /** @type {any} */ (lineSlots(t3, line(t3)));
+  assert.equal(l3.positions.get('t2').label, '2.1');
+  assert.deepEqual(l3.breaks.get('t2'), [0]);
+  // the quantity marks are skipped
+  const l4 = /** @type {any} */ (lineSlots('Μῆνιν ἄ_ειδε θεὰ Πηληϊάδεω Ἀχιλῆος', line(text)));
+  assert.deepEqual(l4.breaks.get('t2'), [2]);                    // after ἄ and its mark
+  assert.equal(footBreaks(tokenizePassage('α β'), [{ text: 'α', foot: false }]), null);
 });
 
 test('slotLabel: one syllable, a run, separate runs', () => {
