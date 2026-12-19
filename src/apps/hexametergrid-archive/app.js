@@ -1,4 +1,4 @@
-// Browser UI for the hexameter grid: scans the meter of the diplomatic text of the Iliad in a manuscript of the release,
+// Browser UI for the hexameter grid: scans the meter of the normalized text of the Iliad in a manuscript of the release,
 // and shows the results in a paged table whose cells can be edited, with a filter by passage and a download as delimited text (.cex).
 // Uses the shared sources inlined ahead of this file (see index.html).  The app has no parameters in its address.
 (function () {
@@ -25,14 +25,14 @@
     $('drop').hidden = true;
     rel = release;
     textIndex = buildTextIndex(rel);
-    versions = iliadVersions(rel, textIndex).filter(v => v.texts.some(t => t.kind === 'diplomatic'));
+    versions = iliadVersions(rel, textIndex).filter(v => v.texts.some(t => t.kind === 'normalized'));
     const menu = $('ms');
     menu.textContent = '';
     const first = document.createElement('option');
-    first.value = ''; first.textContent = versions.length ? 'Choose a manuscript…' : 'No manuscript has a diplomatic text of the Iliad';
+    first.value = ''; first.textContent = versions.length ? 'Choose a manuscript…' : 'No manuscript has a normalized text of the Iliad';
     menu.appendChild(first);
     for (const v of versions) {
-      const t = textIndex.get(v.texts.find(x => x.kind === 'diplomatic').urn);
+      const t = textIndex.get(v.texts.find(x => x.kind === 'normalized').urn);
       const o = document.createElement('option');
       o.value = v.urn;
       o.textContent = `${shortVersionLabel(v.label)} — ${n(hexameterRefs(t.refs).length)} lines`;
@@ -42,19 +42,19 @@
     rows = []; scanToken++; scanning = false; grid.clear();
     $('app').hidden = false;
     $('summary-text').textContent = versions.length
-      ? 'Choose a manuscript to scan the meter of its diplomatic text of the Iliad.'
-      : 'This release has no edited text of the Iliad with a diplomatic exemplar.';
-    setStatus(`${rel.library.name}: ${versions.length} ${versions.length === 1 ? 'manuscript' : 'manuscripts'} with a diplomatic text of the Iliad`);
+      ? 'Choose a manuscript to scan the meter of its normalized text of the Iliad.'
+      : 'This release has no edited text of the Iliad with a normalized exemplar.';
+    setStatus(`${rel.library.name}: ${versions.length} ${versions.length === 1 ? 'manuscript' : 'manuscripts'} with a normalized text of the Iliad`);
   }
 
   async function scan(versionUrn) {
     const token = ++scanToken;
     const v = versions.find(x => x.urn === versionUrn);
     if (!v) return;
-    const text = textIndex.get(v.texts.find(x => x.kind === 'diplomatic').urn);
+    const text = textIndex.get(v.texts.find(x => x.kind === 'normalized').urn);
     const textUrn = text.urn;
     const refs = hexameterRefs(text.refs);
-    const raw = text.raw || text.texts;      // the diplomatic text as the release has it, whatever the quantity marks switch says
+    const raw = text.raw || text.texts;      // the normalized text as the release has it
     label = shortVersionLabel(v.label);
     msId = versionUrn.split(':')[3].split('.').pop();
     scanning = true; rows = []; grid.clear();

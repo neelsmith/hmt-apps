@@ -361,13 +361,13 @@ export const HEXAMETER_COLUMNS = [
  */
 
 /**
- * The URN of the scanned passage: that of the diplomatic text, with `scanned` for the name of the exemplar.
- * @param {string} urn  e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.1`
+ * The URN of the scanned passage: that of the normalized (or diplomatic) text, with `scanned` for the name of the exemplar.
+ * @param {string} urn  e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.1`
  */
-export function scannedUrn(urn) { return urn.replace(/\.diplomatic:/, '.scanned:'); }
+export function scannedUrn(urn) { return urn.replace(/\.(?:normalized|diplomatic):/, '.scanned:'); }
 
 /**
- * The text that is scanned: the quantity marks of the diplomatic texts (`_`, `^` and `+`) left out, since they are not
+ * The text that is scanned: the quantity marks of the texts (`_`, `^` and `+`) left out, since they are not
  * letters or word breaks, and runs of white space made one space.
  * @param {string} text
  */
@@ -380,14 +380,14 @@ export function cleanScanText(text) { return text.replace(/[_^+]/g, '').replace(
 export function defaultAccepted(status, result) { return status === 'ok' && result === '1/1'; }
 
 /**
- * References of a diplomatic text that are lines to scan: all but the titles of books (`1.title`).
+ * References of a text that are lines to scan: all but the titles of books (`1.title`).
  * @param {string[]} refs
  */
 export function hexameterRefs(refs) { return refs.filter(r => !/\.title$/.test(r)); }
 
 /**
  * Scan one line: a row for each reading, or one row saying why there is none.
- * @param {string} textUrn  The diplomatic text, ending in `:`.
+ * @param {string} textUrn  The text scanned, ending in `:`.
  * @param {string} ref
  * @param {string} text
  * @param {{corr?: boolean, syn?: boolean}} [opts]  Correption and synizesis, both allowed by default.
