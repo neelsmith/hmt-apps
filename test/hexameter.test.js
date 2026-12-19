@@ -9,7 +9,7 @@ import { parseScanCex } from '../src/scan-merge.js';
 import { parseRelease } from '../src/hmt-release.js';
 import { buildTextIndex } from '../src/text-index.js';
 
-const MS = 'urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:';
+const MS = 'urn:cts:greekLit:tlg0012.tlg001.msA.normalized:';
 // The first five lines of the Iliad, and what scratch/hexameter-scansion.html makes of them (scratch/hexameter-scansion.tsv).
 const ILIAD = [
   'Μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος',
@@ -141,11 +141,11 @@ test('filterScanRows: the order is that of the text, which need not look sequent
 // ---- the real release (see scratch/, which git ignores) -------------------------------------------------------------------
 
 const REAL = new URL('../scratch/hmt-current.cex', import.meta.url);
-test('real release: the diplomatic Iliad of the Venetus A is scanned, mostly with one reading', { skip: !existsSync(REAL) }, () => {
+test('real release: the normalized Iliad of the Venetus A is scanned, mostly with one reading', { skip: !existsSync(REAL) }, () => {
   const t = buildTextIndex(parseRelease(readFileSync(REAL, 'utf8'))).get(MS);
   const refs = hexameterRefs(t.refs);
   assert.ok(refs.length > 15000 && !refs.some(r => /title/.test(r)));
-  const rows = refs.flatMap(ref => scanPassage(MS, ref, t.raw[t.pos.get(ref)]));
+  const rows = refs.flatMap(ref => scanPassage(MS, ref, (t.raw || t.texts)[t.pos.get(ref)]));
   const lines = new Set(rows.map(r => r.ref));
   assert.equal(lines.size, refs.length, 'every line has at least one row');
   const one = rows.filter(r => r.status === 'ok').length;
@@ -241,4 +241,8 @@ test('scanLineDisplay: marks removed, several readings, blank and unscannable li
   assert.equal(m.status, 'multiple readings (2)');
   assert.equal(m.readings.length, 2);
   assert.equal(scanLineDisplay('Μῆνιν ἄειδε θεὰ_ Πηληϊάδεω Ἀχιλῆος').status, 'ok');
+});
+
+test('scannedUrn also accepts a diplomatic URN', () => {
+  assert.equal(scannedUrn('urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:1.1'), 'urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1');
 });
