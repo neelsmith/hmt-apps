@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease } from '../src/hmt-release.js';
-import { scholiaMissingByBook, scholiaMissingByPage, errorPagesByBook, bookOfRef } from '../src/scholia-check.js';
+import { scholiaMissingByBook, scholiaMissingByPage, errorPagesByBook, unknownLinesByPage, bookOfRef } from '../src/scholia-check.js';
 
 const T = 'urn:cts:greekLit:tlg0012.tlg001';
 const S = 'urn:cts:greekLit:tlg5026';
@@ -137,8 +137,14 @@ test('scholiaMissingByPage: the current release, if present', { skip: !existsSyn
 
 test('errorPagesByBook: pages with errors in each book of the Iliad', () => {
   const r = errorPagesByBook(parseRelease(CEX));
-  assert.deepEqual([...r.keys()].sort((a, b) => a - b), [1, 2]);   // 99.99 is in no book; scholia the index does not place have no book
+  // book 0 holds the record for line 99.99, which is in no book; books 8 and 9 have only DSE records for scholia the text lacks
+  assert.deepEqual([...r.keys()].sort((a, b) => a - b), [0, 1, 2, 8, 9]);
+  assert.deepEqual(r.get(0).map(p => [p.page, p.scholia, p.records, p.unknownScholia]), [['urn:cite2:hmt:msA.v1:12r', 0, 1, 0]]);
+  assert.deepEqual([...unknownLinesByPage(parseRelease(CEX))], [['urn:cite2:hmt:msA.v1:12r', 3], ['urn:cite2:hmt:msA.v1:2v', 1]]);
   // book 1: scholia 1.10 (line 1.62) and 2.5 (line 1.5) on 12r, and the records for 1.62 and 1.5, which the text lacks
-  assert.deepEqual(r.get(1).map(p => [p.page, p.label, p.scholia, p.records]), [['urn:cite2:hmt:msA.v1:12r', '12r', 2, 2]]);
-  assert.deepEqual(r.get(2).map(p => [p.page, p.scholia, p.records]), [['urn:cite2:hmt:msA.v1:2v', 1, 1]]);
+  assert.deepEqual(r.get(1).map(p => [p.page, p.label, p.scholia, p.records, p.unknownScholia]), [['urn:cite2:hmt:msA.v1:12r', '12r', 2, 2, 0]]);
+  assert.deepEqual(r.get(2).map(p => [p.page, p.scholia, p.records, p.unknownScholia]), [['urn:cite2:hmt:msA.v1:2v', 1, 1, 0]]);
+  // scholia 9.9 and 8.8 are not in the editions: a DSE record names each, so each is an error on its page, in the book of its own number
+  assert.deepEqual(r.get(9).map(p => [p.page, p.scholia, p.records, p.unknownScholia]), [['urn:cite2:hmt:msA.v1:12r', 0, 0, 1]]);
+  assert.deepEqual(r.get(8).map(p => [p.page, p.scholia, p.records, p.unknownScholia]), [['urn:cite2:hmt:msA.v1:7v', 0, 0, 1]]);
 });

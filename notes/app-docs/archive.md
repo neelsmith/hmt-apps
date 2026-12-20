@@ -14,7 +14,7 @@ Version 0.1.1. Builds a complete CEX release of the Homer Multitext archive from
   - **The parts of the release** (15, or 16 when the archive has scansions): a table of each part, where it came from and its number of lines (1 introductory comment; 2 library header; 3 data models; 4 diplomatic editions; 5 normalized editions; 6 text catalog; 7 DSE; 8 codices; 9 images; 10 authority lists; 11 scholia-to-*Iliad* index; 12 personal names; 13 place names; 14 ethnic groups; 15 relation sets; 16 scansions);
   - **Editions made from XML**: URN, source file and number of passages of each;
   - **Warnings**: a count, with each warning unfolding to the passages or lines behind it.
-- The status line reports the number of lines of the release built. A problem (a missing file, a bad id) is shown under the form and nothing is saved.
+- The status line reports the number of lines of the release built. A problem (a missing file, a bad id) is shown under the form and nothing is saved. That includes a TEI XML file named in `citation.cex` that cannot be read: the build stops and lists the files (the first five and a count), since the release would silently lack their texts. A browser that has been given a folder cannot read a file that has changed on disk since the folder was chosen, so after a `git pull` or any edit choose the folder again. An XML file that can be read but is not well-formed is still only a warning, and its text is left out.
 - The release is saved as soon as it is built (see Output options); **Save the release again** saves it a second time.
 
 ## Optional URL parameters

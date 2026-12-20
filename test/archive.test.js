@@ -134,3 +134,17 @@ test('assembleArchive: without a scansion directory there is no 16th part, only 
   assert.equal(report.parts.length, 15);
   assert.ok(report.warnings.some(w => /scansion\/: no CEX files found/.test(w)));
 });
+
+test('assembleArchive: a TEI XML file that cannot be read stops the build, naming the files', async () => {
+  const input = a => ({ archive: a, authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  // the file is not in the folder
+  const { 'tei-editions/iliad/i1.xml': _x, ...rest } = ARCHIVE;
+  await assert.rejects(assembleArchive(input(memorySource(rest))), /Could not read 1 XML file that textconfigs\/citation\.cex names.*nothing was built.*i1\.xml/);
+  // the file is there but reading it fails, as for a browser file that changed after the folder was chosen
+  const src = memorySource(ARCHIVE);
+  const failing = { ...src, read: async p => { if (/\.xml$/.test(p) && !/aristonicus/.test(p)) throw new Error('The requested file could not be read'); return src.read(p); } };
+  await assert.rejects(assembleArchive(input(failing)), /Could not read 2 XML files.*could not be read/);
+  // a file that can be read but is not well-formed is still a warning
+  const { report } = await assembleArchive(input(memorySource({ ...ARCHIVE, 'tei-editions/iliad/i1.xml': '<TEI><oops></TEI>' })));
+  assert.ok(report.warnings.some(w => /i1\.xml/.test(w)));
+});

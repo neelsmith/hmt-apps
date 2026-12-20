@@ -4,11 +4,17 @@
 
 
 
-Current version:  **0.26.0**
+Current version:  **0.27.0**
+
+**0.27.0**Dec. 20, 2026**:
+
+- new app `errors-by-ms.html`
+- improved error checking in `archive.html`
+- additional display options for caesurae in `metricalslot.html`
 
 **0.26.0**Dec. 19, 2026**:
 
-- adds new app `metricalslots.html`
+- adds new app `metricalslot.html`
 - `hexametergid.html`, `hexametergrid-archive.html` and `reconcilescans.html` add tagging for bucolic diaeresis.
 
 
@@ -385,6 +391,27 @@ Current version:  **0.26.0**
 
 **0.1.0**, *Dec. 17, 2026*: initial release. Read selected passages with metrical scansion of *Iliad*.
 
+
+
+
+### `metricalslot.html`
+
+**0.1.1**, *Dec. 19, 2026*:
+
+- adds display of caesurae and bucolic diaeresis.
+
+**0.1.0**, *Dec. 19, 2026*: initial release. Read selected passages of *Iliad* with metrical feet indicated; hover shows metrical position of tokens.
+
+
+
+
+
+
+
+
+
+
+
 ## Text searching apps
 
 
@@ -480,6 +507,12 @@ Current version:  **0.26.0**
 
 
 ## Editorial status
+
+
+### `errors-by-ms.html`
+
+**0.1.0**, *Dec. 20, 2026*: initial release.
+
 
 ### `coverage.html`
 
@@ -681,6 +714,10 @@ Current version:  **0.26.0**
 
 ### `archive.html`
 
+**0.1.2`**, *Dec. 19, 2026*:
+
+- adds error checking for missing files
+
 **0.1.1`**, *Dec. 9, 2026*:
 
 - allow `-rc` pattern in CEX output file names
@@ -699,3 +736,8 @@ Current version:  **0.26.0**
 - tag bucolic diaeresis
 
 **0.1.0**, *Dec. 16, 2026*: initial release.
+
+
+### `collectiondocumenter.html`
+
+**0.1.0**, *Dec. 17, 2026*: initial release.

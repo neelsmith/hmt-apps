@@ -40,6 +40,27 @@
     return problemsByPage?.get(pageUrn) ?? null;
   }
 
+  /** @type {Map<string, {commentary: number, byBook: number}>} */ let totalsCache = new Map();
+
+  /**
+   * The totals of the two checks that are made for the whole release, limited to the pages of a codex.  `commentary`: the
+   * findings of the commentary check on those pages (scholia the index of scholia to Iliad lines does not name, names that are
+   * not in the editions, passages on another page, entries that cannot be resolved).  `byBook`: the errors the DSE check by
+   * book lists for those pages (scholia without a DSE record that comment on lines on the page, and DSE records for lines
+   * the text lacks), a scholion on lines of several pages counting on each.  Found on first need for each codex.
+   * @param {Codex} c
+   */
+  function totalsOf(c) {
+    if (!current) return null;
+    let t = totalsCache.get(c.urn);
+    if (!t) {
+      const pages = new Set(c.pages.map(q => q.urn));
+      t = { commentary: commentaryTotal(current, buildTextIndex(current), pages), byBook: byBookTotal(errorPagesByBook(current), pages) };
+      totalsCache.set(c.urn, t);
+    }
+    return t;
+  }
+
   function setStatus(msg) { $('status').textContent = msg; }
 
   function showPicker(msg) {
@@ -155,15 +176,26 @@
     const cw = document.createElement('span'); cw.className = 'what'; cw.textContent = 'the code points of the texts on all the pages of the codex';
     cu.append(cw);
     ul.appendChild(cu);
-    // Scholia without DSE records, by book of the Iliad: it takes no page or codex, only the release.
-    const bu = document.createElement('li');
-    const ba = document.createElement('a');
-    appLink(ba, 'dsecheck-books');
-    ba.target = '_blank'; ba.rel = 'noopener';
-    ba.textContent = 'DSE check by book';
-    const bw = document.createElement('span'); bw.className = 'what'; bw.textContent = 'scholia without a DSE record, grouped by the book of the Iliad they comment on';
-    bu.append(ba, bw);
-    ul.appendChild(bu);
+    // The commentary check takes the codex as its `page`, like the character set; the DSE check by book takes no page or
+    // codex, only the release, but its total is that of the pages of the chosen codex.
+    const totals = totalsOf(c);
+    /** @param {string} app @param {Record<string, string>} params @param {string} label @param {number | undefined} count @param {string} text */
+    const checkItem = (app, params, label, count, text) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      appLink(link, app, params);
+      link.target = '_blank'; link.rel = 'noopener';
+      link.textContent = label;
+      item.append(link);
+      if (count !== undefined) { const k = document.createElement('span'); k.className = 'count'; k.textContent = ` (${n(count)})`; item.append(k); }
+      const w = document.createElement('span'); w.className = 'what'; w.textContent = text;
+      item.append(w);
+      ul.appendChild(item);
+    };
+    checkItem('commentary-check', { page: c.urn }, 'Commentary check', totals?.commentary,
+      'scholia on all the pages of the codex that the index of scholia to Iliad lines does not name, or whose entries are wrong');
+    checkItem('dsecheck-books', {}, 'DSE check by book', totals?.byBook,
+      'scholia without a DSE record, grouped by the book of the Iliad they comment on (the total is for the pages of the codex)');
   }
 
   /** Menu of the pages of the chosen codex. */
@@ -233,7 +265,7 @@
     setSharedRelease('built from the repository', text);      // the links carry it to the apps they open
     const release = parseRelease(text);
     $('source').hidden = true;
-    current = release; problemsByPage = null;
+    current = release; problemsByPage = null; totalsCache = new Map();
     passagesOn = indexedPassages(release);
     showReport(report, release.validate(), release.warningDetails());
     showCodices(release);
@@ -272,7 +304,7 @@
   /** Show the menus for a release. @param {import('./hmt-release.js').HmtRelease} release */
   function startArchive(release) {
     $('drop').hidden = true;
-    current = release; problemsByPage = null;
+    current = release; problemsByPage = null; totalsCache = new Map();
     passagesOn = indexedPassages(release);
     showCodices(release);
     setStatus(`${release.library.name}: ${plural(release.ctsData().length, 'passage', 'passages')} of text, ${plural(cx.reduce((s, c) => s + c.pages.length, 0), 'page', 'pages')}`);

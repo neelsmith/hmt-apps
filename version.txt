@@ -22,6 +22,7 @@ stringcounter.html   0.3.2
 lemmatizedsearch.html   0.3.1
 
 // editorial status of a release
+errors-by-ms.html   0.1.0
 dse-check.html  0.2.3
 coverage.html   0.3.2
 commentary-check.html   0.2.1
@@ -35,11 +36,11 @@ hmt-mom-viz.html    0.1.1
 
 // editing
 hmt-mom.html    0.4.1
-archive.html    0.1.1
+archive.html    0.1.2
 hexametergrid-archive.html  0.1.2
 reconcilescansion.html  0.1.2
 
 // utilities
 collectiondocumenter.html   0.1.0
 hexametergrid.html  0.1.1
-metricalslot.html  0.1.0
+metricalslot.html  0.1.1

@@ -11,7 +11,7 @@ Version 0.1.1. Works like `hmt-mom.html` (a codex and page menu, the page's deta
 - For the chosen page, three lists of links to the other apps, each opening the page there:
   - **Validate**: “Character set usage” (`charusage.html`), “DSE check by page” (`dsecheck-paginated.html`), “Commentary check: scholia not indexed” and “Commentary check: indexed to another page” (both `commentary-check.html`), each with the number of problems found on the page;
   - **Verify**: “DSE completeness” (`manuscripts.html`), “DSE accuracy” (`text-image.html`) and “Named entity tagging” (`propernames.html`);
-  - **Page summaries**: `hmt-mom-viz.html` (light table of the codex), `charusage.html` for the whole codex, and `dsecheck-books.html`.
+  - **Page summaries**: `hmt-mom-viz.html` (light table of the codex), `charusage.html` for the whole codex, `commentary-check.html` for the pages of the codex, and `dsecheck-books.html` (which covers the whole release). Each is followed by its total in parentheses for the chosen codex: invalid characters; findings of the commentary check on its pages (scholia the index to Iliad lines does not name, entries not in the editions, passages on another page, entries that cannot be resolved); errors the DSE check by book lists for its pages (scholia without a DSE record, DSE records for lines the text lacks).
 - The status line gives the library name and the number of passages of text and of pages.
 - No **Quantity marks** switch: the app shows no passage text.
 

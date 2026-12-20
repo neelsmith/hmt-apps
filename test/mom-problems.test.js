@@ -76,8 +76,9 @@ test('momProblems: DSE inconsistencies, commentary index problems and invalid ch
   const at = id => codex.byPage.get('urn:cite2:hmt:msA.v1:' + id);
   assert.equal(at('1r').invalidChars, 3, '€x€ in the normalized text of scholion 3.8 in the one passage on the page');
   assert.equal(at('1r').dse, 0);
-  assert.equal(at('1r').total, at('1r').dse + at('1r').commentary + at('1r').invalidChars);
+  assert.equal(at('1r').total, at('1r').dse + at('1r').commentary + at('1r').unknownLines + at('1r').invalidChars);
   assert.equal(at('13r').offPage, 1, 'scholion 1.10 is on this page, indexed to line 1.62 on 12r');
   assert.equal(at('7v').unindexed, 1, 'scholion 4.9 is on this page and the index does not name it');
-  for (const p of codex.pages) { const x = at(p.urn.split(':').pop()); assert.equal(x.total, x.dse + x.commentary + x.invalidChars); }
+  for (const p of codex.pages) { const x = at(p.urn.split(':').pop()); assert.equal(x.total, x.dse + x.commentary + x.unknownLines + x.invalidChars); }
+  assert.equal(at('12r').unknownLines, 2, 'DSE records for lines 1.5 and 99.99, which the text lacks');
 });
