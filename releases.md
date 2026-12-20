@@ -4,7 +4,13 @@
 
 
 
-Current version:  **0.27.0**
+Current version:  **0.27.1**
+
+
+**0.27.1**, *?*:
+
+- tweaks to `errors-by-ms.html`, and to `dsecheck-viz.html`, `hmt-mom-viz.html`
+
 
 **0.27.0**, *Dec. 20, 2026*:
 
@@ -511,6 +517,11 @@ Current version:  **0.27.0**
 
 ### `errors-by-ms.html`
 
+
+**0.1.1**, *Dec. 20, 2026*: 
+
+- adds link to DSE visualization
+
 **0.1.0**, *Dec. 20, 2026*: initial release.
 
 
@@ -610,6 +621,10 @@ Current version:  **0.27.0**
 
 ### `dsecheck-viz.html`
 
+**0.1.2**, *Dec. 20, 2026*: 
+
+- change default image size in light table
+
 **0.1.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -642,6 +657,10 @@ Current version:  **0.27.0**
 
 
 ### `hmt-mom-viz.html`
+
+**0.1.1**, *Dec. 20, 2026*: 
+
+- change default image size in light table
 
 **0.1.0**, *Dec. 2, 2026*:  Initial release. Light table view of HMT MOM errors in a release dataset.
 

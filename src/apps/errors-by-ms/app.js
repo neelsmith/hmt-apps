@@ -8,6 +8,7 @@
 
   /**
    * The rows: the count of `MsErrors` they show, the app that reports it (with the parameters for a manuscript), and what it counts.
+   * `labelApp`, if there is one, is an app the row label links to.
    * The light table is the sum of the other three rows, so it is left out of the total (the Total row equals it).
    */
   const ROWS = [
@@ -17,7 +18,7 @@
       what: 'characters of the texts on the pages that are not valid' },
     { key: 'commentary', label: 'Commentary check', app: 'commentary-check', params: urn => ({ page: urn }), inTotal: true,
       what: 'scholia on the pages that the index of scholia to Iliad lines does not name, or whose entries are wrong' },
-    { key: 'byBook', label: 'DSE check by book', app: 'dsecheck-books', params: () => ({}), inTotal: true,
+    { key: 'byBook', label: 'DSE check by book', labelApp: 'dsecheck-viz', app: 'dsecheck-books', params: () => ({}), inTotal: true,
       what: 'scholia without a DSE record, and DSE records for lines the text lacks, on the pages' },
   ];
 
@@ -58,7 +59,14 @@
       const tr = el('tr', r.inTotal ? '' : 'included');
       const th = el('th');
       th.scope = 'row';
-      th.append(r.label, el('span', 'what', r.what));
+      if (r.labelApp) {      // the label links to an app too; it takes no manuscript, so the link is to the app itself
+        const la = document.createElement('a');
+        appLink(la, r.labelApp);
+        la.target = '_blank'; la.rel = 'noopener';
+        la.textContent = r.label;
+        th.append(la);
+      } else th.append(r.label);
+      th.append(el('span', 'what', r.what));
       tr.appendChild(th);
       for (const m of list) {
         const td = el('td', m[r.key] === 0 ? 'num zero' : 'num');
