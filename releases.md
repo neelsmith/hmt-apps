@@ -6,13 +6,13 @@
 
 Current version:  **0.27.0**
 
-**0.27.0**Dec. 20, 2026**:
+**0.27.0**, *Dec. 20, 2026*:
 
 - new app `errors-by-ms.html`
 - improved error checking in `archive.html`
 - additional display options for caesurae in `metricalslot.html`
 
-**0.26.0**Dec. 19, 2026**:
+**0.26.0**, *Dec. 19, 2026*:
 
 - adds new app `metricalslot.html`
 - `hexametergid.html`, `hexametergrid-archive.html` and `reconcilescans.html` add tagging for bucolic diaeresis.
