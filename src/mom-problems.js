@@ -3,16 +3,18 @@
  * Everything the MOM checks find, by manuscript page, for the light table of `hmt-mom-viz.html`.  A page is charged with the sum of
  *
  *  - the DSE inconsistencies of `dsecheck-viz.html` (`dse`: `unknownScholia` + `missingScholia`, see `pageProblems`);
+ *  - DSE records for *Iliad* lines that the text lacks (`unknownLines`), which the DSE check by book also lists;
  *  - problems of the commentary index (`commentary`), as in `commentary-check.html`, charged to the page of the scholion's own DSE records
- *    (every page, if there are several): scholia the index does not name (`unindexed`), and scholia indexed to an *Iliad* passage that is not
- *    on any of the scholion's pages (`offPage`).  Index entries that cannot be placed on a page (a scholion with no DSE record, an *Iliad* passage
- *    the text lacks) are not counted;
+ *    (every page, if there are several): scholia the index does not name (`unindexed`), index entries for scholia the editions lack
+ *    (`missingIndexed`), scholia indexed to an *Iliad* passage that is not on any of the scholion's pages (`offPage`), and entries whose *Iliad*
+ *    passage cannot be found (`unresolved`).  Index entries of a scholion with no DSE record cannot be placed on a page and are not counted;
  *  - invalid characters (`invalidChars`): occurrences, in the diplomatic and normalized texts of the passages the DSE puts on the page,
  *    of characters outside the valid set (`valid-chars.js`).  A character invalid in both editions counts in each.
  *
  * `total` is the sum.  Pure functions; no DOM access.  Convention for inlining (see scripts/build.js): imports are single-line.
  */
 import { pageProblems } from './page-problems.js';
+import { unknownLinesByPage } from './scholia-check.js';
 import { checkCommentary } from './commentary-check.js';
 import { buildTextIndex } from './text-index.js';
 import { isValidChar } from './charusage.js';
@@ -25,9 +27,12 @@ import { DSE_URN, dseKey } from './dse.js';
  * @property {number} missingScholia  Scholia of the editions no DSE record names.
  * @property {number} unindexed       Scholia on the page that the commentary index does not name.
  * @property {number} offPage         Scholia on the page indexed to an *Iliad* passage that is on another page.
+ * @property {number} unresolved      Index entries of scholia on the page whose *Iliad* passage cannot be found in the text.
+ * @property {number} missingIndexed  Index entries of scholia on the page that the editions lack.
+ * @property {number} unknownLines    DSE records on the page for *Iliad* lines the text lacks.
  * @property {number} invalidChars    Invalid characters in the texts on the page.
  * @property {number} dse             `unknownScholia + missingScholia`.
- * @property {number} commentary      `unindexed + offPage`.
+ * @property {number} commentary      `unindexed + offPage + unresolved + missingIndexed`.
  * @property {number} total
  */
 
@@ -69,7 +74,8 @@ export function momProblems(release) {
     pagesOf.set(k, s);
   }
 
-  /** @type {Map<string, number>} */ const unindexed = new Map(), offPage = new Map(), invalid = new Map();
+  /** @type {Map<string, number>} */ const unindexed = new Map(), offPage = new Map(), invalid = new Map(), unresolved = new Map(), missingIndexed = new Map();
+  const unknownLines = unknownLinesByPage(release);
   /** @param {Map<string, number>} m @param {string} group @param {string} ref */
   const charge = (m, group, ref) => {
     for (const sf of pagesOf.get(dseKey(`${group}${ref}`) ?? '') ?? []) m.set(sf, (m.get(sf) ?? 0) + 1);
@@ -77,6 +83,8 @@ export function momProblems(release) {
   const cc = checkCommentary(release, buildTextIndex(release));
   for (const f of cc.unindexed) charge(unindexed, f.group, f.ref);
   for (const f of cc.offPage) charge(offPage, f.group, f.ref);
+  for (const f of cc.unresolved) charge(unresolved, f.group, f.ref);
+  for (const f of cc.missing) charge(missingIndexed, f.group, f.ref);
 
   for (const p of release.ctsData()) {
     const n = countInvalid(p.text);
@@ -92,10 +100,11 @@ export function momProblems(release) {
     for (const p of c.pages) {
       const b = /** @type {import('./page-problems.js').PageProblems} */ (c.byPage.get(p.urn));
       const u = unindexed.get(p.urn) ?? 0, o = offPage.get(p.urn) ?? 0, inv = invalid.get(p.urn) ?? 0;
-      const t = b.total + u + o + inv;
+      const ur = unresolved.get(p.urn) ?? 0, mi = missingIndexed.get(p.urn) ?? 0, ul = unknownLines.get(p.urn) ?? 0;
+      const t = b.total + u + o + ur + mi + ul + inv;
       byPage.set(p.urn, {
         records: b.records, unknownScholia: b.unknownScholia, missingScholia: b.missingScholia,
-        unindexed: u, offPage: o, invalidChars: inv, dse: b.total, commentary: u + o, total: t,
+        unindexed: u, offPage: o, unresolved: ur, missingIndexed: mi, unknownLines: ul, invalidChars: inv, dse: b.total, commentary: u + o + ur + mi, total: t,
       });
       total += t;
       if (t) pagesWithProblems++;

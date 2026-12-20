@@ -173,9 +173,9 @@
     }
     // manuscript pages with errors in this book, each linked to the manuscripts app
     const ep = errorPages.get(b) ?? [];
-    if (b !== 0) {
+    if (b !== 0 || ep.length) {
       const sec = el('section', 'vgroup');
-      const h = el('h3', '', `Manuscript pages with errors in book ${b} `);
+      const h = el('h3', '', b === 0 ? 'Manuscript pages with errors in scholia that have no book ' : `Manuscript pages with errors in book ${b} `);
       h.appendChild(el('span', 'n', `· ${plural(ep.length, 'page', 'pages')}`));
       sec.appendChild(h);
       if (!ep.length) sec.appendChild(el('p', 'note', 'No page has an error in this book.'));
@@ -187,6 +187,7 @@
         const why = [];
         if (x.scholia) why.push(`${plural(x.scholia, 'scholion', 'scholia')} without a DSE record`);
         if (x.records) why.push(`${plural(x.records, 'DSE record', 'DSE records')} for a line not in the text`);
+        if (x.unknownScholia) why.push(`${plural(x.unknownScholia, 'scholion', 'scholia')} that a DSE record names but the editions lack`);
         a.title = `${x.page}: ${why.join('; ')}`;
         chips.appendChild(a);
       }

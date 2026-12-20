@@ -77,6 +77,9 @@
     if (pr.unknownScholia) bits.push(`${plural(pr.unknownScholia, 'DSE record', 'DSE records')} for a scholion not in the editions`);
     if (pr.unindexed) bits.push(`${plural(pr.unindexed, 'scholion', 'scholia')} not indexed to an Iliad passage`);
     if (pr.offPage) bits.push(`${plural(pr.offPage, 'scholion', 'scholia')} indexed to an Iliad passage on another page`);
+    if (pr.unknownLines) bits.push(`${plural(pr.unknownLines, 'DSE record', 'DSE records')} for an Iliad line not in the text`);
+    if (pr.unresolved) bits.push(`${plural(pr.unresolved, 'index entry', 'index entries')} whose Iliad passage cannot be found`);
+    if (pr.missingIndexed) bits.push(`${plural(pr.missingIndexed, 'index entry', 'index entries')} for a scholion not in the editions`);
     if (pr.invalidChars) bits.push(`${plural(pr.invalidChars, 'invalid character', 'invalid characters')}`);
     return `${plural(pr.total, 'problem', 'problems')}: ${bits.join('; ')}`;
   }

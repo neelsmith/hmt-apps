@@ -4,10 +4,11 @@
 
 
 
-Current version:  **0.26.1**
+Current version:  **0.27.0**
 
-**0.26.1**Dec. 19, 2026**:
+**0.27.0**Dec. 20, 2026**:
 
+- new app `errors-by-ms.html`
 - improved error checking in `archive.html`
 - additional display options for caesurae in `metricalslot.html`
 
@@ -507,6 +508,12 @@ Current version:  **0.26.1**
 
 ## Editorial status
 
+
+### `errors-by-ms.html`
+
+**0.1.0**, *Dec. 20, 2026*: initial release.
+
+
 ### `coverage.html`
 
 **0.3.2**, *Dec. 9, 2026*:
@@ -729,3 +736,8 @@ Current version:  **0.26.1**
 - tag bucolic diaeresis
 
 **0.1.0**, *Dec. 16, 2026*: initial release.
+
+
+### `collectiondocumenter.html`
+
+**0.1.0**, *Dec. 17, 2026*: initial release.

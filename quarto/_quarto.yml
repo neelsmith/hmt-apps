@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.26.1"
+version: "0.27.0"
 metadata:
   date: today
   
@@ -68,7 +68,8 @@ website:
           - docs/lemmatizedsearch/index.qmd
           - docs/propernamesearch/index.qmd
           - "---"
-          - docs/coverage/index.qmd          
+          - docs/coverage/index.qmd    
+          - docs/errors-by-ms/index.qmd      
           - docs/dse-check/index.qmd
           - docs/commentary-check/index.qmd
           - docs/dsecheck-paginated/index.qmd
