@@ -1044,7 +1044,7 @@ function memorySource(files) {
 // @ts-check
 /**
  * `archive.html`: build a CEX release from the `archive` directory of the `hmt-archive` repository and from the
- * `hmt-authlists` repository.  The release has 15 parts, in this order, and a 16th if there are scansions (see `notes/app-docs/archive.md`):
+ * `hmt-authlists` repository.  The release has 15 parts, in this order, a 16th if there are scansions and a 17th if there are Venetus A collections (see `notes/app-docs/archive.md`):
  *
  *   1. an introductory comment;                         9. `images/`;
  *   2. `library/header.cex` (a template);              10. the authority lists;
@@ -1054,7 +1054,8 @@ function memorySource(files) {
  *   6. `textconfigs/catalog.cex`;                      14. the ethnic group index (`headers/ethnics.cex`);
  *   7. the DSE (`dse-catalog/dse-header.cex`, rows of `dse-data/`);   15. `relations/`.
  *   8. `codices/`;
- *   16. (if there are any) the scansions: for each `scansion/FILE.cex`, the text of `scansion/headers/FILE-header.cex` (or `FILE-headers.cex`), then `#!citedata` and the text of `FILE.cex`.
+ *   16. (if there are any) the scansions: for each `scansion/FILE.cex`, the text of `scansion/headers/FILE-header.cex` (or `FILE-headers.cex`), then `#!citedata` and the text of `FILE.cex`;
+ *   17. (if there are any) the collections of the Venetus A, the same way: each `venetusAcollections/FILE.cex` after `venetusAcollections/headers/FILE-header.cex` (or `FILE-headers.cex`).
  *
  * The editions and the three kinds of index are made from the TEI XML exactly as `hmt-mom.html` does (`mom.js`).  No DOM
  * access; the repositories are reached through `RepoSource`s.  Convention for inlining (see scripts/build.js): imports are
@@ -1083,6 +1084,8 @@ const ARCHIVE_PATHS = {
   relations: 'relations',
   scansion: 'scansion',
   scansionHeaders: 'scansion/headers',
+  venetusA: 'venetusAcollections',
+  venetusAHeaders: 'venetusAcollections/headers',
 };
 const AUTHLIST_PATHS = ['catalog/catalog-data.cex', 'data/astronomy.cex', 'data/citedworks.cex', 'data/hmtnames.cex', 'data/hmtplaces.cex'];
 
@@ -1095,6 +1098,7 @@ const AUTHLIST_PATHS = ['catalog/catalog-data.cex', 'data/astronomy.cex', 'data/
  * @property {number} commentary   Rows of the index of scholia to Iliad passages.
  * @property {number} dse          Rows of the DSE.
  * @property {number} scansions    Scansion files added (each with its header).
+ * @property {number} venetusACollections  Files of `venetusAcollections` added (each with its header).
  * @property {string[]} warnings
  * @property {Record<string, string[]>} details  The lines or passages behind a warning, by the warning's text.
  */
@@ -1165,7 +1169,7 @@ function findXml(file, paths) {
 async function assembleArchive({ archive, authlists, releaseId, appVersion }) {
   if (!validReleaseId(releaseId)) throw new Error(`“${releaseId}” is not a release id: it needs four digits and then one or more letters, as in 2026a, or for a release candidate also -rc and digits, as in 2026h-rc1`);
   /** @type {ArchiveReport} */
-  const report = { parts: [], files: [], editions: [], names: { pers: 0, place: 0, ethnic: 0 }, commentary: 0, dse: 0, scansions: 0, warnings: [], details: {} };
+  const report = { parts: [], files: [], editions: [], names: { pers: 0, place: 0, ethnic: 0 }, commentary: 0, dse: 0, scansions: 0, venetusACollections: 0, warnings: [], details: {} };
   /** @type {string[]} */
   const out = [];
   /** @param {number} n @param {string} name @param {string} from @param {string} text */
@@ -1292,31 +1296,45 @@ async function assembleArchive({ archive, authlists, releaseId, appVersion }) {
   }
   // 15. relation sets
   part(15, 'Relation sets', ARCHIVE_PATHS.relations + '/', await concatDir(archive, ARCHIVE_PATHS.relations, 'archive'));
-  // 16. scansions: each data file after its own header, which documents it
-  const scansionNames = cexNames(await archive.list(ARCHIVE_PATHS.scansion));
-  if (!scansionNames.length) report.warnings.push(`archive/${ARCHIVE_PATHS.scansion}/: no CEX files found (no scansions added)`);
-  /** @type {string[]} */ const scans = [];
-  const headerNames = cexNames(await archive.list(ARCHIVE_PATHS.scansionHeaders));
-  /** @type {Set<string>} */ const usedHeaders = new Set();
-  for (const nm of scansionNames) {
-    const base = nm.replace(/\.cex$/i, '');
-    // the header of FILE.cex is FILE-header.cex, or FILE-headers.cex
-    const found = [`${base}-header.cex`, `${base}-headers.cex`].find(c => headerNames.includes(c));
-    if (!found) {
-      report.warnings.push(`${ARCHIVE_PATHS.scansion}/${nm}: no ${ARCHIVE_PATHS.scansionHeaders}/${base}-header.cex (or ${base}-headers.cex); the file was left out`);
-      continue;
+  /**
+   * Each data file of a directory after its own header file, which documents it: the header `FILE-header.cex` (or `FILE-headers.cex`)
+   * in the `headers` subdirectory, then `#!citedata`, then the data file `FILE.cex`.  A data file without a header, and a header
+   * without a data file, are warned about; the data file is left out.
+   * @param {string} dir @param {string} headerDir @param {string} what  What the files are, for warnings.
+   * @returns {Promise<string[]>}
+   */
+  const withHeaders = async (dir, headerDir, what) => {
+    const names = cexNames(await archive.list(dir));
+    if (!names.length) report.warnings.push(`archive/${dir}/: no CEX files found (no ${what} added)`);
+    /** @type {string[]} */ const texts = [];
+    const headerNames = cexNames(await archive.list(headerDir));
+    /** @type {Set<string>} */ const usedHeaders = new Set();
+    for (const nm of names) {
+      const base = nm.replace(/\.cex$/i, '');
+      const found = [`${base}-header.cex`, `${base}-headers.cex`].find(c => headerNames.includes(c));
+      if (!found) {
+        report.warnings.push(`${dir}/${nm}: no ${headerDir}/${base}-header.cex (or ${base}-headers.cex); the file was left out`);
+        continue;
+      }
+      usedHeaders.add(found);
+      const header = (await need(archive, `${headerDir}/${found}`, 'archive')).replace(/\s+$/, '');
+      let data = (await need(archive, `${dir}/${nm}`, 'archive')).replace(/\s+$/, '');
+      data = data.replace(/^(\s*(\/\/[^\n]*)?\n)*\s*#!citedata[ \t]*\n/, '');   // the label is added here; do not repeat it if the file has it
+      texts.push(`${header}\n\n#!citedata\n${data}`);
     }
-    usedHeaders.add(found);
-    const header = (await need(archive, `${ARCHIVE_PATHS.scansionHeaders}/${found}`, 'archive')).replace(/\s+$/, '');
-    let data = (await need(archive, `${ARCHIVE_PATHS.scansion}/${nm}`, 'archive')).replace(/\s+$/, '');
-    data = data.replace(/^(\s*(\/\/[^\n]*)?\n)*\s*#!citedata[ \t]*\n/, '');   // the label is added here; do not repeat it if the file has it
-    scans.push(`${header}\n\n#!citedata\n${data}`);
-  }
-  for (const h of headerNames) {
-    if (!usedHeaders.has(h)) report.warnings.push(`${ARCHIVE_PATHS.scansionHeaders}/${h}: no ${ARCHIVE_PATHS.scansion}/${h.replace(/-headers?\.cex$/i, '')}.cex to go with it`);
-  }
+    for (const h of headerNames) {
+      if (!usedHeaders.has(h)) report.warnings.push(`${headerDir}/${h}: no ${dir}/${h.replace(/-headers?\.cex$/i, '')}.cex to go with it`);
+    }
+    return texts;
+  };
+  // 16. scansions
+  const scans = await withHeaders(ARCHIVE_PATHS.scansion, ARCHIVE_PATHS.scansionHeaders, 'scansions');
   report.scansions = scans.length;
   if (scans.length) part(16, 'Scansions', ARCHIVE_PATHS.scansion + '/', scans.join('\n\n'));
+  // 17. the collections of the Venetus A (similes, text blocks, ...)
+  const vaCollections = await withHeaders(ARCHIVE_PATHS.venetusA, ARCHIVE_PATHS.venetusAHeaders, 'Venetus A collections');
+  report.venetusACollections = vaCollections.length;
+  if (vaCollections.length) part(17, 'Venetus A collections', ARCHIVE_PATHS.venetusA + '/', vaCollections.join('\n\n'));
   return { cex: out.join(''), report };
 }
 
@@ -1375,7 +1393,7 @@ async function assembleArchive({ archive, authlists, releaseId, appVersion }) {
     const passages = report.editions.reduce((s, e) => s + e.passages, 0);
     $('summary').textContent = `${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML; ` +
       `${plural(report.dse, 'DSE record', 'DSE records')}; ${plural(report.commentary, 'scholion-to-Iliad row', 'scholion-to-Iliad rows')}; name indexes: ` +
-      `${plural(report.names.pers, 'personal-name row', 'personal-name rows')}, ${plural(report.names.place, 'place-name row', 'place-name rows')}, ${plural(report.names.ethnic, 'ethnic-group row', 'ethnic-group rows')}; ${plural(report.scansions, 'scansion file', 'scansion files')} (each with its header).`;
+      `${plural(report.names.pers, 'personal-name row', 'personal-name rows')}, ${plural(report.names.place, 'place-name row', 'place-name rows')}, ${plural(report.names.ethnic, 'ethnic-group row', 'ethnic-group rows')}; ${plural(report.scansions, 'scansion file', 'scansion files')} and ${plural(report.venetusACollections, 'Venetus A collection file', 'Venetus A collection files')} (each with its header).`;
     $('parts-sum').textContent = `The ${report.parts.length} parts of the release`;
     fillTable('parts', report.parts.map(p => [p.n, p.name, p.from, p.lines]));
     $('eds-sum').textContent = `Editions made from XML (${report.editions.length}; ${eds.length} texts)`;

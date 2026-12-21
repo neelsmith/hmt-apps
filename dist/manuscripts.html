@@ -3037,6 +3037,18 @@ function buildCommentaryLinks(pairs, versions, textIndex) {
   }
   return {
     /**
+     * The *Iliad* passages a scholion is indexed to, as references (`1.5`) in the order of the index.
+     * @param {string} passage  Passage URN of a scholion.
+     * @returns {string[]}
+     */
+    iliadRefsOf(passage) { return [...(iliadOf.get(dseKey(passage) ?? '') ?? [])]; },
+    /**
+     * The scholia indexed to an *Iliad* passage, as keys (version URN and reference, see `dseKey`).
+     * @param {string} passage  Passage URN of an *Iliad* line.
+     * @returns {string[]}
+     */
+    scholiaOf(passage) { const ref = iliadReference(passage); return ref ? [...(scholiaOf.get(ref) ?? [])] : []; },
+    /**
      * Which passages go with a passage: a test for the other passages of an image, and what they are.
      * @param {string} passage  Passage URN of a region.
      * @returns {{what: 'scholia' | 'iliad', test: (other: string) => boolean} | null}  Null for a passage that is neither.

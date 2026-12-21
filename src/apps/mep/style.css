@@ -1,0 +1,71 @@
+/* mep.html: page layout analysis */
+:root {
+  --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+  --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a;
+  --c-iliad: #e0452c; --c-scholia: #2f7de1; --c-box: #f0b429; --c-zone: #b44fd6;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d; --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+h1 { font-size: 1.15rem; margin: 0; }
+#status { color: var(--muted); font-size: .875rem; }
+.appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+.appmeta .home { margin-right: auto; }
+.appmeta a { color: var(--accent); }
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: .3rem .7rem; }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+[hidden] { display: none !important; }
+
+#bar { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; align-items: center; padding: .5rem 1rem; border-bottom: 1px solid var(--line); }
+#bar .field { display: inline-flex; gap: .4rem; align-items: center; }
+#bar .lbl { color: var(--muted); font-size: .875rem; }
+#page { min-width: 12rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); padding: .3rem .5rem; }
+.group { display: inline-flex; gap: .3rem; }
+#count { color: var(--muted); font-size: .875rem; }
+#legend { display: inline-flex; gap: .3rem 1rem; flex-wrap: wrap; font-size: .875rem; margin-left: auto; }
+.chip { width: .8rem; height: .8rem; border-radius: 2px; display: inline-block; border: 2px solid; vertical-align: -1px; }
+.chip.iliad { border-color: var(--c-iliad); background: color-mix(in srgb, var(--c-iliad) 20%, transparent); }
+.chip.scholia { border-color: var(--c-scholia); background: color-mix(in srgb, var(--c-scholia) 20%, transparent); }
+.chip.box { border: 2px dashed var(--c-box); }
+.chip.zone { border: 2px solid var(--c-zone); }
+
+#viewer-row { flex: 1; display: flex; min-height: 0; }
+#tools { flex: 0 0 auto; display: flex; flex-direction: column; gap: .35rem; padding: .5rem .35rem; border-right: 1px solid var(--line); }
+#tools .btn { min-width: 2.6rem; padding: .25rem .3rem; font-size: .8125rem; text-align: center; }
+#viewer-wrap { position: relative; flex: 1; min-width: 0; min-height: 0; background: #1b1a19; }
+#viewer { position: absolute; inset: 0; cursor: grab; outline-offset: -2px; }
+#viewer.dragging { cursor: grabbing; }
+#intro { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1rem; text-align: center; color: #ece7de; opacity: .8; pointer-events: none; }
+#viewer-note { position: absolute; left: .75rem; bottom: .6rem; background: #000a; color: #fff; padding: .15rem .5rem; border-radius: 4px; font-size: .8125rem; pointer-events: none; max-width: calc(100% - 1.5rem); }
+#viewer-error { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; color: #ffb4a8; background: #1b1a19; }
+
+.roi { fill-opacity: .13; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: all; }
+.roi.iliad { fill: var(--c-iliad); stroke: var(--c-iliad); }
+.roi.scholia { fill: var(--c-scholia); stroke: var(--c-scholia); }
+/* While the pointer is over a region, the regions that go with it stand out and all the others fade. */
+#rois.focus .roi { fill-opacity: .03; stroke-opacity: .3; }
+#rois.focus .roi.rel { fill-opacity: .6; stroke-opacity: 1; stroke-width: 4px; }
+#rois.focus .roi.hot { fill-opacity: .8; stroke-opacity: 1; stroke-width: 6px; }
+#viewer-wrap.no-image { background: #f4f1ea; }
+#viewer-wrap.no-image #intro { color: #1f1d1a; }
+#viewer-wrap.no-image .bbox { stroke: #b87f00; }
+.zone { fill: none; stroke: var(--c-zone); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.bbox { fill: none; stroke: var(--c-box); stroke-width: 3px; stroke-dasharray: 10 6; vector-effect: non-scaling-stroke; pointer-events: none; }
+
+#tip { position: absolute; z-index: 5; max-width: min(30rem, calc(100% - 1rem)); background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .65rem; box-shadow: 0 4px 16px #0006; pointer-events: none; font-size: .9375rem; }
+#tip b { font-weight: 700; }
+#tip .what { font-size: .8125rem; color: var(--muted); margin-top: .15rem; }
+#tip .what.iliad b, #tip b.iliad { color: var(--c-iliad); }
+#tip .what.scholia b, #tip b.scholia { color: var(--c-scholia); }
+#drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); background: var(--bg); }
+body.dragging #drop { border-color: var(--accent); }
+#problem { color: var(--err); }
+@media (max-width: 40rem) { header, #bar { padding: .5rem .75rem; } #legend { margin-left: 0; } }
