@@ -7,7 +7,7 @@
 Current version:  **0.28.0**
 
 
-**0.28.0**, *Dec. 21, 2026*:
+**0.28.0**, *?*:
 
 - `archive.html` now builds special Venetus A collections
 - tweaks to `errors-by-ms.html`, and to `dsecheck-viz.html`, `hmt-mom-viz.html`
