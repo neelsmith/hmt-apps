@@ -2,7 +2,7 @@
 :root {
   --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
   --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a;
-  --c-iliad: #e0452c; --c-scholia: #2f7de1; --c-box: #f0b429; --c-zone: #b44fd6;
+  --c-iliad: #e0452c; --c-scholia: #2f7de1; --c-box: #f0b429; --c-zone: #b44fd6; --c-page: #8a8478; --c-prox: #1fa36b;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d; --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; }
@@ -29,13 +29,17 @@ button { cursor: pointer; }
 #bar .lbl { color: var(--muted); font-size: .875rem; }
 #page { min-width: 12rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); padding: .3rem .5rem; }
 .group { display: inline-flex; gap: .3rem; }
+#bar label { display: inline-flex; gap: .3rem; align-items: center; }
+#bar .field { gap: .9rem; }
 #count { color: var(--muted); font-size: .875rem; }
 #legend { display: inline-flex; gap: .3rem 1rem; flex-wrap: wrap; font-size: .875rem; margin-left: auto; }
 .chip { width: .8rem; height: .8rem; border-radius: 2px; display: inline-block; border: 2px solid; vertical-align: -1px; }
 .chip.iliad { border-color: var(--c-iliad); background: color-mix(in srgb, var(--c-iliad) 20%, transparent); }
 .chip.scholia { border-color: var(--c-scholia); background: color-mix(in srgb, var(--c-scholia) 20%, transparent); }
+.chip.prox { border-color: var(--c-prox); background: color-mix(in srgb, var(--c-prox) 20%, transparent); }
 .chip.box { border: 2px dashed var(--c-box); }
-.chip.zone { border: 2px solid var(--c-zone); }
+.chip.target { border: 2px solid var(--c-zone); background: color-mix(in srgb, var(--c-zone) 12%, transparent); }
+.chip.pagez { border: 2px dotted var(--c-page); }
 
 #viewer-row { flex: 1; display: flex; min-height: 0; }
 #tools { flex: 0 0 auto; display: flex; flex-direction: column; gap: .35rem; padding: .5rem .35rem; border-right: 1px solid var(--line); }
@@ -50,6 +54,8 @@ button { cursor: pointer; }
 .roi { fill-opacity: .13; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: all; }
 .roi.iliad { fill: var(--c-iliad); stroke: var(--c-iliad); }
 .roi.scholia { fill: var(--c-scholia); stroke: var(--c-scholia); }
+.roi.prox { fill: var(--c-prox); stroke: var(--c-prox); }
+#rois.hide-scholia .roi.scholia, #rois.hide-prox .roi.prox { display: none; }
 /* While the pointer is over a region, the regions that go with it stand out and all the others fade. */
 #rois.focus .roi { fill-opacity: .03; stroke-opacity: .3; }
 #rois.focus .roi.rel { fill-opacity: .6; stroke-opacity: 1; stroke-width: 4px; }
@@ -57,7 +63,9 @@ button { cursor: pointer; }
 #viewer-wrap.no-image { background: #f4f1ea; }
 #viewer-wrap.no-image #intro { color: #1f1d1a; }
 #viewer-wrap.no-image .bbox { stroke: #b87f00; }
-.zone { fill: none; stroke: var(--c-zone); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
+#viewer-wrap.no-image .page-zone { stroke: #6b655c; }
+.target { fill: var(--c-zone); fill-opacity: .09; stroke: var(--c-zone); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.page-zone { fill: none; stroke: var(--c-page); stroke-width: 3px; stroke-dasharray: 2 6; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .bbox { fill: none; stroke: var(--c-box); stroke-width: 3px; stroke-dasharray: 10 6; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 #tip { position: absolute; z-index: 5; max-width: min(30rem, calc(100% - 1rem)); background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .65rem; box-shadow: 0 4px 16px #0006; pointer-events: none; font-size: .9375rem; }

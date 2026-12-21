@@ -44,3 +44,6 @@ reconcilescansion.html  0.1.2
 collectiondocumenter.html   0.1.0
 hexametergrid.html  0.1.1
 metricalslot.html  0.1.1
+
+// analyses
+mep.html    0.1.0

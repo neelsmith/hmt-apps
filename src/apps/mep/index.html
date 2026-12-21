@@ -28,13 +28,19 @@
     <button class="btn" id="prev" title="Previous page in the list ([)" aria-label="Previous page" disabled>‹</button>
     <button class="btn" id="next" title="Next page in the list (])" aria-label="Next page" disabled>›</button>
   </span>
+  <span class="field" role="group" aria-label="Regions shown">
+    <label title="The scholia where the manuscript has them, as indexed in the DSE"><input type="checkbox" id="show-scholia" checked autocomplete="off"> Main scholia</label>
+    <label title="The scholia where the proximity theory puts them: as close as possible to the Iliad line they comment on"><input type="checkbox" id="show-prox" autocomplete="off"> Proximity RoIs</label>
+  </span>
   <label class="field" title="Show the page image behind the regions"><input type="checkbox" id="show-image" autocomplete="off"> Show page image</label>
   <span id="count"></span>
   <span id="legend">
     <span class="key"><i class="chip iliad"></i> <i>Iliad</i></span>
     <span class="key"><i class="chip scholia"></i> main scholia</span>
+    <span class="key"><i class="chip prox"></i> proximity</span>
     <span class="key"><i class="chip box"></i> area of the <i>Iliad</i> text</span>
-    <span class="key" id="zone-key" hidden><i class="chip zone"></i> page zone</span>
+    <span class="key"><i class="chip target"></i> target area for scholia</span>
+    <span class="key"><i class="chip pagez"></i> page (computed)</span>
   </span>
 </div>
 

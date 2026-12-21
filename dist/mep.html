@@ -10,7 +10,7 @@
 :root {
   --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
   --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a;
-  --c-iliad: #e0452c; --c-scholia: #2f7de1; --c-box: #f0b429; --c-zone: #b44fd6;
+  --c-iliad: #e0452c; --c-scholia: #2f7de1; --c-box: #f0b429; --c-zone: #b44fd6; --c-page: #8a8478; --c-prox: #1fa36b;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d; --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; }
@@ -37,13 +37,17 @@ button { cursor: pointer; }
 #bar .lbl { color: var(--muted); font-size: .875rem; }
 #page { min-width: 12rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); padding: .3rem .5rem; }
 .group { display: inline-flex; gap: .3rem; }
+#bar label { display: inline-flex; gap: .3rem; align-items: center; }
+#bar .field { gap: .9rem; }
 #count { color: var(--muted); font-size: .875rem; }
 #legend { display: inline-flex; gap: .3rem 1rem; flex-wrap: wrap; font-size: .875rem; margin-left: auto; }
 .chip { width: .8rem; height: .8rem; border-radius: 2px; display: inline-block; border: 2px solid; vertical-align: -1px; }
 .chip.iliad { border-color: var(--c-iliad); background: color-mix(in srgb, var(--c-iliad) 20%, transparent); }
 .chip.scholia { border-color: var(--c-scholia); background: color-mix(in srgb, var(--c-scholia) 20%, transparent); }
+.chip.prox { border-color: var(--c-prox); background: color-mix(in srgb, var(--c-prox) 20%, transparent); }
 .chip.box { border: 2px dashed var(--c-box); }
-.chip.zone { border: 2px solid var(--c-zone); }
+.chip.target { border: 2px solid var(--c-zone); background: color-mix(in srgb, var(--c-zone) 12%, transparent); }
+.chip.pagez { border: 2px dotted var(--c-page); }
 
 #viewer-row { flex: 1; display: flex; min-height: 0; }
 #tools { flex: 0 0 auto; display: flex; flex-direction: column; gap: .35rem; padding: .5rem .35rem; border-right: 1px solid var(--line); }
@@ -58,6 +62,8 @@ button { cursor: pointer; }
 .roi { fill-opacity: .13; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: all; }
 .roi.iliad { fill: var(--c-iliad); stroke: var(--c-iliad); }
 .roi.scholia { fill: var(--c-scholia); stroke: var(--c-scholia); }
+.roi.prox { fill: var(--c-prox); stroke: var(--c-prox); }
+#rois.hide-scholia .roi.scholia, #rois.hide-prox .roi.prox { display: none; }
 /* While the pointer is over a region, the regions that go with it stand out and all the others fade. */
 #rois.focus .roi { fill-opacity: .03; stroke-opacity: .3; }
 #rois.focus .roi.rel { fill-opacity: .6; stroke-opacity: 1; stroke-width: 4px; }
@@ -65,7 +71,9 @@ button { cursor: pointer; }
 #viewer-wrap.no-image { background: #f4f1ea; }
 #viewer-wrap.no-image #intro { color: #1f1d1a; }
 #viewer-wrap.no-image .bbox { stroke: #b87f00; }
-.zone { fill: none; stroke: var(--c-zone); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
+#viewer-wrap.no-image .page-zone { stroke: #6b655c; }
+.target { fill: var(--c-zone); fill-opacity: .09; stroke: var(--c-zone); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.page-zone { fill: none; stroke: var(--c-page); stroke-width: 3px; stroke-dasharray: 2 6; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .bbox { fill: none; stroke: var(--c-box); stroke-width: 3px; stroke-dasharray: 10 6; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 #tip { position: absolute; z-index: 5; max-width: min(30rem, calc(100% - 1rem)); background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .65rem; box-shadow: 0 4px 16px #0006; pointer-events: none; font-size: .9375rem; }
@@ -100,13 +108,19 @@ body.dragging #drop { border-color: var(--accent); }
     <button class="btn" id="prev" title="Previous page in the list ([)" aria-label="Previous page" disabled>‹</button>
     <button class="btn" id="next" title="Next page in the list (])" aria-label="Next page" disabled>›</button>
   </span>
+  <span class="field" role="group" aria-label="Regions shown">
+    <label title="The scholia where the manuscript has them, as indexed in the DSE"><input type="checkbox" id="show-scholia" checked autocomplete="off"> Main scholia</label>
+    <label title="The scholia where the proximity theory puts them: as close as possible to the Iliad line they comment on"><input type="checkbox" id="show-prox" autocomplete="off"> Proximity RoIs</label>
+  </span>
   <label class="field" title="Show the page image behind the regions"><input type="checkbox" id="show-image" autocomplete="off"> Show page image</label>
   <span id="count"></span>
   <span id="legend">
     <span class="key"><i class="chip iliad"></i> <i>Iliad</i></span>
     <span class="key"><i class="chip scholia"></i> main scholia</span>
+    <span class="key"><i class="chip prox"></i> proximity</span>
     <span class="key"><i class="chip box"></i> area of the <i>Iliad</i> text</span>
-    <span class="key" id="zone-key" hidden><i class="chip zone"></i> page zone</span>
+    <span class="key"><i class="chip target"></i> target area for scholia</span>
+    <span class="key"><i class="chip pagez"></i> page (computed)</span>
   </span>
 </div>
 
@@ -3267,10 +3281,6 @@ class RegionSelect {
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
 
-
-/** The data model of collections of page zones: a bounding rectangle on an image for each page (`Folio`, `ImageRoI`). */
-const PAGEZONES_MODEL = 'urn:cite2:hmt:pagezones.v1:';
-
 /** Collection-level URN of the pages of the Venetus A. */
 const MEP_CODEX = 'urn:cite2:hmt:msA.v1:';
 
@@ -3340,40 +3350,79 @@ function boundingRoi(rois) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+// --- the zones of a page --------------------------------------------------------------------------
+
 /**
- * The page zones of a release: the rows of every collection documented as following the page zones model, by page.  A row's `Folio`
- * is the page URN and its `ImageRoI` the rectangle on an image (`urn:cite2:hmt:vaimg.v1:VA012RN_0013@x,y,w,h`).  A table whose first
- * column is not named `urn` (as in `va-text-blocks.cex`, whose first column is `IliadZone`) is read with its first column as the URN.
- * Rows without a usable page or rectangle are left out.  A page may have more than one zone.
- * @param {import('./hmt-release.js').HmtRelease} release
- * @returns {Map<string, {urn: string, image: string, roi: {x: number, y: number, w: number, h: number}}[]>}
+ * How the zones of a page follow from the *Iliad* block.  The numbers were measured on one recto (VA085RN_0086 = 85 recto), where the
+ * RoIs of the page and of the four text blocks are marked: *Iliad* block 0.1516,0.2361,0.4452,0.4918; exterior scholia 0.5975,0.2320,
+ * 0.2048,0.4948; upper scholia 0.1599,0.1256,0.6407,0.1067; lower scholia 0.1425,0.7271,0.6635,0.1062; whole page 0.0449,0.0708,0.8380,0.8658.
+ * Each is a fraction of the width (`W`) or the height (`H`) of the *Iliad* block, so it scales with it.  They are for a recto, whose
+ * exterior side is the right; the zones of a verso are the mirror image (about the middle of the *Iliad* block).
  */
-function pageZones(release) {
-  const trim = (/** @type {string} */ u) => u.trim().replace(/:$/, '');
-  const wanted = new Set(release.dataModels().filter(m => trim(m.model) === trim(PAGEZONES_MODEL)).map(m => m.collection));
-  /** @type {Map<string, {urn: string, image: string, roi: {x: number, y: number, w: number, h: number}}[]>} */
-  const out = new Map();
-  if (!wanted.size) return out;
-  for (const block of release.citeData()) {
-    const field = (/** @type {string} */ name) => block.header.find(h => h.trim().toLowerCase() === name);
-    const urnField = field('urn') ?? block.header[0];
-    const folioField = field('folio'), roiField = field('imageroi');
-    if (!urnField || !folioField || !roiField) continue;
-    for (const row of block.rows) {
-      if (!wanted.has(collectionOfObject(row[urnField]) ?? '')) continue;
-      const parsed = parseImageRoi(row[roiField] ?? '');
-      const page = (row[folioField] ?? '').trim();
-      if (!parsed || !page) continue;
-      const list = out.get(page) ?? [];
-      list.push({ urn: row[urnField].trim(), ...parsed });
-      out.set(page, list);
-    }
-  }
-  return out;
+const ZONE_RATIOS = {
+  exteriorWidth: 0.46,      // of W: the exterior scholia block, from the *Iliad* block outwards, as high as the *Iliad* block
+  upperHeight: 0.217,       // of H: the upper scholia block, above the *Iliad* block, as wide as it and the exterior block together
+  lowerHeight: 0.2159,      // of H: the lower scholia block, below it, as wide as the upper
+  pageInner: 0.2397,        // of W: the page beyond the *Iliad* block on the inner (binding) side
+  pageOuter: 0.1826,        // of W: the page beyond the exterior block
+  pageTop: 0.1192,          // of H: the page above the upper scholia block
+  pageBottom: 0.2084,       // of H: the page below the lower scholia block
+};
+
+/**
+ * Which side of the page is the exterior one: the right of a recto, the left of a verso.
+ * @param {string} pageUrn  `urn:cite2:hmt:msA.v1:12r`
+ * @returns {'right' | 'left' | null}  Null if the page name ends in neither `r` nor `v`.
+ */
+function exteriorSide(pageUrn) {
+  const id = pageUrn.trim().split(':').pop() ?? '';
+  return /r$/i.test(id) ? 'right' : /v$/i.test(id) ? 'left' : null;
 }
 
-/** Identifier of an image without its collection: `urn:cite2:hmt:vaimg.v1:VA012RN_0013` gives `VA012RN_0013`.  @param {string} urn */
-const imageId = urn => urn.trim().split(':').pop() ?? '';
+/**
+ * @typedef {{x: number, y: number, w: number, h: number}} Rect
+ * @typedef {Object} PageZones
+ * @property {'right' | 'left'} side  The exterior side.
+ * @property {Rect} page      The whole physical page.
+ * @property {Rect} iliad     The *Iliad* block.
+ * @property {Rect} upper     The upper scholia block.
+ * @property {Rect} exterior  The exterior scholia block.
+ * @property {Rect} lower     The lower scholia block.
+ * @property {Rect} bounds    The smallest rectangle round the three scholia blocks, the *Iliad* block inside it.
+ * @property {{x: number, y: number}[]} target  The outline of the target area, the three scholia blocks together: a C round the *Iliad* block.
+ */
+
+/**
+ * The zones of a page, worked out from its *Iliad* block (the smallest rectangle round all its *Iliad* lines) with `ZONE_RATIOS`.  The
+ * three scholia blocks together are the target area for the placing of scholia.
+ * @param {Rect} iliad  The *Iliad* block.
+ * @param {'right' | 'left'} side  The exterior side of the page.
+ * @returns {PageZones}
+ */
+function pageZones(iliad, side) {
+  const R = ZONE_RATIOS, W = iliad.w, H = iliad.h;
+  // worked out for the right side; the left is the mirror image about the middle of the Iliad block
+  const exW = R.exteriorWidth * W, upH = R.upperHeight * H, loH = R.lowerHeight * H;
+  const right = iliad.x + W + exW;                                   // outer edge of the exterior block
+  /** @type {Rect} */ const exterior = { x: iliad.x + W, y: iliad.y, w: exW, h: H };
+  /** @type {Rect} */ const upper = { x: iliad.x, y: iliad.y - upH, w: right - iliad.x, h: upH };
+  /** @type {Rect} */ const lower = { x: iliad.x, y: iliad.y + H, w: right - iliad.x, h: loH };
+  const pageTop = upper.y - R.pageTop * H, pageBottom = lower.y + lower.h + R.pageBottom * H;
+  /** @type {Rect} */ const page = { x: iliad.x - R.pageInner * W, y: pageTop, w: (right + R.pageOuter * W) - (iliad.x - R.pageInner * W), h: pageBottom - pageTop };
+  /** @type {Rect} */ const bounds = { x: iliad.x, y: upper.y, w: right - iliad.x, h: lower.y + lower.h - upper.y };
+  const target = [
+    { x: iliad.x, y: upper.y }, { x: right, y: upper.y }, { x: right, y: lower.y + lower.h }, { x: iliad.x, y: lower.y + lower.h },
+    { x: iliad.x, y: iliad.y + H }, { x: iliad.x + W, y: iliad.y + H }, { x: iliad.x + W, y: iliad.y }, { x: iliad.x, y: iliad.y },
+  ];
+  if (side === 'right') return { side, page, iliad, upper, exterior, lower, bounds, target };
+  const cx = iliad.x + W / 2;
+  /** @param {Rect} r @returns {Rect} */
+  const mirror = r => ({ x: 2 * cx - (r.x + r.w), y: r.y, w: r.w, h: r.h });
+  return {
+    side, page: mirror(page), iliad, upper: mirror(upper), exterior: mirror(exterior), lower: mirror(lower), bounds: mirror(bounds),
+    target: target.map(pt => ({ x: 2 * cx - pt.x, y: pt.y })),
+  };
+}
 
 /** Pieces thinner than this (a fraction of the image) are left out when a region is trimmed: they are slivers of rounding, not text. */
 const MIN_PIECE = 0.003;
@@ -3431,6 +3480,182 @@ function formatRefs(refs) {
     i = j + 1;
   }
   return out.join(', ');
+}
+
+// --- the proximity theory ---------------------------------------------------------------------------
+
+/**
+ * What the proximity model needs to place each main scholion of a page: its area, its shape, and the point it should be close to.
+ * The area is the area of the rectangles the scholion occupies on the page (the trimmed pieces, so a scholion shared by two
+ * rectangles counts both; see `trimScholia`).  The shape (width over height, in pixels) is that of the rectangle the scholion is
+ * indexed with.  The target is the middle of the *Iliad* line the scholion comments on (the mean of the middles of the lines, if it
+ * comments on several that are on the page).  A scholion that comments on no *Iliad* line of the page is left out.
+ * @template {{passage: string, roi: {x: number, y: number, w: number, h: number}}} R
+ * @param {R[]} indexed    The scholia regions as indexed (before trimming).
+ * @param {R[]} trimmed    The same, trimmed of the overlap with the *Iliad* area (`trimScholia`).
+ * @param {R[]} iliad      The *Iliad* regions of the page.
+ * @param {(passage: string) => string | null} iliadRef      Reference of an *Iliad* passage (`1.5`).
+ * @param {(passage: string) => string[]} refsOf              The *Iliad* references a scholion comments on.
+ * @param {number} aspect  Width over height of the image in pixels.
+ * @returns {{items: {passage: string, area: number, shape: number, target: {x: number, y: number}}[], unplaced: {passage: string, reason: string}[]}}
+ */
+function proximityItems(indexed, trimmed, iliad, iliadRef, refsOf, aspect) {
+  /** @type {Map<string, {x: number, y: number}>} */ const centre = new Map();
+  for (const r of iliad) {
+    const ref = iliadRef(r.passage);
+    if (ref) centre.set(ref, { x: r.roi.x + r.roi.w / 2, y: r.roi.y + r.roi.h / 2 });
+  }
+  /** @param {R[]} list @returns {Map<string, R[]>} */
+  const byScholion = list => { /** @type {Map<string, R[]>} */ const m = new Map(); for (const r of list) { const k = dseKey(r.passage) ?? r.passage; m.set(k, [...(m.get(k) ?? []), r]); } return m; };
+  const trimmedBy = byScholion(trimmed);
+  /** @type {{passage: string, area: number, shape: number, target: {x: number, y: number}}[]} */ const items = [];
+  /** @type {{passage: string, reason: string}[]} */ const unplaced = [];
+  for (const [key, regions] of byScholion(indexed)) {
+    const passage = regions[0].passage;
+    const here = refsOf(passage).map(ref => centre.get(ref)).filter(c => !!c);
+    if (!here.length) { unplaced.push({ passage, reason: 'comments on no Iliad line of this page' }); continue; }
+    const box = /** @type {{x: number, y: number, w: number, h: number}} */ (boundingRoi(regions.map(r => r.roi)));
+    const area = (trimmedBy.get(key) ?? regions).reduce((s, r) => s + r.roi.w * r.roi.h, 0);
+    const target = { x: here.reduce((s, c) => s + /** @type {any} */ (c).x, 0) / here.length, y: here.reduce((s, c) => s + /** @type {any} */ (c).y, 0) / here.length };
+    items.push({ passage, area, shape: (box.w * aspect) / box.h, target });
+  }
+  return { items, unplaced };
+}
+
+/** The narrowest a reflowed scholion may be: width over height. */
+const MIN_SHAPE = 0.4;
+/** Each reflow step makes the block this much narrower (and taller), keeping its area. */
+const SHAPE_STEP = 1.6;
+/** Distance cost of reshaping, per unit of ln(indexed shape / chosen shape), in image heights: the indexed shape is preferred. */
+const SHAPE_PENALTY = 0.03;
+
+/**
+ * Compare two passage URNs in document order: the references (the part after the last colon) compared number by number, so
+ * that `1.9` comes before `1.28`.
+ * @param {string} a
+ * @param {string} b
+ */
+function compareDocumentOrder(a, b) {
+  const parts = (/** @type {string} */ u) => (u.slice(u.lastIndexOf(':') + 1).match(/\d+|[^\d.\-]+/g) ?? []);
+  const x = parts(a), y = parts(b);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    if (x[i] === y[i]) continue;
+    const n = /^\d+$/.test(x[i]), m = /^\d+$/.test(y[i]);
+    if (n && m) return Number(x[i]) - Number(y[i]);
+    return x[i] < y[i] ? -1 : 1;
+  }
+  return x.length - y.length || (a < b ? -1 : a > b ? 1 : 0);
+}
+
+/**
+ * Place each scholion where the proximity theory puts it: as close as possible to its *Iliad* line, within the bounds (the target
+ * area for scholia, not the whole page: scholia stay within it under every theory), outside the *Iliad* area, and **never overlapping
+ * another scholion**, and **in document order**: reading the page, a scholion comes after the ones before it in the document (see
+ * `compareDocumentOrder`), that is, it lies entirely below them, or in the same rows and to their right.  Each scholion gets one rectangle of its area; the theory does not fix its shape, so the indexed shape is preferred but the block may be reflowed narrower and taller (down to `MIN_SHAPE`, each step costing `SHAPE_PENALTY`) when that puts it closer or lets it fit at all; its distance from the line is that between the middle
+ * of the rectangle and the target, measured in pixels.  This is an optimisation: place as many scholia as possible, and among those
+ * layouts the one with the smallest total distance.  It is solved heuristically: several orders (from the top of the page down by
+ * target, largest first, and a few fixed shuffles) are tried; in each, scholia are put in turn at the free place nearest their
+ * target (every position tried on a grid of `step`, in image heights), then every scholion is re-placed in turn, given all the
+ * others, while that shortens its distance.  The best result is kept.  A scholion for which no free place is left is not placed;
+ * so is one too large for the bounds.  (Blocks left unplaced do not take part in the order.)
+ * @param {{passage: string, area: number, shape: number, target: {x: number, y: number}}[]} items  See `proximityItems`.
+ * @param {{x: number, y: number, w: number, h: number}} area  The *Iliad* area: nothing is placed on it.
+ * @param {number} aspect  Width over height of the image in pixels.
+ * @param {{x: number, y: number, w: number, h: number}} bounds  Where scholia may be placed (the bounds of the target area; the *Iliad* area inside them is excluded).
+ * @param {number} [step]
+ * @returns {{placed: {passage: string, roi: {x: number, y: number, w: number, h: number}, distance: number, reshaped: boolean}[], unplaced: {passage: string, reason: string}[]}}
+ */
+function proximityLayout(items, area, aspect, bounds, step = 0.004) {
+  // work in a space with the image height as 1 and the width `aspect`, so that distances are the same in both directions
+  /** @typedef {{x: number, y: number, w: number, h: number}} Box */
+  const eps = 1e-9;
+  /** @type {Box} */ const iliad = { x: area.x * aspect, y: area.y, w: area.w * aspect, h: area.h };
+  const B = { x: bounds.x * aspect, y: bounds.y, w: bounds.w * aspect, h: bounds.h };
+  const hit = (/** @type {Box} */ a, /** @type {Box} */ b) => a.x < b.x + b.w - eps && a.x + a.w > b.x + eps && a.y < b.y + b.h - eps && a.y + a.h > b.y + eps;
+  const above = (/** @type {Box} */ a, /** @type {Box} */ b) => a.y + a.h <= b.y + eps;
+  /** a reads before b: entirely above it, or in the same rows and entirely to its left */
+  const before = (/** @type {Box} */ a, /** @type {Box} */ b) => above(a, b) || (!above(b, a) && a.x + a.w <= b.x + eps);
+  const unplaced = [];
+  const sized = [];
+  for (const it of items) {
+    const areaP = it.area * aspect;
+    // the theory fixes the area, not the shape: the indexed shape is preferred, but a block may be reflowed narrower and taller
+    // (never wider than it was indexed, never narrower than MIN_SHAPE), each step away from the indexed shape costing a little distance
+    const shapes = [];
+    if (areaP > 0) for (let f = 1; it.shape / f >= MIN_SHAPE - eps || f === 1; f *= SHAPE_STEP) {
+      const sh = Math.max(it.shape / f, f === 1 ? 0 : MIN_SHAPE), h = Math.sqrt(areaP / sh), w = sh * h;
+      if (w <= B.w + eps && h <= B.h + eps) shapes.push({ w, h, pen: SHAPE_PENALTY * Math.log(it.shape / sh) });
+      if (f > 1e6) break;
+    }
+    if (!shapes.length) unplaced.push({ passage: it.passage, reason: 'too large for the target area' });
+    else sized.push({ it, shapes, tx: it.target.x * aspect, ty: it.target.y, idx: 0 });
+  }
+  sized.sort((a, b) => compareDocumentOrder(a.it.passage, b.it.passage));
+  sized.forEach((s, i) => { s.idx = i; });
+  /** the position nearest to the target (over all the shapes, with the penalty for reshaping) that is clear of the *Iliad* area and in document order with the blocks placed (`idx` is set on those), or null */
+  const search = (/** @type {typeof sized[0]} */ s, /** @type {(Box & {idx?: number})[]} */ avoid) => {
+    /** @type {{cx: number, cy: number, w: number, h: number, d: number, score: number} | null} */ let best = null;
+    for (const { w, h, pen } of s.shapes) {
+      let bestD = best ? Math.max(0, best.score - pen) ** 2 : Infinity, found = null;
+      for (let cy = B.y + h / 2; cy <= B.y + B.h - h / 2 + eps; cy += step) {
+        const dy = (cy - s.ty) * (cy - s.ty);
+        if (dy >= bestD) continue;
+        for (let cx = B.x + w / 2; cx <= B.x + B.w - w / 2 + eps; cx += step) {
+          const d = dy + (cx - s.tx) * (cx - s.tx);
+          if (d >= bestD) continue;
+          const r = { x: cx - w / 2, y: cy - h / 2, w, h };
+          if (avoid.some(o => o.idx === undefined ? hit(r, o) : s.idx > o.idx ? !before(o, r) : !before(r, o))) continue;
+          bestD = d; found = { cx, cy };
+        }
+      }
+      if (found) { const d = Math.sqrt(bestD); best = { cx: found.cx, cy: found.cy, w, h, d, score: d + pen }; }
+    }
+    return best;
+  };
+  const boxOf = (/** @type {typeof sized[0]} */ s, /** @type {{cx: number, cy: number, w: number, h: number}} */ f) => ({ x: f.cx - f.w / 2, y: f.cy - f.h / 2, w: f.w, h: f.h, idx: s.idx });
+  const cost = (/** @type {Map<any, any>} */ m, /** @type {number} */ n) => [n - m.size, [...m.values()].reduce((t, f) => t + f.score, 0)];
+  const better = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1] - 1e-9);
+  /** greedy placement in the given order; blocks never overlap each other or the Iliad area */
+  const greedy = (/** @type {typeof sized} */ order) => {
+    /** @type {Map<any, any>} */ const m = new Map();
+    const taken = [iliad];
+    for (const s of order) { const f = search(s, taken); if (f) { m.set(s, f); taken.push(boxOf(s, f)); } }
+    return m;
+  };
+  /** re-place each block in turn at its best position given all the others; repeat while the total distance falls */
+  const refine = (/** @type {Map<any, any>} */ m) => {
+    for (let pass = 0; pass < 3; pass++) {
+      let changed = false;
+      for (const s of sized) {
+        const cur = m.get(s);
+        const others = [iliad, ...[...m].filter(([k]) => k !== s).map(([k, f]) => boxOf(k, f))];
+        const f = search(s, others);
+        if (f && (!cur || f.score < cur.score - 1e-9)) { m.set(s, f); changed = true; }
+      }
+      if (!changed) break;
+    }
+    return m;
+  };
+  // several orders (the scholia order along the page, largest first, and a few fixed shuffles); keep the layout that places the most blocks and, among those, has the smallest total distance to the targets
+  const byTarget = [...sized].sort((a, b) => a.ty - b.ty || a.tx - b.tx || a.it.passage.localeCompare(b.it.passage));
+  const bySize = [...sized].sort((a, b) => b.it.area - a.it.area || a.it.passage.localeCompare(b.it.passage));
+  const orders = [sized, byTarget, bySize];
+  let seed = 12345;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  for (let k = 0; k < 4; k++) { const o = [...byTarget]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } orders.push(o); }
+  /** @type {Map<any, any> | null} */ let bestMap = null; let bestCost = [Infinity, Infinity];
+  for (const o of orders) {
+    const m = refine(greedy(o)), c = cost(m, sized.length);
+    if (!bestMap || better(c, bestCost)) { bestMap = m; bestCost = c; }
+  }
+  const placed = [];
+  for (const s of byTarget) {
+    const f = bestMap && bestMap.get(s);
+    if (!f) { unplaced.push({ passage: s.it.passage, reason: 'no free place in the target area in document order' }); continue; }
+    const r = boxOf(s, f);
+    placed.push({ passage: s.it.passage, roi: { x: r.x / aspect, y: r.y, w: r.w / aspect, h: r.h }, distance: f.d, reshaped: f.w / f.h < s.it.shape * (1 - 1e-6) });
+  }
+  return { placed, unplaced };
 }
 
 </script>
@@ -3699,7 +3924,8 @@ if (typeof document !== 'undefined') {
 <script>
 // Browser UI for the analysis of page layout (mise en page), step 1: the Venetus A is chosen automatically; the reader chooses one
 // of its pages that has one or more scholia of the main section of the scholia and no DSE errors; the page image is shown with
-// regions of interest for the Iliad text and the main scholia only, and a rectangle round all the Iliad lines.  Hovering over an
+// regions of interest for the Iliad text and the main scholia only, a dashed rectangle round all the Iliad lines (the Iliad block), and
+// the zones worked out from it: the page and the target area for scholia.  Hovering over an
 // Iliad line shows its reference and marks the line and the scholia on it; hovering over a scholion shows the Iliad passage it
 // comments on and marks both.  Uses the shared sources inlined ahead of this file (see index.html; logic in src/mep.js).
 //
@@ -3715,9 +3941,9 @@ if (typeof document !== 'undefined') {
   /** @type {Map<string, any[]>} */ let bySurface = new Map();
   /** @type {Set<string>} */ let catalogImages = new Set();
   /** @type {any[]} */ let pages = [];          // the pages offered, in codex order
-  /** @type {Map<string, any[]>} */ let zones = new Map();   // page zones by page
   /** @type {any} */ let links = null;          // the commentary index, both ways (found when first needed)
   /** @type {any} */ let viewer = null;
+  /** @type {{placed: any[], unplaced: any[]} | null} */ let proximity = null;   // the proximity layout of the open page
   /** @type {Map<string, Promise<{width: number, height: number}>>} */ const sizes = new Map();
   let current = -1;
   let openToken = 0;
@@ -3734,8 +3960,6 @@ if (typeof document !== 'undefined') {
     links = null;
     textIndex = buildTextIndex(rel);
     bySurface = indexRegionsBySurface(rel).bySurface;
-    zones = pageZones(rel);
-    $('zone-key').hidden = zones.size === 0;
     catalogImages = new Set(imageCollections(rel).flatMap(c => c.items.map(i => i.urn)));
     pages = [];
     current = -1;
@@ -3816,11 +4040,10 @@ if (typeof document !== 'undefined') {
       if (token !== openToken) return;
       viewer.open({ width, height, urlFor: (region, size) => urlFor(service, region, size), placeholders: [urlFor(service, 'full', `${THUMB_W},`)] });
       const shown = layoutRegions(view.regions);
-      // zones on the image shown (the same image as the regions; collections may name it in different versions of the image collection)
-      const pageZonesHere = (zones.get(page.urn) ?? []).filter(z => imageId(z.image) === imageId(view.image));
-      drawRegions(shown, width, height, pageZonesHere);
+      drawRegions(shown, width, height, page.urn);
+      const unmodelled = proximity ? unplacedNote(proximity.unplaced) : '';
       viewer.root.focus({ preventScroll: true });
-      note.textContent = [page.label || page.id, `${plural(shown.iliad.length, 'Iliad line', 'Iliad lines')}, ${plural(shown.scholia.length, 'main scholion', 'main scholia')}`].join(' · ');
+      note.textContent = [page.label || page.id, `${plural(shown.iliad.length, 'Iliad line', 'Iliad lines')}, ${plural(shown.scholia.length, 'main scholion', 'main scholia')}`, unmodelled].filter(Boolean).join(' · ');
     } catch (e) {
       if (token !== openToken) return;
       $('viewer-error').textContent = `Could not load the image of ${page.label || page.id} (${e.message || e}).`;
@@ -3828,7 +4051,7 @@ if (typeof document !== 'undefined') {
     }
   }
 
-  function drawRegions(shown, width, height, zonesHere) {
+  function drawRegions(shown, width, height, pageUrn) {
     const overlay = viewer.overlay;
     overlay.textContent = '';
     const rect = (roi, cls) => {
@@ -3839,12 +4062,40 @@ if (typeof document !== 'undefined') {
       return el;
     };
     const frag = document.createDocumentFragment();
-    for (const z of zonesHere) frag.appendChild(rect(z.roi, 'zone'));
     const box = boundingRoi(shown.iliad.map(r => r.roi));
+    // the zones of the page, worked out from the Iliad block; the three scholia blocks together are the target area for scholia
+    const side = exteriorSide(pageUrn);
+    const zones = box && side ? pageZones(box, side) : null;
+    if (zones) {
+      frag.appendChild(rect(zones.page, 'page-zone'));
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', zones.target.map((pt, i) => `${i ? 'L' : 'M'}${pt.x * width} ${pt.y * height}`).join(' ') + ' Z');
+      path.setAttribute('class', 'target');
+      frag.appendChild(path);
+    }
     if (box) frag.appendChild(rect(box, 'bbox'));
     for (const r of shown.iliad) { const el = rect(r.roi, 'roi iliad'); el.dataset.passage = r.passage; frag.appendChild(el); }
-    for (const r of trimScholia(shown.scholia, box)) { const el = rect(r.roi, 'roi scholia'); el.dataset.passage = r.passage; frag.appendChild(el); }
+    const trimmed = trimScholia(shown.scholia, box);
+    for (const r of trimmed) { const el = rect(r.roi, 'roi scholia'); el.dataset.passage = r.passage; frag.appendChild(el); }
+    // the proximity theory: each scholion as close as possible to its Iliad line, outside the Iliad area
+    proximity = null;
+    if (box && zones) {
+      const c = commentary();
+      const { items, unplaced } = proximityItems(shown.scholia, trimmed, shown.iliad, iliadReference, p => c.iliadRefsOf(p), width / height);
+      const layout = proximityLayout(items, box, width / height, zones.bounds);
+      proximity = { placed: layout.placed, unplaced: [...unplaced, ...layout.unplaced] };
+      for (const p of layout.placed) { const el = rect(p.roi, 'roi prox'); el.dataset.passage = p.passage; if (p.reshaped) el.dataset.reshaped = '1'; frag.appendChild(el); }
+    }
     overlay.appendChild(frag);
+    applyLayers();
+  }
+
+  /** The note on the scholia that got no proximity position, by reason. */
+  function unplacedNote(/** @type {{reason: string}[]} */ list) {
+    if (!list.length) return '';
+    const names = [['comments on no Iliad line', 'no Iliad line on this page'], ['too large', 'too large for the target area'], ['no free place', 'no room in the target area, in document order']];
+    const parts = names.map(([key, text]) => [list.filter(u => u.reason.includes(key)).length, text]).filter(([n]) => n);
+    return `${plural(list.length, 'scholion', 'scholia')} without a proximity position (${parts.map(([n, t]) => `${n} ${t}`).join(', ')})`;
   }
 
   /** Show or hide the page image (the regions stay); off by default. */
@@ -3852,6 +4103,14 @@ if (typeof document !== 'undefined') {
     const on = $('show-image').checked;
     $('viewer-wrap').classList.toggle('no-image', !on);
     if (viewer) viewer.canvas.style.visibility = on ? 'visible' : 'hidden';
+  }
+
+  /** Show or hide the actual main scholia and the proximity regions (scholia on, proximity off by default). */
+  function applyLayers() {
+    if (!viewer) return;
+    viewer.overlay.classList.toggle('hide-scholia', !$('show-scholia').checked);
+    viewer.overlay.classList.toggle('hide-prox', !$('show-prox').checked);
+    hideTip();
   }
 
   // --- hover ------------------------------------------------------------------
@@ -3909,6 +4168,7 @@ if (typeof document !== 'undefined') {
       } else {
         const refs = c.iliadRefsOf(passage);
         line(tip, 'scholia', [{ b: `Scholion ${refOfKey(dseKey(passage) ?? passage)}` }]);
+        if (el.classList.contains('prox')) line(tip, 'scholia', [el.dataset.reshaped ? 'position in the proximity model (reflowed to fit)' : 'position in the proximity model']);
         line(tip, 'iliad', [refs.length ? 'comments on ' : 'not indexed to any Iliad passage', ...(refs.length ? [{ b: `Iliad ${formatRefs(refs)}` }] : [])]);
       }
     }
@@ -3940,6 +4200,8 @@ if (typeof document !== 'undefined') {
 
   $('page').addEventListener('change', e => { if (e.target.value !== '') showPage(Number(e.target.value)); });
   $('show-image').addEventListener('change', applyImage);
+  $('show-scholia').addEventListener('change', applyLayers);
+  $('show-prox').addEventListener('change', applyLayers);
   $('prev').addEventListener('click', () => showPage(current - 1));
   $('next').addEventListener('click', () => showPage(current + 1));
   $('zoom-in').addEventListener('click', () => viewer && viewer.zoomBy(1.5));
