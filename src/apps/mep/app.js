@@ -1,7 +1,7 @@
 // Browser UI for the analysis of page layout (mise en page), step 1: the Venetus A is chosen automatically; the reader chooses one
 // of its pages that has one or more scholia of the main section of the scholia and no DSE errors; the page image is shown with
-// regions of interest for the Iliad text and the main scholia only, a dashed rectangle round all the Iliad lines (the Iliad block), and
-// the zones worked out from it: the page and the target area for scholia.  Hovering over an
+// regions of interest for the Iliad text and the main scholia only, and the zones of the page worked out from the Iliad block (the smallest rectangle round all its
+// lines): the page and the target area for scholia.  Hovering over an
 // Iliad line shows its reference and marks the line and the scholia on it; hovering over a scholion shows the Iliad passage it
 // comments on and marks both.  Uses the shared sources inlined ahead of this file (see index.html; logic in src/mep.js).
 //
@@ -19,7 +19,9 @@
   /** @type {any[]} */ let pages = [];          // the pages offered, in codex order
   /** @type {any} */ let links = null;          // the commentary index, both ways (found when first needed)
   /** @type {any} */ let viewer = null;
-  /** @type {{placed: any[], unplaced: any[]} | null} */ let proximity = null;   // the proximity layout of the open page
+  /** @type {{placed: any[], unplaced: any[], total: number, overflowed: boolean} | null} */ let proximity = null;
+  /** @type {ReturnType<typeof zoneLayout> | null} */ let zoning = null;   // the zone theory's layout of the open page
+  /** @type {{needed: number, available: number, short: boolean, unused: number, bottom: number} | null} */ let areas = null;   // scholia area against the target area, of the open page   // the proximity layout of the open page
   /** @type {Map<string, Promise<{width: number, height: number}>>} */ const sizes = new Map();
   let current = -1;
   let openToken = 0;
@@ -101,6 +103,7 @@
     const token = ++openToken;
     $('intro').hidden = true;
     $('viewer-error').hidden = true;
+    $('warn').hidden = true;
     hideTip();
     document.title = `${page.label || page.id} – Page layout`;
     if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); applyImage(); }
@@ -117,7 +120,7 @@
       viewer.open({ width, height, urlFor: (region, size) => urlFor(service, region, size), placeholders: [urlFor(service, 'full', `${THUMB_W},`)] });
       const shown = layoutRegions(view.regions);
       drawRegions(shown, width, height, page.urn);
-      const unmodelled = proximity ? unplacedNote(proximity.unplaced) : '';
+      const unmodelled = proximityNote();
       viewer.root.focus({ preventScroll: true });
       note.textContent = [page.label || page.id, `${plural(shown.iliad.length, 'Iliad line', 'Iliad lines')}, ${plural(shown.scholia.length, 'main scholion', 'main scholia')}`, unmodelled].filter(Boolean).join(' · ');
     } catch (e) {
@@ -144,34 +147,87 @@
     const zones = box && side ? pageZones(box, side) : null;
     if (zones) {
       frag.appendChild(rect(zones.page, 'page-zone'));
-      const path = document.createElementNS(NS, 'path');
-      path.setAttribute('d', zones.target.map((pt, i) => `${i ? 'L' : 'M'}${pt.x * width} ${pt.y * height}`).join(' ') + ' Z');
-      path.setAttribute('class', 'target');
-      frag.appendChild(path);
+      for (const z of [zones.upper, zones.exterior, zones.lower]) frag.appendChild(rect(z, 'target'));
     }
-    if (box) frag.appendChild(rect(box, 'bbox'));
     for (const r of shown.iliad) { const el = rect(r.roi, 'roi iliad'); el.dataset.passage = r.passage; frag.appendChild(el); }
     const trimmed = trimScholia(shown.scholia, box);
     for (const r of trimmed) { const el = rect(r.roi, 'roi scholia'); el.dataset.passage = r.passage; frag.appendChild(el); }
     // the proximity theory: each scholion as close as possible to its Iliad line, outside the Iliad area
-    proximity = null;
+    proximity = null; areas = null; zoning = null;
     if (box && zones) {
       const c = commentary();
       const { items, unplaced } = proximityItems(shown.scholia, trimmed, shown.iliad, iliadReference, p => c.iliadRefsOf(p), width / height);
-      const layout = proximityLayout(items, box, width / height, zones.bounds);
-      proximity = { placed: layout.placed, unplaced: [...unplaced, ...layout.unplaced] };
-      for (const p of layout.placed) { const el = rect(p.roi, 'roi prox'); el.dataset.passage = p.passage; if (p.reshaped) el.dataset.reshaped = '1'; frag.appendChild(el); }
+      const layout = proximityLayout(items, box, width / height, zones);
+      proximity = { placed: layout.placed, unplaced: [...unplaced, ...layout.unplaced], total: layout.total, overflowed: layout.overflowed };
+      areas = { ...areaCheck(trimmed, zones, layout.placed.flatMap(p => p.pieces.map(q => ({ roi: q })))), bottom: zones.bounds.y + zones.bounds.h };
+      zoning = zoneLayout(items, box, width / height, zones);
+      for (const p of zoning.placed) for (const q of p.pieces) {
+        const el = rect(q, 'roi zonet'); el.dataset.passage = p.passage; el.dataset.zone = p.zone; el.dataset.dy = String(p.midY - p.targetY);
+        frag.appendChild(el);
+      }
+      for (const p of layout.placed) for (const q of p.pieces) {
+        const el = rect(q, 'roi prox'); el.dataset.passage = p.passage; if (p.reshaped) el.dataset.reshaped = p.wrapped ? 'wrapped' : '1';
+        el.dataset.dy = String(p.midY - p.targetY);
+        frag.appendChild(el);
+      }
     }
     overlay.appendChild(frag);
     applyLayers();
   }
 
-  /** The note on the scholia that got no proximity position, by reason. */
-  function unplacedNote(/** @type {{reason: string}[]} */ list) {
-    if (!list.length) return '';
-    const names = [['comments on no Iliad line', 'no Iliad line on this page'], ['too large', 'too large for the target area'], ['no free place', 'no room in the target area, in document order']];
+  /** The warning about the proximity placement: scholia that flow off the target area, and scholia that could not be placed. */
+  function showWarning() {
+    const box = $('warn');
+    const showProx = $('show-prox').checked, showZone = $('show-zone').checked;
+    const list = proximity && (showProx || showZone) ? proximity.unplaced : [];
+    const over = showProx && proximity && proximity.overflowed ? proximity : null;
+    const zoneOver = showZone && zoning ? /** @type {const} */ (['upper', 'exterior', 'lower']).filter(z => zoning && zoning.overflow[z] > 1e-9) : [];
+    box.hidden = !(list.length || over || zoneOver.length);
+    if (box.hidden) return;
+    const pct = (/** @type {number} */ x) => `${(x * 100).toFixed(1)}%`;
+    box.replaceChildren();
+    if (over && areas) {
+      const bottom = Math.max(...over.placed.map(p => p.roi.y + p.roi.h)) - areas.bottom;
+      const warn = document.createElement('div');
+      warn.innerHTML = areas.short
+        ? `<b>Not enough room:</b> the scholia need ${pct(areas.needed)} of the page image and the target area offers ${pct(areas.available)} (${Math.round(areas.available / areas.needed * 100)}%), so they flow off the bottom of the target area${bottom > 0 ? `, by ${pct(bottom)} of the page height` : ''}.`
+        : `<b>No placement fits in the target area</b> (the scholia need ${pct(areas.needed)} of the page image, it offers ${pct(areas.available)}) in document order, so they flow off the bottom${bottom > 0 ? `, by ${pct(bottom)} of the page height` : ''}.`;
+      box.append(warn);
+    }
+    if (zoneOver.length && zoning) {
+      const z = document.createElement('div');
+      const next = { upper: 'the exterior zone', exterior: 'the lower zone' };
+      z.innerHTML = `<b>Zone theory:</b> ${zoneOver.map(n => n === 'lower' ? `the lower zone has more scholia than room, and they flow off its bottom by ${pct(zoning ? zoning.overflow.lower : 0)} of the page height` : `the ${n} zone has more scholia than room: ${pct(zoning ? zoning.overflow[n] : 0)} of the page image of them flows into ${next[n]}`).join('; ')}.`;
+      box.append(z);
+    }
+    if (!list.length) return;
+    /** @type {Map<string, string[]>} */ const byReason = new Map();
+    for (const u of list) byReason.set(u.reason, [...(byReason.get(u.reason) ?? []), refOfKey(dseKey(u.passage) ?? u.passage)]);
+    const text = (/** @type {string} */ reason) => reason.includes('no Iliad line') ? 'comment on no Iliad line of this page' : reason.includes('no area') ? 'have no area' : 'no free place in document order';
+    const head = document.createElement('div');
+    head.innerHTML = `<b>${plural(list.length, 'scholion', 'scholia')} not placed</b> in the proximity model:`;
+    const ul = document.createElement('ul');
+    for (const [reason, refs] of byReason) {
+      const li = document.createElement('li');
+      li.append(`${text(reason)}: `);
+      const span = document.createElement('span');
+      span.className = 'refs';
+      span.textContent = refs.sort(compareDocumentOrder).join(', ');
+      li.append(span);
+      ul.append(li);
+    }
+    box.append(head, ul);
+  }
+
+  /** The note on the proximity placement: scholia without a position, by reason, and the total distance from their Iliad lines. */
+  function proximityNote() {
+    if (!proximity) return '';
+    const list = proximity.unplaced;
+    const names = [['comments on no Iliad line', 'no Iliad line on this page'], ['no free place', 'no place in document order'], ['no area', 'no area']];
     const parts = names.map(([key, text]) => [list.filter(u => u.reason.includes(key)).length, text]).filter(([n]) => n);
-    return `${plural(list.length, 'scholion', 'scholia')} without a proximity position (${parts.map(([n, t]) => `${n} ${t}`).join(', ')})`;
+    const fit = `proximity: total height difference ${(proximity.total * 100).toFixed(1)}% of the page height`;
+    const zfit = zoning ? ` · zone: total height difference ${(zoning.total * 100).toFixed(1)}% (${(zoning.totalExterior * 100).toFixed(1)}% in the exterior zone, the only one placed by distance)` : '';
+    return list.length ? `${fit}${zfit} · ${plural(list.length, 'scholion', 'scholia')} without a proximity position (${parts.map(([n, t]) => `${n} ${t}`).join(', ')})` : `${fit}${zfit}`;
   }
 
   /** Show or hide the page image (the regions stay); off by default. */
@@ -186,6 +242,8 @@
     if (!viewer) return;
     viewer.overlay.classList.toggle('hide-scholia', !$('show-scholia').checked);
     viewer.overlay.classList.toggle('hide-prox', !$('show-prox').checked);
+    viewer.overlay.classList.toggle('hide-zonet', !$('show-zone').checked);
+    showWarning();
     hideTip();
   }
 
@@ -244,7 +302,8 @@
       } else {
         const refs = c.iliadRefsOf(passage);
         line(tip, 'scholia', [{ b: `Scholion ${refOfKey(dseKey(passage) ?? passage)}` }]);
-        if (el.classList.contains('prox')) line(tip, 'scholia', [el.dataset.reshaped ? 'position in the proximity model (reflowed to fit)' : 'position in the proximity model']);
+        if (el.classList.contains('zonet')) line(tip, 'scholia', [`position in the zone theory: the ${el.dataset.zone} zone; its midpoint is ${Math.abs(Number(el.dataset.dy) * 100).toFixed(1)}% of the page height ${Number(el.dataset.dy) < 0 ? 'above' : 'below'} the first Iliad line it comments on`]);
+        else if (el.classList.contains('prox')) line(tip, 'scholia', [`position in the proximity model${el.dataset.reshaped === 'wrapped' ? ' (wrapped)' : el.dataset.reshaped ? ' (reshaped)' : ''}; its midpoint is ${Math.abs(Number(el.dataset.dy) * 100).toFixed(1)}% of the page height ${Number(el.dataset.dy) < 0 ? 'above' : 'below'} the first Iliad line it comments on`]);
         line(tip, 'iliad', [refs.length ? 'comments on ' : 'not indexed to any Iliad passage', ...(refs.length ? [{ b: `Iliad ${formatRefs(refs)}` }] : [])]);
       }
     }
@@ -278,6 +337,7 @@
   $('show-image').addEventListener('change', applyImage);
   $('show-scholia').addEventListener('change', applyLayers);
   $('show-prox').addEventListener('change', applyLayers);
+  $('show-zone').addEventListener('change', applyLayers);
   $('prev').addEventListener('click', () => showPage(current - 1));
   $('next').addEventListener('click', () => showPage(current + 1));
   $('zoom-in').addEventListener('click', () => viewer && viewer.zoomBy(1.5));

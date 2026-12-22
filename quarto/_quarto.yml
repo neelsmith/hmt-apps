@@ -38,6 +38,8 @@ website:
         file: links/index.qmd
       - text: "New editing"
         file: editing/index.qmd
+      - text: "Research projects"
+        file: research/index.qmd
     right:
       - icon: person-circle
         menu:

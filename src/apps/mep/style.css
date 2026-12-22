@@ -2,7 +2,7 @@
 :root {
   --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
   --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a;
-  --c-iliad: #e0452c; --c-scholia: #2f7de1; --c-box: #f0b429; --c-zone: #b44fd6; --c-page: #8a8478; --c-prox: #1fa36b;
+  --c-iliad: #e0452c; --c-scholia: #2f7de1; --c-box: #f0b429; --c-zone: #b44fd6; --c-page: #8a8478; --c-prox: #1fa36b; --c-zonet: #d9476b;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d; --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; }
@@ -37,8 +37,8 @@ button { cursor: pointer; }
 .chip.iliad { border-color: var(--c-iliad); background: color-mix(in srgb, var(--c-iliad) 20%, transparent); }
 .chip.scholia { border-color: var(--c-scholia); background: color-mix(in srgb, var(--c-scholia) 20%, transparent); }
 .chip.prox { border-color: var(--c-prox); background: color-mix(in srgb, var(--c-prox) 20%, transparent); }
-.chip.box { border: 2px dashed var(--c-box); }
-.chip.target { border: 2px solid var(--c-zone); background: color-mix(in srgb, var(--c-zone) 12%, transparent); }
+.chip.zonet { border-color: var(--c-zonet); background: color-mix(in srgb, var(--c-zonet) 20%, transparent); }
+.chip.target { border: 2px solid transparent; background: color-mix(in srgb, var(--c-zone) 30%, transparent); }
 .chip.pagez { border: 2px dotted var(--c-page); }
 
 #viewer-row { flex: 1; display: flex; min-height: 0; }
@@ -55,19 +55,23 @@ button { cursor: pointer; }
 .roi.iliad { fill: var(--c-iliad); stroke: var(--c-iliad); }
 .roi.scholia { fill: var(--c-scholia); stroke: var(--c-scholia); }
 .roi.prox { fill: var(--c-prox); stroke: var(--c-prox); }
-#rois.hide-scholia .roi.scholia, #rois.hide-prox .roi.prox { display: none; }
+.roi.zonet { fill: var(--c-zonet); stroke: var(--c-zonet); }
+#rois.hide-scholia .roi.scholia, #rois.hide-prox .roi.prox, #rois.hide-zonet .roi.zonet { display: none; }
 /* While the pointer is over a region, the regions that go with it stand out and all the others fade. */
 #rois.focus .roi { fill-opacity: .03; stroke-opacity: .3; }
 #rois.focus .roi.rel { fill-opacity: .6; stroke-opacity: 1; stroke-width: 4px; }
 #rois.focus .roi.hot { fill-opacity: .8; stroke-opacity: 1; stroke-width: 6px; }
 #viewer-wrap.no-image { background: #f4f1ea; }
 #viewer-wrap.no-image #intro { color: #1f1d1a; }
-#viewer-wrap.no-image .bbox { stroke: #b87f00; }
 #viewer-wrap.no-image .page-zone { stroke: #6b655c; }
-.target { fill: var(--c-zone); fill-opacity: .09; stroke: var(--c-zone); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.target { fill: var(--c-zone); fill-opacity: .2; stroke: none; pointer-events: none; }
 .page-zone { fill: none; stroke: var(--c-page); stroke-width: 3px; stroke-dasharray: 2 6; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .bbox { fill: none; stroke: var(--c-box); stroke-width: 3px; stroke-dasharray: 10 6; vector-effect: non-scaling-stroke; pointer-events: none; }
 
+#warn { position: absolute; z-index: 4; top: .5rem; right: .5rem; max-width: min(26rem, calc(100% - 4rem)); max-height: calc(100% - 1rem); overflow: auto; background: var(--panel); color: var(--fg); border: 1px solid var(--c-prox); border-left-width: 5px; border-radius: 6px; padding: .4rem .65rem; font-size: .875rem; box-shadow: 0 4px 16px #0006; }
+#warn b { font-weight: 700; }
+#warn ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+#warn .refs { color: var(--muted); }
 #tip { position: absolute; z-index: 5; max-width: min(30rem, calc(100% - 1rem)); background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .65rem; box-shadow: 0 4px 16px #0006; pointer-events: none; font-size: .9375rem; }
 #tip b { font-weight: 700; }
 #tip .what { font-size: .8125rem; color: var(--muted); margin-top: .15rem; }

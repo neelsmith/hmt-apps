@@ -30,20 +30,72 @@ For the UI, replace the single overlapping rect with the two trimmed ones, but t
 
 Each page of the manuscript has explicitly marked zones for different sets of texts. Here are RoIs from a sample page (urn:cite2:hmt:vaimg.2017a:VA085RN_0086) showing the location of the page within the photo, and the location of the four main text blocks within the physical page.
 
+
+Model for recto pages:
+
 Entire physical page: 0.0449,0.0708,0.8380,0.8658
 Iliad block: 0.1516,0.2361,0.4452,0.4918
 Upper scholia block: 0.1599,0.1256,0.6407,0.1067
 Exterior scholia block: 0.5975,0.2320,0.2048,0.4948
 Lower scholia block: 0.1425,0.7271,0.6635,0.1062
 
+
+Model for verso pages: (12v)
+
+Entire physical page: 0.1146,0.0780,0.8289,0.8606
+Iliad block: 0.5072,0.2161,0.3451,0.4760
+Upper scholia block: 0.2100,0.1166,0.6199,0.0888
+Exterior schola block: 0.2184,0.2054,0.2114,0.5117
+Lower scholia block: 0.2200,0.7177,0.6308,0.1381
+
+
 For each page, find the minimum bounding rectangle containing all Iliad lines. Use this value for *Iliad block* for the page. From that, compute the correct values for the entire physical page, and for the three scholia blocks. The three scholia zones together are the "target area" for placing scholia on a page.  Indicate the target area on the image.
 
 
-## The proximity theory
+## Placing scholia in the target area.
+
+Next we will build models to place scholia in the target area following each of two theories.
+
+## Step 4: computing scholia area
+
+To place scholia in the target area, we need to know the area they require. This is given by RoI for each scholion, except that RoIs can overlap. Any areas that overlap 2 or more scholia should be evenly divided among them. So to calculate area for a scholion, you could 1) find the area of its RoI 2) deduct any overlapping areas 3) add back its proportion of overlapping areas.
+
+
+## Constraings on placing scholia in the taget area.
+
+- Scholia must be placed in successive document order in the target area.
+- Scholia may not overlap.
+- You may leave vertical gaps between scholia if space allows.
+- You may place scholia to begin at the same Y value as the preceding scholion (as long as they do not overlap).
+- You may reshape scholia into more than one adjoinging rectangle to wrap from the right edge of the target area to the left edge, without overlapping other scholia.
+- If the total area of scholia to plot exceeds the target area, you may flow off the bottom but must stay within the horizontal (X) bounds of the target area.
+
+
+### Step 5: The proximity theory
 
 Next we want to model the *proximity* theory. We will create a new set of RoIs positioning each scholion on the page outside the Iliad block according to this theory.
 
-This is an optimization problem. The proximity theory says that scholia are placed as closely as possible to the Iliad line they comment on. Compute the *area* of each scholion (keeping in mind that some may be shared by 2 rectangles), and block out a location as close as possible to its Iliad line with the same area. Use the center of the Iliad line and the center point of your proximity area to determine distance.
-Wonderful! One further rule for the proximity theory. The constraints that makes this an optimization problem: 1) scholia cannot overlap and 2) scholia must be in document order.
+Successful placement of the scholia in the target area is defined by how closely the Y value of their midpoint matches the Y value of the first Iliad line they comment on. The target to optimize for is the sum of Y value differences for the page.
 
 Give the user the option of turning both the  proximity RoIs and the actual main scholia off or on. Default to main scholia on, proximity off.
+
+
+## Step 5: The zone theory
+
+In the *zone* theory, the placement of the scholion depends on the location of *Iliad* line it comments on within the *Iliad* block.  Again, we will focus on Y value of the *Iliad* line's center point.
+
+The rules for placement in the zone theory are:
+- if the *Iliad* line falls in the top 25% of the *Iliad* zone, the scholion goes in the upper zone.
+- if the *Iliad* line falls in the bottom 25% of the *Iliad* zone, the scholion goes in the bottom zone.
+- if the *Iliad* line falls in the middle 50% of the *Iliad* zone, the scholion goes in the exterior zone.
+- Within the exterior zone, follow the rules of the proximity theory to keep scholia close to the line they comment on. That is, within the exterior zone *only*, minimize the difference between scholion center's Y and Iliad line center's Y.
+- When scholia placed in the upper zone exceed its limits, they flow into the exterior zone before exterior zone scholia are added.
+- When scholia placed in the exterior exceed its limits, they flow into the lower zone before lower zone scholia are added.
+
+
+
+Give the user the option of turning both the  zone RoIs off or on. Default to  off.
+
+
+
+

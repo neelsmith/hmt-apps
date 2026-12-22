@@ -31,6 +31,7 @@
   <span class="field" role="group" aria-label="Regions shown">
     <label title="The scholia where the manuscript has them, as indexed in the DSE"><input type="checkbox" id="show-scholia" checked autocomplete="off"> Main scholia</label>
     <label title="The scholia where the proximity theory puts them: as close as possible to the Iliad line they comment on"><input type="checkbox" id="show-prox" autocomplete="off"> Proximity RoIs</label>
+    <label title="The scholia where the zone theory puts them: upper, exterior or lower zone, by where the Iliad line they comment on is in the Iliad block"><input type="checkbox" id="show-zone" autocomplete="off"> Zone RoIs</label>
   </span>
   <label class="field" title="Show the page image behind the regions"><input type="checkbox" id="show-image" autocomplete="off"> Show page image</label>
   <span id="count"></span>
@@ -38,7 +39,7 @@
     <span class="key"><i class="chip iliad"></i> <i>Iliad</i></span>
     <span class="key"><i class="chip scholia"></i> main scholia</span>
     <span class="key"><i class="chip prox"></i> proximity</span>
-    <span class="key"><i class="chip box"></i> area of the <i>Iliad</i> text</span>
+    <span class="key"><i class="chip zonet"></i> zone</span>
     <span class="key"><i class="chip target"></i> target area for scholia</span>
     <span class="key"><i class="chip pagez"></i> page (computed)</span>
   </span>
@@ -55,6 +56,7 @@
     <p id="intro">Choose a page. The pages offered have one or more scholia of the main section of the scholia, and no DSE errors.</p>
     <div id="viewer-note" hidden></div>
     <div id="viewer-error" role="alert" hidden></div>
+    <div id="warn" role="status" hidden></div>
     <div id="tip" hidden></div>
   </div>
 </main>
