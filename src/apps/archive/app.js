@@ -51,7 +51,7 @@
     const passages = report.editions.reduce((s, e) => s + e.passages, 0);
     $('summary').textContent = `${plural(report.editions.length, 'edition', 'editions')} (${plural(passages, 'passage', 'passages')}) made from TEI XML; ` +
       `${plural(report.dse, 'DSE record', 'DSE records')}; ${plural(report.commentary, 'scholion-to-Iliad row', 'scholion-to-Iliad rows')}; name indexes: ` +
-      `${plural(report.names.pers, 'personal-name row', 'personal-name rows')}, ${plural(report.names.place, 'place-name row', 'place-name rows')}, ${plural(report.names.ethnic, 'ethnic-group row', 'ethnic-group rows')}; ${plural(report.scansions, 'scansion file', 'scansion files')} (each with its header).`;
+      `${plural(report.names.pers, 'personal-name row', 'personal-name rows')}, ${plural(report.names.place, 'place-name row', 'place-name rows')}, ${plural(report.names.ethnic, 'ethnic-group row', 'ethnic-group rows')}; ${plural(report.scansions, 'scansion file', 'scansion files')} and ${plural(report.venetusACollections, 'Venetus A collection file', 'Venetus A collection files')} (each with its header).`;
     $('parts-sum').textContent = `The ${report.parts.length} parts of the release`;
     fillTable('parts', report.parts.map(p => [p.n, p.name, p.from, p.lines]));
     $('eds-sum').textContent = `Editions made from XML (${report.editions.length}; ${eds.length} texts)`;

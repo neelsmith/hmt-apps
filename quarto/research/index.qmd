@@ -1,0 +1,19 @@
+---
+title: "Apps for specific research problems"
+---
+
+The apps listed here are *not* two-coffee apps. While the two-coffee apps [listed here](../apps/) apply across the contents of the HMT archive, these apps offer functionality tailored to highly specific research problems.
+
+
+
+## The visual design of the Venetus A manuscript
+
+### Manuscript layout
+
+How did scribes design the page's layout (mise en page) and manage the placement of *scholia* on a page? Explore two competing theories with the "mise en page" app.
+
+
+### Highlighting special content
+
+The Venetus A includes a set of special marginal highlights indexing epic similes, and another for each entry in the Catalog of Ships. How did the scribe plan and manage this highlighting? Automated coordination of marginal highlighting with quire analysis of the manuscript helps us answer this question.
+

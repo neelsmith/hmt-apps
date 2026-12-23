@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.27.0"
+version: "0.28.0"
 metadata:
   date: today
   
@@ -32,12 +32,12 @@ website:
         file: start/index.qmd
       - text: "The apps"
         file: apps/index.qmd
+      - text: "Links"
+        file: links/index.qmd        
       - text: "Docs"
         file: docs/index.qmd
-      - text: "Links"
-        file: links/index.qmd
-      - text: "New editing"
-        file: editing/index.qmd
+      - text: "Specialized apps"
+        file: research/index.qmd
     right:
       - icon: person-circle
         menu:
@@ -47,10 +47,27 @@ website:
             href: https://neelsmith.github.io/
         aria-label: Home 
   sidebar:
+      - title: "The apps"
+        contents:
+          - apps/index.qmd
+          - "---"
+          - apps/facsimiles/index.qmd
+          - apps/images/index.qmd
+          - apps/texts/index.qmd
+          - apps/search/index.qmd
+          - "---"
+          - apps/coverage/index.qmd
+          - apps/status/index.qmd
+          - "---"
+          - apps/editing/index.qmd
+          - "---"
+          - apps/utilities/index.qmd
+
       - title: "Docs"
         contents:
           - docs/index.qmd
           - "---"
+          - "docs/facsimiles/index.qmd"
           - docs/manuscripts/index.qmd
           - docs/iliad-scholia-image/index.qmd
           - "---"

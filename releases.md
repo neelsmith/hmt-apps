@@ -4,15 +4,23 @@
 
 
 
-Current version:  **0.27.0**
+Current version:  **0.28.0**
 
-**0.27.0**Dec. 20, 2026**:
+
+**0.28.0**, *Dec. 23, 2026*:
+
+- initial version of new `mep.html` app
+- `archive.html` now builds special Venetus A collections
+- tweaks to `errors-by-ms.html`, and to `dsecheck-viz.html`, `hmt-mom-viz.html`
+
+
+**0.27.0**, *Dec. 20, 2026*:
 
 - new app `errors-by-ms.html`
 - improved error checking in `archive.html`
 - additional display options for caesurae in `metricalslot.html`
 
-**0.26.0**Dec. 19, 2026**:
+**0.26.0**, *Dec. 19, 2026*:
 
 - adds new app `metricalslot.html`
 - `hexametergid.html`, `hexametergrid-archive.html` and `reconcilescans.html` add tagging for bucolic diaeresis.
@@ -511,6 +519,11 @@ Current version:  **0.27.0**
 
 ### `errors-by-ms.html`
 
+
+**0.1.1**, *Dec. 20, 2026*: 
+
+- adds link to DSE visualization
+
 **0.1.0**, *Dec. 20, 2026*: initial release.
 
 
@@ -610,6 +623,10 @@ Current version:  **0.27.0**
 
 ### `dsecheck-viz.html`
 
+**0.1.2**, *Dec. 20, 2026*: 
+
+- change default image size in light table
+
 **0.1.1**, *Dec. 1, 2026*: 
 
 - Adds option for relative or absolute links. 
@@ -642,6 +659,10 @@ Current version:  **0.27.0**
 
 
 ### `hmt-mom-viz.html`
+
+**0.1.1**, *Dec. 20, 2026*: 
+
+- change default image size in light table
 
 **0.1.0**, *Dec. 2, 2026*:  Initial release. Light table view of HMT MOM errors in a release dataset.
 
@@ -714,6 +735,11 @@ Current version:  **0.27.0**
 
 ### `archive.html`
 
+
+**0.2.0`**, *Dec. 21, 2026*:
+
+- adds Venetus A special collections to publication of archive
+
 **0.1.2`**, *Dec. 19, 2026*:
 
 - adds error checking for missing files
@@ -741,3 +767,12 @@ Current version:  **0.27.0**
 ### `collectiondocumenter.html`
 
 **0.1.0**, *Dec. 17, 2026*: initial release.
+
+
+
+
+## Specialized apps
+
+### `mep.html`
+
+**0.1.0**, *Dec. 23, 2026*: initial release.

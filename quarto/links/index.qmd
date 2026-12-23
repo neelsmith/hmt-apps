@@ -2,10 +2,16 @@
 title: "Links across apps"
 ---
 
+:::{.callout-caution title="*Documentation in progress*"}
+This page is incomplete, but the content that is here is accurate.
+:::
+
 
 ## Relations of citable content
 
 The HMT archive centers on three kinds of data that are uniquely identifiable by URN: text passages, physical artifacts like manuscript pages, and documentary images. In the HMT project's model of a digital scholarly edition, objects in each category are linked to objects in both of the other categories.
+
+
 
 
 ```{mermaid}

@@ -1,38 +1,102 @@
 [
   {
+    "objectID": "apps/coverage/index.html",
+    "href": "apps/coverage/index.html",
+    "title": "Coverage of the current release",
+    "section": "",
+    "text": "See summaries of editorial work in each manuscript.\nSummarize named-entity tagging (proper names)",
+    "crumbs": [
+      "The apps",
+      "Coverage of the current release"
+    ]
+  },
+  {
+    "objectID": "apps/texts/index.html",
+    "href": "apps/texts/index.html",
+    "title": "Browsing texts",
+    "section": "",
+    "text": "Read texts by manuscript page: select a passage and view edition of texts on that manuscript page.\nAbstract text reader: select passages of text to read independently of organization on manuscript page.\nCross-manuscript scholia reader: select a passage of text and view the passage together with scholia from all edited versions.\nInterwoven diplomatic/normalized reader: read texts in diplomatic transcription with editorial normalizations in parentheses.\nSide-by-side reader: read Iliad and scholia texts in parallel multitextual view across manuscripts.\nRead texts by manuscript with scansion of Iliad lines\nRead a running Iliad text against its metrical scansion",
+    "crumbs": [
+      "The apps",
+      "Browsing texts"
+    ]
+  },
+  {
+    "objectID": "apps/utilities/index.html",
+    "href": "apps/utilities/index.html",
+    "title": "Miscellaneous utilities",
+    "section": "",
+    "text": "Build full CEX documentation of a delimited-text data table.\nInteractively scan the meter of Homeric lines",
+    "crumbs": [
+      "The apps",
+      "Miscellaneous utilities"
+    ]
+  },
+  {
     "objectID": "apps/index.html",
     "href": "apps/index.html",
     "title": "Apps to work with HMT data sets",
     "section": "",
-    "text": "Since these apps are self-contained HTML pages, you can download them and use them on your own computer, or follow the links below to use the current version installed on github pages."
+    "text": "Since these apps are self-contained HTML pages, you can download them and use them on your own computer, or follow the links below to use the current version installed on github pages.",
+    "crumbs": [
+      "The apps",
+      "Apps to work with HMT data sets"
+    ]
   },
   {
     "objectID": "apps/index.html#explore-the-hmt-archive",
     "href": "apps/index.html#explore-the-hmt-archive",
     "title": "Apps to work with HMT data sets",
     "section": "Explore the HMT archive",
-    "text": "Explore the HMT archive\n\n1. Manuscript facsimiles\n\nManuscript facsimiles: browse a facsimile of a manuscript, see indexed images, and overlay texts where HMT editions exist.\nInterwoven text/image: an edition juxtaposing text with documentary images linked to manuscript facsimiles.\n\n\n\n2. Browsing images\n\nBrowse images from all HMT image collections.\n\n\n\n3. Browsing texts\n\nRead texts by manuscript page: select a passage and view edition of texts on that manuscript page.\nAbstract text reader: select passages of text to read independently of organization on manuscript page.\nCross-manuscript scholia reader: select a passage of text and view the passage together with scholia from all edited versions.\nInterwoven diplomatic/normalized reader: read texts in diplomatic transcription with editorial normalizations in parentheses.\nSide-by-side reader: read Iliad and scholia texts in parallel multitextual view across manuscripts.\nRead texts by manuscript with scansion of Iliad lines\n\n\n\n4. Searching text contents\n\nSimple text search: search text of Iliad and scholia for strings of text.\nCount results of string search: search text of Iliad and scholia for strings of text, tabulate frequencies, optionally explore individual passages.\nLemmatized text search: search text of Iliad and scholia for text identified by lemma, optionally explore individual passages. Lemmatizations derived using Patrick Burns’ LatinCy language models.\nFind texts by proper names: find occurrences of personal, geographic and ethnic names and see their text in context."
+    "text": "Explore the HMT archive\n\nManuscript facsimiles\nBrowsing images\nBrowsing texts\nSearching text contents",
+    "crumbs": [
+      "The apps",
+      "Apps to work with HMT data sets"
+    ]
   },
   {
-    "objectID": "apps/index.html#evalute-the-editorial-status-of-the-release",
-    "href": "apps/index.html#evalute-the-editorial-status-of-the-release",
+    "objectID": "apps/index.html#summarize-contents-of-the-hmt-archive",
+    "href": "apps/index.html#summarize-contents-of-the-hmt-archive",
     "title": "Apps to work with HMT data sets",
-    "section": "Evalute the editorial status of the release",
-    "text": "Evalute the editorial status of the release\nUtilities to help the HMT team identify and clean up issues in the HMT project’s archival data sets.\n\nSee summaries of editorial work in each manuscript.\nFind referential inconsistencies in editorial indexing.\nBook-by-book summaries of indexing inconsistencies.\nPage-by-page summaries of indexing inconsistencies.\nLight tray image browser of indexing inconsistencies.\nFind referential inconsistencies in indexing of scholia to Iliad\nCheck Unicode character set usage\nSummarize named-entity tagging (proper names)\nApply HMT MOM to pages in a HMT release\nSee a visual overview of HMT MOM results for a whole manuscript\nApply HMT MOM to a published release"
+    "section": "Summarize contents of the HMT archive",
+    "text": "Summarize contents of the HMT archive\n\nCoverage of the current release\nUtilities to help the HMT team identify adherence to project standards for encoding and indexing data sets in the HMT archive.",
+    "crumbs": [
+      "The apps",
+      "Apps to work with HMT data sets"
+    ]
   },
   {
     "objectID": "apps/index.html#ongoing-editing",
     "href": "apps/index.html#ongoing-editing",
     "title": "Apps to work with HMT data sets",
     "section": "Ongoing editing",
-    "text": "Ongoing editing\n\nValidate and verify your editorial work page by page\nBuild a CEX release of the entire HMT archive\nScan the meter of Iliad lines in a CEX release\nReconcile updated scansion of meter in a release"
+    "text": "Ongoing editing\n\nApps for HMT editors: working with editing repositories, and integrating new data into the archive",
+    "crumbs": [
+      "The apps",
+      "Apps to work with HMT data sets"
+    ]
   },
   {
     "objectID": "apps/index.html#utilities",
     "href": "apps/index.html#utilities",
     "title": "Apps to work with HMT data sets",
     "section": "Utilities",
-    "text": "Utilities\n\nBuild full CEX documentation of a dataset.\nInteractively scan the meter of Homeric lines\nRead a running Iliad text against its metrical scansion"
+    "text": "Utilities\n\nMiscellaneous utilties (scan Homeric lines metrically; format CEX data)",
+    "crumbs": [
+      "The apps",
+      "Apps to work with HMT data sets"
+    ]
+  },
+  {
+    "objectID": "apps/images/index.html",
+    "href": "apps/images/index.html",
+    "title": "Browsing images",
+    "section": "",
+    "text": "Browse images from all HMT image collections.",
+    "crumbs": [
+      "The apps",
+      "Browsing images"
+    ]
   },
   {
     "objectID": "editing/index.html",
@@ -981,6 +1045,20 @@
     ]
   },
   {
+    "objectID": "research/index.html",
+    "href": "research/index.html",
+    "title": "Apps for specific research problems",
+    "section": "",
+    "text": "The apps listed here are not two-coffee apps. While the two-coffee apps listed here apply across the contents of the HMT archive, these apps offer functionality tailored to highly specific research problems."
+  },
+  {
+    "objectID": "research/index.html#the-visual-design-of-the-venetus-a-manuscript",
+    "href": "research/index.html#the-visual-design-of-the-venetus-a-manuscript",
+    "title": "Apps for specific research problems",
+    "section": "The visual design of the Venetus A manuscript",
+    "text": "The visual design of the Venetus A manuscript\n\nManuscript layout\nHow did scribes design the page’s layout (mise en page) and manage the placement of scholia on a page? Explore two competing theories with the “mise en page” app.\n\n\nHighlighting special content\nThe Venetus A includes a set of special marginal highlights indexing epic similes, and another for each entry in the Catalog of Ships. How did the scribe plan and manage this highlighting? Automated coordination of marginal highlighting with quire analysis of the manuscript helps us answer this question."
+  },
+  {
     "objectID": "start/index.html",
     "href": "start/index.html",
     "title": "Where should I start?",
@@ -1556,28 +1634,28 @@
     "href": "about.html#two-coffee-apps",
     "title": "About hmt-apps",
     "section": "“Two-coffee apps”",
-    "text": "“Two-coffee apps”\nThis repository is a personal project inspired by the potential of coding agents like Claude. Working with the HMT project’s data releases constantly inspires new ideas for apps to explore the complex interrelationships in the HMT data. With an agentic assistant, it’s now remarkably straightforward to draft working versions of these ideas very quickly. I developed each of the apps linked here to a point where I was comfortable releasing it on github in less time than it took me to finish two cups of coffee. The initial investment in both time and coffee is small enough that if an idea doesn’t work out, I can throw it away without hesitation. This dramatically accelerated release cycle gives new meaning to Eric Raymond’s famous aphorism, “Release early, release often.” By reducing the effort to build an app, coding agents can be a boon to scholars with expertise in particular subject matter, rather than in software engineering.\nAll of the apps in this repository start by downloading the HMT project’s latest data release. Apps quickly developed by agents like Claude amplify the value of the data, and offer a powerful new justification for the HMT project’s decision to favor developing datasets over software."
+    "text": "“Two-coffee apps”\nThis repository is a personal project inspired by the potential of coding agents like Claude. Working with the HMT project’s data releases constantly inspires new ideas for apps to explore the complex interrelationships in the HMT data. With an agentic assistant, it’s now remarkably straightforward to draft working versions of these ideas very quickly. I developed each of the apps linked here to a point where I was comfortable releasing it on github in less time than it took me to finish two cups of coffee. The initial investment in both time and coffee is small enough that if an idea doesn’t work out, I can throw it away without hesitation. This dramatically accelerated release cycle gives new meaning to Eric Raymond’s famous aphorism, “Release early, release often.” By reducing the effort to build an app, coding agents can be a boon to scholars with expertise in particular subject matter, rather than in software engineering.\nMost of the apps in this repository start by downloading the HMT project’s latest data release. Apps quickly developed by agents like Claude amplify the value of the data, and offer a powerful new justification for the HMT project’s decision to favor developing datasets over software."
   },
   {
     "objectID": "links/index.html",
     "href": "links/index.html",
     "title": "Links across apps",
     "section": "",
-    "text": "The HMT archive centers on three kinds of data that are uniquely identifiable by URN: text passages, physical artifacts like manuscript pages, and documentary images. In the HMT project’s model of a digital scholarly edition, objects in each category are linked to objects in both of the other categories.\n\n\n\n\n\n\nflowchart LR\n  text[\"text\"]\n  artifact[\"artifact\"]\n  image[\"image\"]\n\n  text &lt;--&gt; artifact\n  text &lt;--&gt; image\n  artifact &lt;--&gt; image\n\n  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05\n  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f\n  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f\n  class text txt\n  class artifact fac\n  class image img\n\n\n Model of a digital scholarly edition in the HMT archive."
+    "text": "CautionDocumentation in progress\n\n\n\nThis page is incomplete, but the content that is here is accurate."
   },
   {
     "objectID": "links/index.html#relations-of-citable-content",
     "href": "links/index.html#relations-of-citable-content",
     "title": "Links across apps",
-    "section": "",
-    "text": "The HMT archive centers on three kinds of data that are uniquely identifiable by URN: text passages, physical artifacts like manuscript pages, and documentary images. In the HMT project’s model of a digital scholarly edition, objects in each category are linked to objects in both of the other categories.\n\n\n\n\n\n\nflowchart LR\n  text[\"text\"]\n  artifact[\"artifact\"]\n  image[\"image\"]\n\n  text &lt;--&gt; artifact\n  text &lt;--&gt; image\n  artifact &lt;--&gt; image\n\n  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05\n  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f\n  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f\n  class text txt\n  class artifact fac\n  class image img\n\n\n Model of a digital scholarly edition in the HMT archive."
+    "section": "Relations of citable content",
+    "text": "Relations of citable content\nThe HMT archive centers on three kinds of data that are uniquely identifiable by URN: text passages, physical artifacts like manuscript pages, and documentary images. In the HMT project’s model of a digital scholarly edition, objects in each category are linked to objects in both of the other categories.\n\n\n\n\n\nflowchart LR\n  text[\"text\"]\n  artifact[\"artifact\"]\n  image[\"image\"]\n\n  text &lt;--&gt; artifact\n  text &lt;--&gt; image\n  artifact &lt;--&gt; image\n\n  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05\n  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f\n  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f\n  class text txt\n  class artifact fac\n  class image img\n\n\n Model of a digital scholarly edition in the HMT archive."
   },
   {
     "objectID": "links/index.html#inter-app-linking",
     "href": "links/index.html#inter-app-linking",
     "title": "Links across apps",
     "section": "Inter-app linking",
-    "text": "Inter-app linking\nBeginning with release 0.13.0, URN references are automatically linked to other apps.\n\n\n\n\n\n\nflowchart LR\n  subgraph FAC[\"Facsimiles\"]\n    codices[\"codices\"]\n    isimage[\"iliad-scholia-image\"]\n  end\n  subgraph IMG[\"Image browsing\"]\n    images[\"images\"]\n  end\n  subgraph TXT[\"Text browsing\"]\n    isch[\"physical-text\"]\n    edit[\"editorial\"]\n    allsch[\"all-scholia\"]\n    cols[\"iliad-scholia-columns\"]\n  end\n  style FAC fill:#fff7e8,stroke:#d69e2e,stroke-width:2px\n  style IMG fill:#eef6ff,stroke:#3b82f6,stroke-width:2px\n  style TXT fill:#f1faf1,stroke:#38a169,stroke-width:2px\n\n  isch -- \"page, text\" --&gt; codices\n  edit -- \"page, text\" --&gt; codices\n  allsch -- \"page, text\" --&gt; codices\n  isimage -- \"page, text\" --&gt; codices\n  cols -- \"text\" --&gt; codices\n  isimage -- \"image\" --&gt; images\n  codices -- \"images\" --&gt; images\n\n  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05\n  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f\n  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f\n  class codices,isimage fac\n  class images img\n  class isch,edit,allsch,cols txt\n\n\n Automated linking in hmt-apps."
+    "text": "Inter-app linking\nBeginning with release 0.13.0, URN references are automatically linked to other apps.\n\n\n\n\n\nflowchart LR\n  subgraph FAC[\"Facsimiles\"]\n    codices[\"codices\"]\n    isimage[\"iliad-scholia-image\"]\n  end\n  subgraph IMG[\"Image browsing\"]\n    images[\"images\"]\n  end\n  subgraph TXT[\"Text browsing\"]\n    isch[\"physical-text\"]\n    edit[\"editorial\"]\n    allsch[\"all-scholia\"]\n    cols[\"iliad-scholia-columns\"]\n  end\n  style FAC fill:#fff7e8,stroke:#d69e2e,stroke-width:2px\n  style IMG fill:#eef6ff,stroke:#3b82f6,stroke-width:2px\n  style TXT fill:#f1faf1,stroke:#38a169,stroke-width:2px\n\n  isch -- \"page, text\" --&gt; codices\n  edit -- \"page, text\" --&gt; codices\n  allsch -- \"page, text\" --&gt; codices\n  isimage -- \"page, text\" --&gt; codices\n  cols -- \"text\" --&gt; codices\n  isimage -- \"image\" --&gt; images\n  codices -- \"images\" --&gt; images\n\n  classDef fac fill:#ffe9c7,stroke:#b7791f,color:#4a2f05\n  classDef img fill:#d6ecff,stroke:#2b6cb0,color:#10304f\n  classDef txt fill:#dff3df,stroke:#2f855a,color:#12361f\n  class codices,isimage fac\n  class images img\n  class isch,edit,allsch,cols txt\n\n\n Automated linking in hmt-apps."
   },
   {
     "objectID": "links/index.html#links-from-facsimile-views",
@@ -1599,5 +1677,115 @@
     "title": "Links across apps",
     "section": "Linked information in image displays",
     "text": "Linked information in image displays\n\nLight table views of image collections show badges\n\nSingle-image views load all RoI information, with further info"
+  },
+  {
+    "objectID": "apps/status/index.html",
+    "href": "apps/status/index.html",
+    "title": "Evaluate status of a release",
+    "section": "",
+    "text": "Apply HMT MOM to pages in a HMT release\nSee a visual overview of HMT MOM results for a whole manuscript\nApply HMT MOM to a published release",
+    "crumbs": [
+      "The apps",
+      "Evaluate status of a release"
+    ]
+  },
+  {
+    "objectID": "apps/status/index.html#hmt-mom",
+    "href": "apps/status/index.html#hmt-mom",
+    "title": "Evaluate status of a release",
+    "section": "",
+    "text": "Apply HMT MOM to pages in a HMT release\nSee a visual overview of HMT MOM results for a whole manuscript\nApply HMT MOM to a published release",
+    "crumbs": [
+      "The apps",
+      "Evaluate status of a release"
+    ]
+  },
+  {
+    "objectID": "apps/status/index.html#dse-indexing",
+    "href": "apps/status/index.html#dse-indexing",
+    "title": "Evaluate status of a release",
+    "section": "DSE indexing",
+    "text": "DSE indexing\n\nFind referential inconsistencies in editorial indexing.\nBook-by-book summaries of indexing inconsistencies.\nPage-by-page summaries of indexing inconsistencies.\nLight tray image browser of indexing inconsistencies.",
+    "crumbs": [
+      "The apps",
+      "Evaluate status of a release"
+    ]
+  },
+  {
+    "objectID": "apps/status/index.html#scholia-iliad-indexing",
+    "href": "apps/status/index.html#scholia-iliad-indexing",
+    "title": "Evaluate status of a release",
+    "section": "Scholia-Iliad indexing",
+    "text": "Scholia-Iliad indexing\n\nFind referential inconsistencies in indexing of scholia to Iliad",
+    "crumbs": [
+      "The apps",
+      "Evaluate status of a release"
+    ]
+  },
+  {
+    "objectID": "apps/status/index.html#character-set-usage",
+    "href": "apps/status/index.html#character-set-usage",
+    "title": "Evaluate status of a release",
+    "section": "Character set usage",
+    "text": "Character set usage\n\nCheck Unicode character set usage",
+    "crumbs": [
+      "The apps",
+      "Evaluate status of a release"
+    ]
+  },
+  {
+    "objectID": "apps/search/index.html",
+    "href": "apps/search/index.html",
+    "title": "Searching text contents",
+    "section": "",
+    "text": "Simple text search: search text of Iliad and scholia for strings of text.\nCount results of string search: search text of Iliad and scholia for strings of text, tabulate frequencies, optionally explore individual passages.\nLemmatized text search: search text of Iliad and scholia for text identified by lemma, optionally explore individual passages. Lemmatizations derived using Patrick Burns’ LatinCy language models.\nFind texts by proper names: find occurrences of personal, geographic and ethnic names and see their text in context.",
+    "crumbs": [
+      "The apps",
+      "Searching text contents"
+    ]
+  },
+  {
+    "objectID": "apps/editing/index.html",
+    "href": "apps/editing/index.html",
+    "title": "Ongoing editing",
+    "section": "",
+    "text": "Validate and verify your editorial work page by page",
+    "crumbs": [
+      "The apps",
+      "Ongoing editing"
+    ]
+  },
+  {
+    "objectID": "apps/editing/index.html#validating-an-editing-repository",
+    "href": "apps/editing/index.html#validating-an-editing-repository",
+    "title": "Ongoing editing",
+    "section": "",
+    "text": "Validate and verify your editorial work page by page",
+    "crumbs": [
+      "The apps",
+      "Ongoing editing"
+    ]
+  },
+  {
+    "objectID": "apps/editing/index.html#updating-the-hmt-archive",
+    "href": "apps/editing/index.html#updating-the-hmt-archive",
+    "title": "Ongoing editing",
+    "section": "Updating the HMT archive",
+    "text": "Updating the HMT archive\n\nBuild a CEX release of the entire HMT archive\nScan the meter of Iliad lines in a CEX release\nReconcile updated scansion of meter in a release",
+    "crumbs": [
+      "The apps",
+      "Ongoing editing"
+    ]
+  },
+  {
+    "objectID": "apps/facsimiles/index.html",
+    "href": "apps/facsimiles/index.html",
+    "title": "Manuscript facsimiles",
+    "section": "",
+    "text": "Manuscript facsimiles: browse a facsimile of a manuscript, see indexed images, and overlay texts where HMT editions exist.\nInterwoven text/image: an edition juxtaposing text with documentary images linked to manuscript facsimiles.",
+    "crumbs": [
+      "The apps",
+      "Manuscript facsimiles"
+    ]
   }
 ]

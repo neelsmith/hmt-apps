@@ -1,0 +1,5 @@
+I want to create a new app `quire.html`. This app will work with data analyzing manuscripts in their organization by *quire* or *gather*.
+
+Each quire is a stack of folio sheets. Normally there are four folio sheets in a quire (called a *quaternion*). When the sheets are folded in half, each sheet forms two *folios*. The 4 bifolios in a quaternion would be numbered one through eight. The folios of the outermost sheet will be numbered one and eight; the next will have two and 7; then 3 and six; and finally the innermost will have folios four and five.
+
+Each folio in turn has two sides called *recto* and *verso*. The reading sequence proceeds from one recto to one verso to two recto to two verso and so on through eight versa. On the outermost sheet, one recto and eight verso will be the outside face one verso and eight Ratté the inside face and so forth for the other three sheets of Tanya.

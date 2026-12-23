@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Page layout (mise en page)</title>
+<!-- @inline-style src/apps/mep/style.css -->
+</head>
+<body>
+<header>
+  <h1>Page layout (<i>mise en page</i>)</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/mep/">Docs</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
+</div>
+
+<div id="bar">
+  <span class="field"><span class="lbl">Manuscript</span> <b id="codex">Venetus A</b></span>
+  <label class="field"><span class="lbl">Page</span>
+    <select id="page" disabled autocomplete="off"></select>
+  </label>
+  <span class="group">
+    <button class="btn" id="prev" title="Previous page in the list ([)" aria-label="Previous page" disabled>‹</button>
+    <button class="btn" id="next" title="Next page in the list (])" aria-label="Next page" disabled>›</button>
+  </span>
+  <span class="field" role="group" aria-label="Regions shown">
+    <label title="The scholia where the manuscript has them, as indexed in the DSE"><input type="checkbox" id="show-scholia" checked autocomplete="off"> Main scholia</label>
+    <label title="The scholia where the proximity theory puts them: as close as possible to the Iliad line they comment on"><input type="checkbox" id="show-prox" autocomplete="off"> Proximity RoIs</label>
+    <label title="The scholia where the zone theory puts them: upper, exterior or lower zone, by where the Iliad line they comment on is in the Iliad block"><input type="checkbox" id="show-zone" autocomplete="off"> Zone RoIs</label>
+  </span>
+  <label class="field" title="Show the page image behind the regions"><input type="checkbox" id="show-image" autocomplete="off"> Show page image</label>
+  <span id="count"></span>
+  <span id="legend">
+    <span class="key"><i class="chip iliad"></i> <i>Iliad</i></span>
+    <span class="key"><i class="chip scholia"></i> main scholia</span>
+    <span class="key"><i class="chip prox"></i> proximity</span>
+    <span class="key"><i class="chip zonet"></i> zone</span>
+    <span class="key"><i class="chip target"></i> target area for scholia</span>
+    <span class="key"><i class="chip pagez"></i> physical page</span>
+  </span>
+</div>
+
+<main id="viewer-row">
+  <div id="tools" role="toolbar" aria-label="Image tools" aria-orientation="vertical">
+    <button class="btn" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    <button class="btn" id="zoom-out" title="Zoom out (-)" aria-label="Zoom out">−</button>
+    <button class="btn" id="fit" title="Fit page (0)">Fit</button>
+  </div>
+  <div id="viewer-wrap">
+    <div id="viewer" aria-label="Page image. Drag to pan, scroll or pinch to zoom."></div>
+    <p id="intro">Choose a page. The pages offered have one or more scholia of the main section of the scholia, and no DSE errors.</p>
+    <div id="viewer-note" hidden></div>
+    <div id="viewer-error" role="alert" hidden></div>
+    <div id="warn" role="status" hidden></div>
+    <div id="tip" hidden></div>
+  </div>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/text-marks.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/iiif.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/pan-zoom.js -->
+<!-- @inline src/image-viewer.js -->
+<!-- @inline src/iliad-scholia.js -->
+<!-- @inline src/dse-check.js -->
+<!-- @inline src/scholia-check.js -->
+<!-- @inline src/page-problems.js -->
+<!-- @inline src/roi-select.js -->
+<!-- @inline src/mep.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/mep/app.js -->
+</body>
+</html>

@@ -30,5 +30,6 @@ None; nothing is saved to a file.
 ## Links
 
 - Light table: `hmt-mom-viz.html?codex=<codex URN>`; Character set usage: `charusage.html?page=<codex URN>`; Commentary check: `commentary-check.html?page=<codex URN>`, all limited to the manuscript.
+- The row label **DSE check by book** links to `dsecheck-viz.html` (the DSE check light table, where a codex is chosen); the counts in that row still link to `dsecheck-books.html`.
 - DSE check by book: `dsecheck-books.html`, which covers the whole release and takes no page or codex, so only the count is limited to the manuscript.
 - Links are relative by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The home and Docs links in the header are always absolute.

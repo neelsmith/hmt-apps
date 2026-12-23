@@ -174,7 +174,9 @@
   });
   $('find').addEventListener('input', applyFilter);
   $('only-bad').addEventListener('change', applyFilter);
-  $('cell-size').addEventListener('input', () => $('grid').style.setProperty('--cell-w', `${$('cell-size').value}px`));
+  const setCellWidth = () => $('grid').style.setProperty('--cell-w', `${$('cell-size').value}px`);
+  $('cell-size').addEventListener('input', setCellWidth);
+  setCellWidth();       // the slider starts at its minimum, which is not the width the shared style gives the grid
   $('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
   window.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
   window.addEventListener('dragleave', () => document.body.classList.remove('dragging'));

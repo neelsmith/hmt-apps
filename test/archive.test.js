@@ -148,3 +148,36 @@ test('assembleArchive: a TEI XML file that cannot be read stops the build, namin
   const { report } = await assembleArchive(input(memorySource({ ...ARCHIVE, 'tei-editions/iliad/i1.xml': '<TEI><oops></TEI>' })));
   assert.ok(report.warnings.some(w => /i1\.xml/.test(w)));
 });
+
+test('assembleArchive: each Venetus A collection file follows its own header, after the scansions', async () => {
+  const hdr = n => `#!citecollections\nURN|Description|Labelling property|Ordering property|License\nurn:cite2:hmt:${n}.v1:|${n}|||x\n`;
+  const files = {
+    ...ARCHIVE,
+    'scansion/msA.cex': 'urn|accepted\nurn:cite2:hmt:msA-scansion.v1:1|true\n',
+    'scansion/headers/msA-header.cex': hdr('msA-scansion'),
+    'venetusAcollections/similes.cex': '#!citedata\nurn|label\nurn:cite2:hmt:similes.v1:1|bee\n',
+    'venetusAcollections/blocks.cex': 'urn|label\nurn:cite2:hmt:blocks.v1:1|b\n',
+    'venetusAcollections/loose.cex': 'urn|x\n1|2\n',
+    'venetusAcollections/headers/similes-header.cex': hdr('similes'),
+    'venetusAcollections/headers/blocks-headers.cex': hdr('blocks'),
+    'venetusAcollections/headers/lone-header.cex': hdr('lone'),
+  };
+  const { cex, report } = await assembleArchive({ archive: memorySource(files), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.deepEqual(report.parts.map(p => p.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  assert.equal(report.parts[16].name, 'Venetus A collections');
+  assert.equal(report.venetusACollections, 2);
+  const i = cex.indexOf('urn:cite2:hmt:blocks.v1:|blocks');
+  assert.ok(i > cex.indexOf('urn:cite2:hmt:msA-scansion.v1:1|true'), 'after the scansions');
+  assert.equal(cex.slice(cex.lastIndexOf('#!citecollections', i)), [   // blocks first (file-name order), header then data; similes' own #!citedata is not repeated
+    '#!citecollections', 'URN|Description|Labelling property|Ordering property|License', 'urn:cite2:hmt:blocks.v1:|blocks|||x', '',
+    '#!citedata', 'urn|label', 'urn:cite2:hmt:blocks.v1:1|b', '',
+    '#!citecollections', 'URN|Description|Labelling property|Ordering property|License', 'urn:cite2:hmt:similes.v1:|similes|||x', '',
+    '#!citedata', 'urn|label', 'urn:cite2:hmt:similes.v1:1|bee', '', ''].join('\n'));
+  assert.ok(report.warnings.some(w => /venetusAcollections\/loose\.cex: no venetusAcollections\/headers\/loose-header\.cex/.test(w)));
+  assert.ok(report.warnings.some(w => /venetusAcollections\/headers\/lone-header\.cex: no venetusAcollections\/lone\.cex/.test(w)));
+  assert.ok(!cex.includes('loose') && !cex.includes('lone.v1'));
+  // no directory: no 17th part, a warning
+  const none = await assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.equal(none.report.parts.length, 15);
+  assert.ok(none.report.warnings.some(w => /venetusAcollections\/: no CEX files found/.test(w)));
+});
