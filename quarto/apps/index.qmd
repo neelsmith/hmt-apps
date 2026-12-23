@@ -16,63 +16,23 @@ Each app displays an individual version number. Github release numbers refer to 
 
 ## Explore the HMT archive
 
-### 1. Manuscript facsimiles
-
-1. [Manuscript facsimiles](../manuscripts.html): browse a facsimile of a manuscript, see indexed images, and overlay texts where HMT editions exist.
-1. [Interwoven text/image](../text-image.html): an  edition juxtaposing text with documentary images linked to manuscript facsimiles.
-
-### 2. Browsing images
-
-1. [Browse images](../images.html) from all HMT image collections.
+- [Manuscript facsimiles](./facsimiles/)
+- [Browsing images](./images/)
+- [Browsing texts](./texts/)
+- [Searching text contents](./texts/)
 
 
-### 3. Browsing texts
+## Summarize contents of the HMT archive
 
-1. [Read texts by manuscript page](../physical-text.html): select a passage and view edition of texts on that manuscript page.
-1. [Abstract text reader](../abstract-text.html): select passages of text to read independently of organization on manuscript page. 
-1. [Cross-manuscript *scholia* reader](../all-scholia.html): select a passage of text and view the passage together with *scholia* from *all* edited versions.
-1. [Interwoven diplomatic/normalized reader](../editorial.html): read texts in diplomatic transcription with editorial normalizations in parentheses.
-1. [Side-by-side reader](../iliad-scholia-columns.html): read *Iliad* and *scholia* texts in parallel multitextual view across manuscripts.
-1. Read texts by manuscript [with scansion of *Iliad* lines](../scansion.html)
+- [Coverage of the current release](./coverage/)
+- Utilities to help the HMT team identify [adherence to project standards for encoding and indexing data sets](./status/) in the HMT archive.
 
-
-### 4. Searching text contents
-
-1. [Simple text search](../stringsearch.html): search text of *Iliad* and *scholia* for strings of text.
-1. [Count results of string search](../stringcounter.html): search text of *Iliad* and *scholia* for strings of text, tabulate frequencies, optionally explore individual passages.
-1. [Lemmatized text search](../lemmatizedsearch.html): search text of *Iliad* and *scholia* for text identified by lemma, optionally explore individual passages. Lemmatizations derived using Patrick Burns' [LatinCy language models](https://latincy.github.io/latincy-book/).
-1. [Find texts by proper names](../propernamesearch.html): find occurrences of personal, geographic and ethnic names and see their text in context.
-
-
-
-
-
-## Evalute the editorial status of the release
-
-Utilities to help the HMT team identify and clean up issues in the HMT project's archival data sets.
-
-1. See [summaries of editorial work](../coverage.html) in each manuscript.
-1. Find [referential inconsistencies](../dse-check.html) in  editorial indexing.
-1. [Book-by-book summaries](../dsecheck-books.html) of indexing inconsistencies.
-1. [Page-by-page summaries](../dsecheck-paginated.html) of indexing inconsistencies.
-1. [Light tray image browser](../dsecheck-paginated.html) of indexing inconsistencies.
-1. Find [referential inconsistencies](../commentary-check.html) in indexing of *scholia* to *Iliad*
-1. Check [Unicode character set usage](../charusage.html)
-1. Summarize [named-entity tagging](../propernames.html) (proper names)
-1. Apply [HMT MOM](../hmt-mom-archive.html) to pages in a HMT release
-1. See a visual overview of [HMT MOM results for a whole manuscript](../hmt-mom-viz.html)
-1. Apply [HMT MOM to a published release](../hmt-mom-archive.html)
 
 
 ## Ongoing editing
 
-1. [Validate and verify your editorial work](../hmt-mom.html) page by page
-2. [Build a CEX release](../archive.html) of the entire HMT archive
-3. [Scan the meter of *Iliad* lines in a CEX release](../hexametergrid-archive.html)
-4. [Reconcile updated scansion of meter in a release](../reconcilescansion.html)
+- Apps for [HMT editors](./editing/): working with editing repositories, and integrating new data into the archive
 
 ## Utilities
 
-1. [Build full CEX documentation](../collectiondocumenter.html) of a dataset.
-1. Interactively [scan the meter of Homeric lines](../hexametergrid.html)
-1. Read a running [*Iliad* text against its metrical scansion](../metricalslot.html)
+- [Miscellaneous utilties](./utilities/) (scan Homeric lines metrically; format CEX data)

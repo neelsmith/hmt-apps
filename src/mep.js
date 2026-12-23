@@ -5,7 +5,7 @@
  *
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
-import { dseKey, passageKind } from './dse.js';
+import { dseKey, passageKind, parseImageRoi } from './dse.js';
 
 /** Collection-level URN of the pages of the Venetus A. */
 export const MEP_CODEX = 'urn:cite2:hmt:msA.v1:';
@@ -138,6 +138,7 @@ export function exteriorSide(pageUrn) {
  * @property {Rect} exterior  The exterior scholia block.
  * @property {Rect} lower     The lower scholia block.
  * @property {Rect} bounds    The smallest rectangle round the three scholia blocks.
+ * @property {'frame' | 'estimated'} source  Whether the zones follow from the page's frame in the release (`pageZonesFromFrame`) or are estimated from the *Iliad* block alone (`pageZones`).
  */
 
 /**
@@ -150,10 +151,19 @@ export function exteriorSide(pageUrn) {
  * @returns {PageZones}
  */
 export function pageZones(iliad, side, lowerReach = LOWER_ZONE_REACH) {
-  const z = pageZonesMeasured(iliad, side);
-  const bottom = z.page.y + lowerReach * z.page.h;       // how far down the physical page the lower zone may reach
+  return extendLower({ ...pageZonesMeasured(iliad, side), source: 'estimated' }, lowerReach);
+}
+
+/**
+ * Let the lower zone reach down to a given share of the height of the physical page, if it ends higher.
+ * @param {PageZones} z
+ * @param {number} reach  Fraction of the height of the page rectangle, from its top.
+ * @returns {PageZones}
+ */
+function extendLower(z, reach) {
+  const bottom = z.page.y + reach * z.page.h;
   if (z.lower.y + z.lower.h >= bottom) return z;
-  const lower = { ...z.lower, h: bottom - z.lower.y };    // the lower zone is allowed to reach down to there
+  const lower = { ...z.lower, h: bottom - z.lower.y };
   const x0 = Math.min(z.upper.x, z.exterior.x, lower.x), x1 = Math.max(z.upper.x + z.upper.w, z.exterior.x + z.exterior.w, lower.x + lower.w);
   const y0 = Math.min(z.upper.y, z.exterior.y, lower.y);
   return { ...z, lower, bounds: { x: x0, y: y0, w: x1 - x0, h: bottom - y0 } };
@@ -166,7 +176,7 @@ function pageZonesMeasured(iliad, side) {
   const hull = (/** @type {Rect[]} */ rs) => { const x0 = Math.min(...rs.map(r => r.x)), y0 = Math.min(...rs.map(r => r.y)); return { x: x0, y: y0, w: Math.max(...rs.map(r => r.x + r.w)) - x0, h: Math.max(...rs.map(r => r.y + r.h)) - y0 }; };
   if (side === 'left') {
     const upper = box(VERSO_RATIOS.upper), exterior = box(VERSO_RATIOS.exterior), lower = box(VERSO_RATIOS.lower);
-    return { side, page: box(VERSO_RATIOS.page), iliad, upper, exterior, lower, bounds: hull([upper, exterior, lower]) };
+    return { side, page: box(VERSO_RATIOS.page), iliad, upper, exterior, lower, bounds: hull([upper, exterior, lower]), source: 'estimated' };
   }
   const R = ZONE_RATIOS;
   const exW = R.exteriorWidth * W, upH = R.upperHeight * H, loH = R.lowerHeight * H;
@@ -176,7 +186,78 @@ function pageZonesMeasured(iliad, side) {
   /** @type {Rect} */ const lower = { x: iliad.x, y: iliad.y + H, w: right - iliad.x, h: loH };
   const pageTop = upper.y - R.pageTop * H, pageBottom = lower.y + lower.h + R.pageBottom * H;
   /** @type {Rect} */ const page = { x: iliad.x - R.pageInner * W, y: pageTop, w: (right + R.pageOuter * W) - (iliad.x - R.pageInner * W), h: pageBottom - pageTop };
-  return { side, page, iliad, upper, exterior, lower, bounds: hull([upper, exterior, lower]) };
+  return { side, page, iliad, upper, exterior, lower, bounds: hull([upper, exterior, lower]), source: 'estimated' };
+}
+
+/** The data model of the datasets that give the frame of each page of a codex. */
+export const PAGEZONES_MODEL = 'urn:cite2:hmt:pagezones.v1:';
+
+/**
+ * The size of the physical page of the Venetus A, in mm, that the frame of a page (an RoI on its image) stands for, and the
+ * measures in mm that define the zones of a page in that frame.
+ */
+export const FRAME_MM = {
+  width: 285, height: 390,
+  iliadInset: 47,       // the *Iliad* block begins this far from the interior side of the page ...
+  iliadWidth: 105,      // ... and is this wide
+  exteriorGap: 28,      // the exterior scholia block begins this far beyond the *Iliad* block, on the exterior side ...
+  exteriorWidth: 64,    // ... and is this wide
+  exteriorMargin: 15,   // it reaches this far above and below the *Iliad* block
+  upperHeight: 40,      // the upper scholia block, above the exterior block
+  lowerHeight: 50,      // the lower scholia block, below it
+};
+
+/**
+ * The frames of the pages that the release gives: the RoI on an image that stands for the whole physical page, from the datasets
+ * with the data model `urn:cite2:hmt:pagezones.v1:` (one row per page, with its page in the column `Folio` and the RoI in the
+ * column `ImageRoI`; the first column names the record).
+ * @param {{dataModels: () => {collection: string, model: string}[], citeData: () => {header: string[], rows: Record<string, string>[]}[]}} release
+ * @returns {Map<string, {image: string, roi: {x: number, y: number, w: number, h: number}}>}  By page URN.
+ */
+export function pageFrames(release) {
+  const collections = new Set(release.dataModels().filter(m => m.model === PAGEZONES_MODEL).map(m => m.collection));
+  /** @type {Map<string, {image: string, roi: {x: number, y: number, w: number, h: number}}>} */ const out = new Map();
+  if (!collections.size) return out;
+  for (const block of release.citeData()) {
+    const col = (/** @type {string} */ name) => block.header.find(h => h.toLowerCase() === name);
+    const folio = col('folio'), roi = col('imageroi'), first = block.header[0];
+    if (!folio || !roi || !first) continue;
+    for (const row of block.rows) {
+      const urn = (row[first] ?? '').trim();
+      if (!collections.has(urn.slice(0, urn.lastIndexOf(':') + 1))) continue;
+      const parsed = parseImageRoi(row[roi] ?? '');
+      const page = (row[folio] ?? '').trim();
+      if (parsed && page) out.set(page, { image: parsed.image, roi: parsed.roi });
+    }
+  }
+  return out;
+}
+
+/**
+ * The zones of a page from its frame (the RoI that stands for the whole physical page, `FRAME_MM`): the *Iliad* block has the
+ * vertical limits of the *Iliad* lines and a fixed place across the page, measured from the interior side (the left of a recto, the
+ * right of a verso); the exterior scholia block lies beyond it, on the exterior side, reaching above and below it; the upper and
+ * lower scholia blocks run along the *Iliad* block and the exterior block together.
+ * @param {Rect} frame  The page's frame, as fractions of its image.
+ * @param {number} top  The smallest y of the *Iliad* lines of the page.
+ * @param {number} bottom  The largest y + h of the *Iliad* lines.
+ * @param {'right' | 'left'} side  The exterior side of the page.
+ * @param {number} [lowerReach]  See `pageZones`.
+ * @returns {PageZones}
+ */
+export function pageZonesFromFrame(frame, top, bottom, side, lowerReach = LOWER_ZONE_REACH) {
+  const M = FRAME_MM, sx = frame.w / M.width, sy = frame.h / M.height;
+  const iw = M.iliadWidth * sx;
+  const ix = side === 'right' ? frame.x + M.iliadInset * sx : frame.x + frame.w - M.iliadInset * sx - iw;
+  /** @type {Rect} */ const iliad = { x: ix, y: top, w: iw, h: bottom - top };
+  const ew = M.exteriorWidth * sx, gap = M.exteriorGap * sx;
+  const ex = side === 'right' ? ix + iw + gap : ix - gap - ew;
+  /** @type {Rect} */ const exterior = { x: ex, y: top - M.exteriorMargin * sy, w: ew, h: iliad.h + 2 * M.exteriorMargin * sy };
+  const x0 = Math.min(ix, ex), x1 = Math.max(ix + iw, ex + ew);
+  /** @type {Rect} */ const upper = { x: x0, y: exterior.y - M.upperHeight * sy, w: x1 - x0, h: M.upperHeight * sy };
+  /** @type {Rect} */ const lower = { x: x0, y: exterior.y + exterior.h, w: x1 - x0, h: M.lowerHeight * sy };
+  const hullY0 = upper.y, hullY1 = lower.y + lower.h;
+  return extendLower({ side, page: frame, iliad, upper, exterior, lower, bounds: { x: x0, y: hullY0, w: x1 - x0, h: hullY1 - hullY0 }, source: 'frame' }, lowerReach);
 }
 
 /** Pieces thinner than this (a fraction of the image) are left out when a region is trimmed: they are slivers of rounding, not text. */

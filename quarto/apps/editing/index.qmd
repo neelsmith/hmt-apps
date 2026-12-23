@@ -1,0 +1,14 @@
+---
+title: "Ongoing editing"
+---
+
+
+## Validating an editing repository
+
+1. [Validate and verify your editorial work](../../hmt-mom.html) page by page
+
+## Updating the HMT archive
+
+2. [Build a CEX release](../../archive.html) of the entire HMT archive
+3. [Scan the meter of *Iliad* lines in a CEX release](../../hexametergrid-archive.html)
+4. [Reconcile updated scansion of meter in a release](../../reconcilescansion.html)

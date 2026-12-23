@@ -16,10 +16,12 @@
   /** @type {Map<string, any>} */ let textIndex = new Map();
   /** @type {Map<string, any[]>} */ let bySurface = new Map();
   /** @type {Set<string>} */ let catalogImages = new Set();
+  /** @type {Map<string, {image: string, roi: {x: number, y: number, w: number, h: number}}>} */ let frames = new Map();   // the page frames in the release
   /** @type {any[]} */ let pages = [];          // the pages offered, in codex order
   /** @type {any} */ let links = null;          // the commentary index, both ways (found when first needed)
   /** @type {any} */ let viewer = null;
   /** @type {{placed: any[], unplaced: any[], total: number, overflowed: boolean} | null} */ let proximity = null;
+  let zoneSource = '';   // where the zones of the open page come from
   /** @type {ReturnType<typeof zoneLayout> | null} */ let zoning = null;   // the zone theory's layout of the open page
   /** @type {{needed: number, available: number, short: boolean, unused: number, bottom: number} | null} */ let areas = null;   // scholia area against the target area, of the open page   // the proximity layout of the open page
   /** @type {Map<string, Promise<{width: number, height: number}>>} */ const sizes = new Map();
@@ -39,6 +41,7 @@
     textIndex = buildTextIndex(rel);
     bySurface = indexRegionsBySurface(rel).bySurface;
     catalogImages = new Set(imageCollections(rel).flatMap(c => c.items.map(i => i.urn)));
+    frames = pageFrames(rel);
     pages = [];
     current = -1;
     $('drop').hidden = true;
@@ -119,10 +122,10 @@
       if (token !== openToken) return;
       viewer.open({ width, height, urlFor: (region, size) => urlFor(service, region, size), placeholders: [urlFor(service, 'full', `${THUMB_W},`)] });
       const shown = layoutRegions(view.regions);
-      drawRegions(shown, width, height, page.urn);
+      drawRegions(shown, width, height, page.urn, view.image);
       const unmodelled = proximityNote();
       viewer.root.focus({ preventScroll: true });
-      note.textContent = [page.label || page.id, `${plural(shown.iliad.length, 'Iliad line', 'Iliad lines')}, ${plural(shown.scholia.length, 'main scholion', 'main scholia')}`, unmodelled].filter(Boolean).join(' · ');
+      note.textContent = [page.label || page.id, `${plural(shown.iliad.length, 'Iliad line', 'Iliad lines')}, ${plural(shown.scholia.length, 'main scholion', 'main scholia')}`, zoneSource, unmodelled].filter(Boolean).join(' · ');
     } catch (e) {
       if (token !== openToken) return;
       $('viewer-error').textContent = `Could not load the image of ${page.label || page.id} (${e.message || e}).`;
@@ -130,7 +133,7 @@
     }
   }
 
-  function drawRegions(shown, width, height, pageUrn) {
+  function drawRegions(shown, width, height, pageUrn, image) {
     const overlay = viewer.overlay;
     overlay.textContent = '';
     const rect = (roi, cls) => {
@@ -144,23 +147,27 @@
     const box = boundingRoi(shown.iliad.map(r => r.roi));
     // the zones of the page, worked out from the Iliad block; the three scholia blocks together are the target area for scholia
     const side = exteriorSide(pageUrn);
-    const zones = box && side ? pageZones(box, side) : null;
+    // from the page's frame in the release if it has one on this image; otherwise estimated from the Iliad block alone
+    const frame = frames.get(pageUrn);
+    const zones = box && side ? (frame && frame.image === image ? pageZonesFromFrame(frame.roi, box.y, box.y + box.h, side) : pageZones(box, side)) : null;
+    const ilArea = zones ? zones.iliad : box;
+    zoneSource = zones ? (zones.source === 'frame' ? 'zones from the page frame in the release' : 'zones estimated (no frame for this page in the release)') : '';
     if (zones) {
       frag.appendChild(rect(zones.page, 'page-zone'));
       for (const z of [zones.upper, zones.exterior, zones.lower]) frag.appendChild(rect(z, 'target'));
     }
     for (const r of shown.iliad) { const el = rect(r.roi, 'roi iliad'); el.dataset.passage = r.passage; frag.appendChild(el); }
-    const trimmed = trimScholia(shown.scholia, box);
+    const trimmed = trimScholia(shown.scholia, ilArea);
     for (const r of trimmed) { const el = rect(r.roi, 'roi scholia'); el.dataset.passage = r.passage; frag.appendChild(el); }
     // the proximity theory: each scholion as close as possible to its Iliad line, outside the Iliad area
     proximity = null; areas = null; zoning = null;
     if (box && zones) {
       const c = commentary();
       const { items, unplaced } = proximityItems(shown.scholia, trimmed, shown.iliad, iliadReference, p => c.iliadRefsOf(p), width / height);
-      const layout = proximityLayout(items, box, width / height, zones);
+      const layout = proximityLayout(items, ilArea, width / height, zones);
       proximity = { placed: layout.placed, unplaced: [...unplaced, ...layout.unplaced], total: layout.total, overflowed: layout.overflowed };
       areas = { ...areaCheck(trimmed, zones, layout.placed.flatMap(p => p.pieces.map(q => ({ roi: q })))), bottom: zones.bounds.y + zones.bounds.h };
-      zoning = zoneLayout(items, box, width / height, zones);
+      zoning = zoneLayout(items, ilArea, width / height, zones);
       for (const p of zoning.placed) for (const q of p.pieces) {
         const el = rect(q, 'roi zonet'); el.dataset.passage = p.passage; el.dataset.zone = p.zone; el.dataset.dy = String(p.midY - p.targetY);
         frag.appendChild(el);

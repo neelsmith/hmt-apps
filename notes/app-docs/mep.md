@@ -24,7 +24,23 @@ HMT indexes a scholion by one rectangle, which can overlap the area of the *Ilia
 
 ## Zones of a page
 
-The archive's `pageblocks-va` collection (data model `urn:cite2:hmt:pagezones.v1:`) and the work zone (the rectangle round everything indexed on the page) are no longer used. The zones follow from the *Iliad* block of the page, the smallest rectangle round all its *Iliad* lines (the dashed rectangle), by `pageZones` in `src/mep.js` with the proportions in `ZONE_RATIOS`, measured on one recto, VA085RN_0086 (85 recto), where the RoIs of the page and of the four blocks are marked: *Iliad* block 0.1516,0.2361,0.4452,0.4918; exterior 0.5975,0.2320,0.2048,0.4948; upper 0.1599,0.1256,0.6407,0.1067; lower 0.1425,0.7271,0.6635,0.1062; page 0.0449,0.0708,0.8380,0.8658. With `W` and `H` the width and height of the *Iliad* block (recto):
+Zones come from one of two sources; the page note says which ("zones from the page frame in the release" or "zones estimated (no frame for this page in the release)").
+
+### Zones from the page frame (preferred)
+
+The HMT release has a dataset with data model `urn:cite2:hmt:pagezones.v1:` (collection `urn:cite2:hmt:pageroi.v1:`; columns `PageZone|Folio|ImageRoI|Label`). Each record is a frame RoI on a page image that stands for a physical page **285 mm wide × 390 mm high** (`FRAME_MM` in `src/mep.js`; `pageFrames(release)` reads them, keyed on the `Folio` and `ImageRoI` headers). `pageZonesFromFrame` scales mm to the frame (`sx = frame.w/285`, `sy = frame.h/390`) and builds:
+
+- *Iliad* block: top and bottom are the min and max Y of the indexed *Iliad* lines; it is 105 mm wide and starts 47 mm from the interior side (left on a recto, right on a verso), so it runs 47 to 152 mm from the interior edge. It is a fixed width, so it is narrower than the indexed lines (median about 138 mm), and trimming, zone assignment and proximity all use this block.
+- exterior block: 28 mm beyond the *Iliad* block on the exterior side, 64 mm wide, from 15 mm above to 15 mm below the *Iliad* block.
+- upper block: from the *Iliad* block's edge to the outer edge of the exterior block, ending at the top of the exterior block, 40 mm high.
+- lower block: same horizontal extent, starting at the bottom of the exterior block, 50 mm high, then extended to 95% of the frame height (`LOWER_ZONE_REACH`).
+- page: the frame itself.
+
+The frame is used only if its image is the image being displayed; otherwise the app uses the estimated zones below. In `hmt-2026n.cex` some folios have a frame on a different image from the one the DSE records use (e.g. 82 recto: frame on VA082RN_0083, DSE on VA082RN_0254), and 57 of 293 offered pages used frames.
+
+### Estimated zones (fallback)
+
+The work zone (the rectangle round everything indexed on the page) is not used. The zones follow from the *Iliad* block of the page, the smallest rectangle round all its *Iliad* lines (the dashed rectangle), by `pageZones` in `src/mep.js` with the proportions in `ZONE_RATIOS`, measured on one recto, VA085RN_0086 (85 recto), where the RoIs of the page and of the four blocks are marked: *Iliad* block 0.1516,0.2361,0.4452,0.4918; exterior 0.5975,0.2320,0.2048,0.4948; upper 0.1599,0.1256,0.6407,0.1067; lower 0.1425,0.7271,0.6635,0.1062; page 0.0449,0.0708,0.8380,0.8658. With `W` and `H` the width and height of the *Iliad* block (recto):
 
 - exterior block: from the right edge of the *Iliad* block, 0.46 W wide, as high as the *Iliad* block;
 - upper block: ends where the *Iliad* block starts, 0.217 H high; lower block: starts where it ends, 0.2159 H high; both reach from the left edge of the *Iliad* block to the outer edge of the exterior block;

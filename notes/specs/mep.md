@@ -28,28 +28,15 @@ For the UI, replace the single overlapping rect with the two trimmed ones, but t
 
 ## Step 3: defining page zones
 
-Each page of the manuscript has explicitly marked zones for different sets of texts. Here are RoIs from a sample page (urn:cite2:hmt:vaimg.2017a:VA085RN_0086) showing the location of the page within the photo, and the location of the four main text blocks within the physical page.
+Each page of the manuscript has explicitly marked zones for different sets of texts.
+The HMT publication now includes datasets with the data model `urn:cite2:hmt:pagezones.v1:` that give regions of interest on an image for each page in a codex. For the Venetus A, the RoI represents an area that is 390 mm high x 285 mm wide. Use this frame to define the following zones of the page:
 
+1. ***Iliad* text**: Use the minimum and maximum Y values of indexed *Iliad* lines as the vertical limits. For its width, make the left edge the equivalent of 47 mm inset from the interior side of the page, and its right edge 105 mm. from the interior side of the page.
+2. **Exterior scholia**: make the left edge the equivalent of 28 mm from the right side of the *Iliad* block, and give a width equivalnet to 64 mm. Its vertical limits should be the equivalent of 15 mm higher than the Iliad block above and 15 mm below the Iliad block below.
+3. **Upper scholia**: The left edge == the left edge of the Iliad block; the right edge == the right edge of the exterior scholia block. The lower edge == the top of the exterior scholia block with height == 40 mm.
+3. **Lower scholia**: The left edge == the left edge of the Iliad block; the right edge == the right edge of the exterior scholia block. The top edge == the bottom of the exterior scholia block with height == 50 mm.
 
-Model for recto pages:
-
-Entire physical page: 0.0449,0.0708,0.8380,0.8658
-Iliad block: 0.1516,0.2361,0.4452,0.4918
-Upper scholia block: 0.1599,0.1256,0.6407,0.1067
-Exterior scholia block: 0.5975,0.2320,0.2048,0.4948
-Lower scholia block: 0.1425,0.7271,0.6635,0.1062
-
-
-Model for verso pages: (12v)
-
-Entire physical page: 0.1146,0.0780,0.8289,0.8606
-Iliad block: 0.5072,0.2161,0.3451,0.4760
-Upper scholia block: 0.2100,0.1166,0.6199,0.0888
-Exterior schola block: 0.2184,0.2054,0.2114,0.5117
-Lower scholia block: 0.2200,0.7177,0.6308,0.1381
-
-
-For each page, find the minimum bounding rectangle containing all Iliad lines. Use this value for *Iliad block* for the page. From that, compute the correct values for the entire physical page, and for the three scholia blocks. The three scholia zones together are the "target area" for placing scholia on a page.  Indicate the target area on the image.
+The three scholia zones together are the "target area" for placing scholia on a page.  Indicate the target area on the image.
 
 
 ## Placing scholia in the target area.
@@ -61,7 +48,7 @@ Next we will build models to place scholia in the target area following each of 
 To place scholia in the target area, we need to know the area they require. This is given by RoI for each scholion, except that RoIs can overlap. Any areas that overlap 2 or more scholia should be evenly divided among them. So to calculate area for a scholion, you could 1) find the area of its RoI 2) deduct any overlapping areas 3) add back its proportion of overlapping areas.
 
 
-## Constraings on placing scholia in the taget area.
+## Constraints on placing scholia in the taget area.
 
 - Scholia must be placed in successive document order in the target area.
 - Scholia may not overlap.

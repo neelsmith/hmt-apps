@@ -1,0 +1,6 @@
+---
+title: "Manuscript facsimiles"
+---
+
+1. [Manuscript facsimiles](../../manuscripts.html): browse a facsimile of a manuscript, see indexed images, and overlay texts where HMT editions exist.
+1. [Interwoven text/image](../../text-image.html): an  edition juxtaposing text with documentary images linked to manuscript facsimiles.

@@ -7,8 +7,9 @@
 Current version:  **0.28.0**
 
 
-**0.28.0**, *?*:
+**0.28.0**, *Dec. 23, 2026*:
 
+- initial version of new `mep.html` app
 - `archive.html` now builds special Venetus A collections
 - tweaks to `errors-by-ms.html`, and to `dsecheck-viz.html`, `hmt-mom-viz.html`
 
@@ -766,3 +767,12 @@ Current version:  **0.28.0**
 ### `collectiondocumenter.html`
 
 **0.1.0**, *Dec. 17, 2026*: initial release.
+
+
+
+
+## Specialized apps
+
+### `mep.html`
+
+**0.1.0**, *Dec. 23, 2026*: initial release.

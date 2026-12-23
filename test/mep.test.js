@@ -161,7 +161,8 @@ test('compareDocumentOrder: references compared number by number', () => {
   assert.deepEqual(['1.28', '1.3', '10.1', '1.100'].map(U).sort(compareDocumentOrder).map(u => u.split(':').pop()), ['1.3', '1.28', '1.100', '10.1']);
 });
 
-import { pageZones, exteriorSide, VERSO_SAMPLE, LOWER_ZONE_REACH } from '../src/mep.js';
+import { pageZones, exteriorSide, VERSO_SAMPLE, LOWER_ZONE_REACH, pageFrames, pageZonesFromFrame, FRAME_MM } from '../src/mep.js';
+import { parseRelease } from '../src/hmt-release.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} vs ${b}`);
 const rectIs = (got, want, tol, what) => ['x', 'y', 'w', 'h'].forEach(k => close(got[k], want[k], tol, `${what}.${k}`));
@@ -383,4 +384,50 @@ test('pageZones: the lower zone is allowed to reach down to 95% of the height of
   const il2 = { x: 0.2, y: 0.25, w: 0.3, h: 0.4 }, base = pageZones(il2, 'right', 0);
   const lowReach = pageZones(il2, 'right', (base.lower.y + base.lower.h - base.page.y) / base.page.h - 0.01);
   rectIs(lowReach.lower, base.lower, 1e-12, 'lower left alone');
+});
+
+// --- zones from the frame of the page ---
+
+test('pageFrames: the frames of the pages from the datasets of the pagezones data model', () => {
+  const cex = [
+    '#!cexversion', '3.0.1', '',
+    '#!datamodels', 'Collection|Model|Label|Description', 'urn:cite2:hmt:pageroi.v1:|urn:cite2:hmt:pagezones.v1:|VA page zones|Page zones', '',
+    '#!citedata', 'PageZone|Folio|ImageRoI|Label',
+    'urn:cite2:hmt:pageroi.v1:1|urn:cite2:hmt:msA.v1:12r|urn:cite2:hmt:vaimg.2017a:VA012RN_0013@0.0417,0.0813,0.845,0.8813|Page area of folio 12r',
+    'urn:cite2:hmt:pageroi.v1:2|urn:cite2:hmt:msA.v1:12v|urn:cite2:hmt:vaimg.2017a:VA012VN_0514@0.1167,0.0801,0.815,0.8561|Page area of folio 12v', '',
+    '#!citedata', 'urn|Folio|ImageRoI', 'urn:cite2:hmt:other.v1:1|urn:cite2:hmt:msA.v1:99r|urn:cite2:hmt:vaimg.2017a:X@0.1,0.1,0.5,0.5', '',
+  ].join('\n');
+  const f = pageFrames(parseRelease(cex));
+  assert.equal(f.size, 2);
+  assert.deepEqual(f.get('urn:cite2:hmt:msA.v1:12v'), { image: 'urn:cite2:hmt:vaimg.2017a:VA012VN_0514', roi: { x: 0.1167, y: 0.0801, w: 0.815, h: 0.8561 } });
+  assert.equal(pageFrames(parseRelease('#!cexversion\n3.0.1\n')).size, 0);
+});
+
+test('pageZonesFromFrame: the zones in mm of a 285 x 390 mm frame, recto', () => {
+  const frame = { x: 0.1, y: 0.05, w: 0.57, h: 0.78 };       // 0.002 per mm across, 0.002 per mm down
+  const z = pageZonesFromFrame(frame, 0.30, 0.60, 'right', 0);
+  const mm = 0.002, close = (a, b, w) => assert.ok(Math.abs(a - b) < 1e-9, `${w}: ${a} vs ${b}`);
+  close(z.iliad.x, 0.1 + 47 * mm, 'Iliad left'); close(z.iliad.w, 105 * mm, 'Iliad width'); close(z.iliad.y, 0.30, 'Iliad top'); close(z.iliad.h, 0.30, 'Iliad height');
+  close(z.exterior.x, z.iliad.x + z.iliad.w + 28 * mm, 'exterior left'); close(z.exterior.w, 64 * mm, 'exterior width');
+  close(z.exterior.y, 0.30 - 15 * mm, 'exterior top'); close(z.exterior.y + z.exterior.h, 0.60 + 15 * mm, 'exterior bottom');
+  close(z.upper.x, z.iliad.x, 'upper left'); close(z.upper.x + z.upper.w, z.exterior.x + z.exterior.w, 'upper right');
+  close(z.upper.y + z.upper.h, z.exterior.y, 'upper bottom'); close(z.upper.h, 40 * mm, 'upper height');
+  close(z.lower.y, z.exterior.y + z.exterior.h, 'lower top'); close(z.lower.h, 50 * mm, 'lower height'); close(z.lower.x, z.upper.x, 'lower left'); close(z.lower.w, z.upper.w, 'lower width');
+  assert.equal(z.source, 'frame'); assert.deepEqual(z.page, frame);
+});
+
+test('pageZonesFromFrame: a verso has its interior on the right and its exterior block on the left', () => {
+  const frame = { x: 0.1, y: 0.05, w: 0.57, h: 0.78 };
+  const z = pageZonesFromFrame(frame, 0.30, 0.60, 'left', 0), mm = 0.002;
+  const close = (a, b, w) => assert.ok(Math.abs(a - b) < 1e-9, `${w}: ${a} vs ${b}`);
+  close(z.iliad.x + z.iliad.w, 0.1 + 0.57 - 47 * mm, 'Iliad right edge 47 mm from the right side'); close(z.iliad.w, 105 * mm, 'Iliad width');
+  close(z.exterior.x + z.exterior.w, z.iliad.x - 28 * mm, 'exterior right edge 28 mm left of the Iliad block'); close(z.exterior.w, 64 * mm, 'exterior width');
+  close(z.upper.x, z.exterior.x, 'upper left'); close(z.upper.x + z.upper.w, z.iliad.x + z.iliad.w, 'upper right');
+  close(z.lower.x, z.exterior.x, 'lower left'); close(z.lower.x + z.lower.w, z.iliad.x + z.iliad.w, 'lower right');
+});
+
+test('pageZonesFromFrame: the lower zone is still extended to 95% of the page height', () => {
+  const frame = { x: 0.1, y: 0.05, w: 0.57, h: 0.78 };
+  const z = pageZonesFromFrame(frame, 0.30, 0.60, 'right');
+  assert.ok(Math.abs(z.lower.y + z.lower.h - (0.05 + 0.95 * 0.78)) < 1e-9);
 });
