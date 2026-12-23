@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * `archive.html`: build a CEX release from the `archive` directory of the `hmt-archive` repository and from the
- * `hmt-authlists` repository.  The release has 15 parts, in this order, a 16th if there are scansions and a 17th if there are Venetus A collections (see `notes/app-docs/archive.md`):
+ * `hmt-authlists` repository.  The release has 15 parts, in this order, a 16th if there are scansions, a 17th if there are Venetus A collections and an 18th if there are quires (see `notes/app-docs/archive.md`):
  *
  *   1. an introductory comment;                         9. `images/`;
  *   2. `library/header.cex` (a template);              10. the authority lists;
@@ -12,7 +12,8 @@
  *   7. the DSE (`dse-catalog/dse-header.cex`, rows of `dse-data/`);   15. `relations/`.
  *   8. `codices/`;
  *   16. (if there are any) the scansions: for each `scansion/FILE.cex`, the text of `scansion/headers/FILE-header.cex` (or `FILE-headers.cex`), then `#!citedata` and the text of `FILE.cex`;
- *   17. (if there are any) the collections of the Venetus A, the same way: each `venetusAcollections/FILE.cex` after `venetusAcollections/headers/FILE-header.cex` (or `FILE-headers.cex`).
+ *   17. (if there are any) the collections of the Venetus A, the same way: each `venetusAcollections/FILE.cex` after `venetusAcollections/headers/FILE-header.cex` (or `FILE-headers.cex`);
+ *   18. (if there are any) the quires, the same way: each `quires/FILE.cex` after `quires/headers/FILE-header.cex` (or `FILE-headers.cex`).
  *
  * The editions and the three kinds of index are made from the TEI XML exactly as `hmt-mom.html` does (`mom.js`).  No DOM
  * access; the repositories are reached through `RepoSource`s.  Convention for inlining (see scripts/build.js): imports are
@@ -44,6 +45,8 @@ export const ARCHIVE_PATHS = {
   scansionHeaders: 'scansion/headers',
   venetusA: 'venetusAcollections',
   venetusAHeaders: 'venetusAcollections/headers',
+  quires: 'quires',
+  quiresHeaders: 'quires/headers',
 };
 export const AUTHLIST_PATHS = ['catalog/catalog-data.cex', 'data/astronomy.cex', 'data/citedworks.cex', 'data/hmtnames.cex', 'data/hmtplaces.cex'];
 
@@ -57,6 +60,7 @@ export const AUTHLIST_PATHS = ['catalog/catalog-data.cex', 'data/astronomy.cex',
  * @property {number} dse          Rows of the DSE.
  * @property {number} scansions    Scansion files added (each with its header).
  * @property {number} venetusACollections  Files of `venetusAcollections` added (each with its header).
+ * @property {number} quires       Files of `quires` added (each with its header).
  * @property {string[]} warnings
  * @property {Record<string, string[]>} details  The lines or passages behind a warning, by the warning's text.
  */
@@ -127,7 +131,7 @@ export function findXml(file, paths) {
 export async function assembleArchive({ archive, authlists, releaseId, appVersion }) {
   if (!validReleaseId(releaseId)) throw new Error(`“${releaseId}” is not a release id: it needs four digits and then one or more letters, as in 2026a, or for a release candidate also -rc and digits, as in 2026h-rc1`);
   /** @type {ArchiveReport} */
-  const report = { parts: [], files: [], editions: [], names: { pers: 0, place: 0, ethnic: 0 }, commentary: 0, dse: 0, scansions: 0, venetusACollections: 0, warnings: [], details: {} };
+  const report = { parts: [], files: [], editions: [], names: { pers: 0, place: 0, ethnic: 0 }, commentary: 0, dse: 0, scansions: 0, venetusACollections: 0, quires: 0, warnings: [], details: {} };
   /** @type {string[]} */
   const out = [];
   /** @param {number} n @param {string} name @param {string} from @param {string} text */
@@ -293,5 +297,9 @@ export async function assembleArchive({ archive, authlists, releaseId, appVersio
   const vaCollections = await withHeaders(ARCHIVE_PATHS.venetusA, ARCHIVE_PATHS.venetusAHeaders, 'Venetus A collections');
   report.venetusACollections = vaCollections.length;
   if (vaCollections.length) part(17, 'Venetus A collections', ARCHIVE_PATHS.venetusA + '/', vaCollections.join('\n\n'));
+  // 18. the quires of the manuscripts
+  const quires = await withHeaders(ARCHIVE_PATHS.quires, ARCHIVE_PATHS.quiresHeaders, 'quires');
+  report.quires = quires.length;
+  if (quires.length) part(18, 'Quires', ARCHIVE_PATHS.quires + '/', quires.join('\n\n'));
   return { cex: out.join(''), report };
 }

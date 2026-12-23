@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="0.1.0">
+<title>Data model check</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --ok: #1f6b3a; --head: #f1ede4; --okbg: #e3f2e7; --warnbg: #fbe9e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --ok: #7fd49a; --head: #2c2824; --okbg: #1e3326; --warnbg: #3a211d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: .3rem .7rem; }
+  .btn:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  .note { color: var(--muted); font-size: .875rem; margin: .5rem 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; margin: .5rem 0 1rem; }
+  details.model { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; margin: .4rem 0; padding: .3rem .7rem; }
+  details.model > summary { cursor: pointer; overflow-wrap: anywhere; }
+  .badge { display: inline-block; border-radius: 999px; padding: 0 .5rem; font-size: .75rem; margin-left: .5rem; background: var(--okbg); color: var(--ok); }
+  .badge.bad { background: var(--warnbg); color: var(--err); }
+  .n { color: var(--muted); font-size: .8125rem; margin-left: .4rem; }
+  ul.findings { margin: .4rem 0; padding-left: 1.2rem; color: var(--err); font-size: .9rem; overflow-wrap: anywhere; }
+  ul.findings .k { color: var(--muted); font-size: .75rem; text-transform: uppercase; margin-right: .4rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .85rem; margin: .4rem 0; }
+  th, td { padding: .2rem .6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  code { font: .8rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  #nomodel li { overflow-wrap: anywhere; }
+  .chip[tabindex] { cursor: copy; }
+  .chips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 0; }
+  .chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; font: .8125rem ui-monospace, Menlo, monospace; background: var(--panel); }
+  .chip:hover { border-color: var(--accent); }
+  a.chip { text-decoration: none; color: var(--accent); }
+  #books { display: flex; flex-wrap: wrap; gap: .3rem; margin: .75rem 0; padding: 0; list-style: none; }
+  #books button { display: flex; flex-direction: column; align-items: center; min-width: 3rem; padding: .2rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); line-height: 1.2; }
+  #books button:hover { border-color: var(--accent); }
+  #books button[aria-current=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  #books .n { font-size: .75rem; color: var(--muted); }
+  #books .zero { opacity: .55; }
+  #pager { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0; }
+  #pager h2 { flex: 1 1 14rem; }
+  .badge { font-size: .8rem; border-radius: 999px; padding: .05rem .6rem; }
+  .badge.ok { background: var(--okbg); color: var(--ok); }
+  .badge.warn { background: var(--warnbg); color: var(--err); }
+  .vgroup { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: .75rem 0; padding: .5rem .9rem; }
+  .vgroup h3 { font-size: .95rem; margin: 0; font-weight: 600; }
+  .vgroup .n { color: var(--muted); font-weight: 400; font-size: .875rem; }
+  .more { margin: .25rem 0 .5rem; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Data model check</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/datamodelcheck.html">Documentation</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
+</div>
+
+<main id="app" hidden>
+  <p id="intro"></p>
+  <div class="controls">
+    <label><input type="checkbox" id="only-bad"> Only models with inconsistencies</label>
+  </div>
+  <h2>Data models</h2>
+  <div id="models"></div>
+  <h2 id="nomodel-head">Collections without a data model</h2>
+  <ul id="nomodel"></ul>
+  <footer>
+    Each data model named in a <code>#!datamodels</code> block is checked against the collections (and relation sets) that implement it. For each collection the
+    properties documented in <code>#!citeproperties</code> are compared with the columns of the header line of its <code>#!citedata</code> block (a collection with several blocks must have the same header
+    line in all of them); across the collections of a model, properties, types and header columns (and their order) are compared. A relation set has no documented properties: only the header lines of the
+    relation sets of a model are compared. Collections are those documented in <code>#!citecollections</code> or found in <code>#!citeproperties</code> or <code>#!citedata</code>; those no
+    <code>#!datamodels</code> row gives a model are listed at the end. Findings are warnings only: some differences (for example the entity column of the name indexes) are intended.
+  </footer>
+</main>
+
+<script>
+// @ts-check
+/**
+ * Parsing of an HMT data release (a single CEX text file).
+ *
+ * Design notes
+ * - No imports and no dependencies, so this file runs unchanged in Node
+ *   (tests) and in a browser, and can later be inlined into a single-file app
+ *   by stripping the leading `export` keywords.
+ * - Parsing never throws on irregular data.  Irregularities are collected as
+ *   warnings: see `HmtRelease.validate()`.
+ */
+
+/** Block labels recognised in a release, in the order given in CLAUDE.md. */
+const BLOCK_TYPES = [
+  'cexversion', 'citelibrary', 'citecollections', 'citeproperties',
+  'citedata', 'datamodels', 'ctscatalog', 'ctsdata', 'citerelationset',
+];
+
+/** Default location of the current release. */
+const DEFAULT_RELEASE_URL =
+  'https://raw.githubusercontent.com/homermultitext/hmt-archive/refs/heads/master/releases-cex/hmt-current.cex';
+
+/** Block types whose repeated blocks each start with the same header line. */
+const FIXED_HEADER_TYPES = new Set(['citecollections', 'citeproperties', 'datamodels', 'ctscatalog']);
+
+// ---------------------------------------------------------------------------
+// Step 1: split text into labelled blocks
+// ---------------------------------------------------------------------------
+
+/**
+ * @typedef {Object} Block
+ * @property {string} type       Label without the `#!` prefix.
+ * @property {number} startLine  1-based line number of the header line.
+ * @property {string[]} lines    Data lines: comments and blank lines removed.
+ */
+
+/**
+ * Split CEX text into blocks.  Lines starting with `//` and empty lines are
+ * dropped.  Everything between a `#!` header line and the next belongs to the
+ * first.
+ * @param {string} text
+ * @returns {{blocks: Block[], warnings: string[]}}
+ */
+function splitBlocks(text) {
+  /** @type {Block[]} */
+  const blocks = [];
+  /** @type {string[]} */
+  const warnings = [];
+  /** @type {Block | null} */
+  let current = null;
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith('#!')) {
+      const type = line.slice(2).trim();
+      if (!BLOCK_TYPES.includes(type)) {
+        warnings.push(`line ${i + 1}: unrecognized block type "${type}"`);
+      }
+      current = { type, startLine: i + 1, lines: [] };
+      blocks.push(current);
+      continue;
+    }
+    if (line.startsWith('//') || line.trim() === '') continue;
+    if (current === null) {
+      warnings.push(`line ${i + 1}: content before the first block header ignored`);
+      continue;
+    }
+    current.lines.push(line);
+  }
+  return { blocks, warnings };
+}
+
+// ---------------------------------------------------------------------------
+// URN helpers (CITE2 and CTS)
+// ---------------------------------------------------------------------------
+
+/** True for a collection-level CITE2 URN, e.g. `urn:cite2:hmt:e3pages.v1:`. */
+function isCollectionUrn(urn) {
+  return /^urn:cite2:[^:]+:[^:]+:$/.test(urn);
+}
+
+/** Collection-level URN for an object URN, or null if `urn` is not CITE2. */
+function collectionOfObject(urn) {
+  const m = /^(urn:cite2:[^:]+:[^:]+:)/.exec(urn);
+  return m ? m[1] : null;
+}
+
+/**
+ * The collection a `URN` of a `#!citecollections` row belongs to, and the property it names, if it names one.  The row's `URN` is
+ * the property that holds the URNs of the collection's objects (`urn:cite2:hmt:vaquires.v1.sheet:`), which belongs to the collection
+ * `urn:cite2:hmt:vaquires.v1:`; a collection-level URN is accepted too.
+ * @param {string} urn
+ * @returns {{collection: string, property: string}}  `property` is "" for a collection-level URN.
+ */
+function collectionOfRowUrn(urn) {
+  const m = /^(urn:cite2:[^:]+:[^:.]+\.[^:.]+)(?:\.([^:.]+))?:$/.exec(urn.trim());
+  return m ? { collection: `${m[1]}:`, property: m[2] ?? '' } : { collection: urn.trim(), property: '' };
+}
+
+/**
+ * Collection-level URN for a property-level URN, e.g.
+ * `urn:cite2:citebl:burney86pages.v1.sequence:` gives
+ * `urn:cite2:citebl:burney86pages.v1:`.  Null if not property-level.
+ */
+function collectionOfProperty(urn) {
+  const m = /^(urn:cite2:[^:]+:[^:]+)\.[^.:]+:$/.exec(urn);
+  return m ? m[1] + ':' : null;
+}
+
+/** Property-level URN for a property name in a collection. */
+function propertyUrn(collectionUrn, name) {
+  return collectionUrn.slice(0, -1) + '.' + name + ':';
+}
+
+/**
+ * Work-component prefix of a CTS URN (`urn:cts:ns:group.work.version[.exemplar]:`),
+ * which is version-level or exemplar-level depending on the URN.
+ */
+function ctsWorkOf(urn) {
+  const m = /^(urn:cts:[^:]+:[^:]+:)/.exec(urn);
+  return m ? m[1] : null;
+}
+
+/** Version-level CTS URN (`urn:cts:ns:group.work.version:`): drops any exemplar part. */
+function ctsVersionOf(urn) {
+  const m = /^(urn:cts:[^:]+:)([^:]+):/.exec(urn);
+  return m ? m[1] + m[2].split('.').slice(0, 3).join('.') + ':' : null;
+}
+
+// ---------------------------------------------------------------------------
+// Step 2: typed access
+// ---------------------------------------------------------------------------
+
+/**
+ * Parse lines of delimited text into objects keyed by `fields`.  Rows with the
+ * wrong number of values are still returned (padded or truncated); they are
+ * reported through `warn` as one summary message per table.
+ * @param {string[]} lines
+ * @param {string[]} fields
+ * @param {(msg: string, details?: string[]) => void} warn  Given the lines (`row N: text`) of the malformed rows as `details`.
+ * @param {string} label  used in warnings
+ * @returns {Record<string, string>[]}
+ */
+function rowsToObjects(lines, fields, warn, label) {
+  let ragged = 0;
+  let firstBad = 0;
+  /** @type {string[]} */
+  const bad = [];
+  const out = lines.map((line, i) => {
+    const vals = line.split('|');
+    if (vals.length !== fields.length) {
+      if (!ragged) firstBad = i + 1;
+      ragged++;
+      bad.push(`row ${i + 1}: ${line}`);
+    }
+    /** @type {Record<string, string>} */
+    const obj = {};
+    fields.forEach((f, j) => { obj[f] = vals[j] ?? ''; });
+    return obj;
+  });
+  if (ragged) {
+    warn(`${label}: ${ragged} of ${lines.length} rows do not have ${fields.length} values (first: row ${firstBad})`, bad);
+  }
+  return out;
+}
+
+class HmtRelease {
+  /** @param {string} text  Full text of a CEX release. */
+  constructor(text) {
+    const { blocks, warnings } = splitBlocks(text);
+    /** @type {Block[]} */
+    this.blocks = blocks;
+    /** @type {string[]} */
+    this._warnings = [...warnings];
+    /** @type {Record<string, string[]>} */
+    this._details = {};
+    /** @type {Map<string, any>} */
+    this._cache = new Map();
+  }
+
+  /** @param {string} msg @param {string[]} [details]  The lines behind the warning, if it has any. */
+  _warn(msg, details) {
+    if (!this._warnings.includes(msg)) this._warnings.push(msg);
+    if (details?.length) this._details[msg] = details;
+  }
+
+  /** The lines behind some of the warnings of `validate()`, by the warning's text (call `validate()` first). */
+  warningDetails() { return this._details; }
+
+  /**
+   * @template T
+   * @param {string} key
+   * @param {() => T} compute
+   * @returns {T}
+   */
+  _memo(key, compute) {
+    if (!this._cache.has(key)) this._cache.set(key, compute());
+    return this._cache.get(key);
+  }
+
+  /** Block types actually present, in order of first appearance. */
+  blockTypes() {
+    return [...new Set(this.blocks.map(b => b.type))];
+  }
+
+  /**
+   * Data lines of all blocks of one type, composited into a single array.
+   * For types with one fixed header line (citecollections, citeproperties,
+   * datamodels, ctscatalog) the first line of each repeated block is treated
+   * as its header and dropped, so the result has a single header line at the
+   * start.  For `citedata` and
+   * `citerelationset` the composite is a plain concatenation; use `citeData()`
+   * or `relationSets()` to get the per-block structure.
+   * @param {string} type
+   * @returns {string[]}
+   */
+  getBlock(type) {
+    return this._memo('block:' + type, () => {
+      const same = this.blocks.filter(b => b.type === type);
+      if (!FIXED_HEADER_TYPES.has(type)) return same.flatMap(b => b.lines);
+      /** @type {string[]} */
+      const out = [];
+      for (const b of same) {
+        if (out.length === 0) { out.push(...b.lines); continue; }
+        // Later blocks repeat the header line; drop it.
+        if (b.lines[0] !== out[0]) {
+          this._warn(`${type} (line ${b.startLine}): header "${b.lines[0]}" differs from first header "${out[0]}"`);
+        }
+        out.push(...b.lines.slice(1));
+      }
+      return out;
+    });
+  }
+
+  /** The CEX version string, or null if absent. */
+  get cexVersion() {
+    const lines = this.getBlock('cexversion');
+    if (this.blocks.filter(b => b.type === 'cexversion').length > 1) {
+      this._warn('more than one #!cexversion block');
+    }
+    return lines.length ? lines[0].trim() : null;
+  }
+
+  /**
+   * Library metadata from the `#!citelibrary` block.
+   * @returns {{name: string, urn: string, license: string,
+   *            namespaces: {abbreviation: string, uri: string}[]}}
+   */
+  get library() {
+    return this._memo('library', () => {
+      if (this.blocks.filter(b => b.type === 'citelibrary').length > 1) {
+        this._warn('more than one #!citelibrary block');
+      }
+      const lib = { name: '', urn: '', license: '', namespaces: /** @type {{abbreviation: string, uri: string}[]} */ ([]) };
+      for (const line of this.getBlock('citelibrary')) {
+        const [key, ...rest] = line.split('|');
+        if (key === 'namespace') {
+          if (rest.length !== 2) this._warn(`citelibrary: malformed namespace line "${line}"`);
+          lib.namespaces.push({ abbreviation: rest[0] ?? '', uri: rest[1] ?? '' });
+        } else if (key === 'name' || key === 'urn' || key === 'license') {
+          lib[key] = rest.join('|');
+        } else {
+          this._warn(`citelibrary: unrecognized key "${key}"`);
+        }
+      }
+      return lib;
+    });
+  }
+
+  /** @returns {{urn: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]} */
+  collections() {
+    return this._memo('collections', () => {
+      const [, ...rows] = this.getBlock('citecollections');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['urn', 'description', 'labellingProperty', 'orderingProperty', 'license'],
+        (m, d) => this._warn(m, d), 'citecollections'));
+    });
+  }
+
+  /** @returns {{urn: string, label: string, type: string, authorityList: string}[]} */
+  properties() {
+    return this._memo('properties', () => {
+      const [, ...rows] = this.getBlock('citeproperties');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['urn', 'label', 'type', 'authorityList'], (m, d) => this._warn(m, d), 'citeproperties'));
+    });
+  }
+
+  /** @returns {{collection: string, model: string, label: string, description: string}[]} */
+  dataModels() {
+    return this._memo('datamodels', () => {
+      const [, ...rows] = this.getBlock('datamodels');
+      return /** @type {any} */ (rowsToObjects(rows,
+        ['collection', 'model', 'label', 'description'], (m, d) => this._warn(m, d), 'datamodels'));
+    });
+  }
+
+  /** @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language. */
+  ctsCatalog() {
+    return this._memo('ctscatalog', () => {
+      const [, ...rows] = this.getBlock('ctscatalog');
+      return rowsToObjects(rows,
+        ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
+        (m, d) => this._warn(m, d), 'ctscatalog');
+    });
+  }
+
+  /**
+   * Passages of all `#!ctsdata` blocks.  Each line is split at its first `|`.
+   * @returns {{urn: string, text: string}[]}
+   */
+  ctsData() {
+    return this._memo('ctsdata', () => {
+      /** @type {{urn: string, text: string}[]} */
+      const out = [];
+      for (const line of this.getBlock('ctsdata')) {
+        const i = line.indexOf('|');
+        if (i < 0) { this._warn(`ctsdata: line without "|": "${line.slice(0, 60)}"`); continue; }
+        if (line.indexOf('|', i + 1) >= 0) this._warn(`ctsdata: extra "|" in passage ${line.slice(0, i)}`);
+        out.push({ urn: line.slice(0, i), text: line.slice(i + 1) });
+      }
+      return out;
+    });
+  }
+
+  /**
+   * Tables of all `#!citedata` blocks.  Each block has its own header.
+   * `collections` lists the distinct collection URNs of the rows' `urn` values.
+   * @returns {{header: string[], rows: Record<string, string>[], collections: string[], startLine: number}[]}
+   */
+  citeData() {
+    return this._memo('citedata', () => this.blocks.filter(b => b.type === 'citedata').map(b => {
+      const header = (b.lines[0] ?? '').split('|');
+      const rows = rowsToObjects(b.lines.slice(1), header, (m, d) => this._warn(m, d), `citedata (line ${b.startLine})`);
+      const cols = new Set();
+      const urnField = header.find(h => h.toLowerCase() === 'urn');
+      if (urnField !== undefined) {
+        for (const r of rows) {
+          const c = collectionOfObject(r[urnField]);
+          if (c) cols.add(c);
+        }
+      } else if (b.lines.length) {
+        this._warn(`citedata (line ${b.startLine}): no "urn" column, collection unknown`);
+      }
+      return { header, rows, collections: [...cols], startLine: b.startLine };
+    }));
+  }
+
+  /**
+   * Relation sets, one per `#!citerelationset` block: `urn` and `label`
+   * key-value lines, then a header line, then rows.
+   * @returns {{urn: string, label: string, header: string[], rows: Record<string, string>[], startLine: number}[]}
+   */
+  relationSets() {
+    return this._memo('relationsets', () => this.blocks.filter(b => b.type === 'citerelationset').map(b => {
+      let urn = '', label = '';
+      let i = 0;
+      for (; i < b.lines.length; i++) {
+        const [key, ...rest] = b.lines[i].split('|');
+        if (key === 'urn' && rest.length === 1 && !urn) urn = rest[0];
+        else if (key === 'label' && !label) label = rest.join('|');
+        else break;
+      }
+      if (!urn) this._warn(`citerelationset (line ${b.startLine}): no urn`);
+      const header = (b.lines[i] ?? '').split('|');
+      const rows = rowsToObjects(b.lines.slice(i + 1), header, (m, d) => this._warn(m, d), `citerelationset ${urn || b.startLine}`);
+      return { urn, label, header, rows, startLine: b.startLine };
+    }));
+  }
+
+  /**
+   * Check the release for consistency.  Never throws; returns warnings
+   * (including any irregularities noticed while parsing), empty if none.
+   * @returns {string[]}
+   */
+  validate() {
+    // Run every typed parser so their warnings are collected.
+    this.cexVersion; this.library; this.ctsData();
+    const collections = this.collections();
+    const properties = this.properties();
+    const models = this.dataModels();
+    const catalog = this.ctsCatalog();
+    const citeData = this.citeData();
+    const relSets = this.relationSets();
+    const warn = (/** @type {string} */ m) => this._warn(m);
+
+    const collUrns = new Set(collections.map(c => c.urn));
+    const propUrns = new Set(properties.map(p => p.urn));
+    const propLower = new Set(properties.map(p => p.urn.toLowerCase()));
+
+    for (const c of collections) {
+      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.urn}" is not a collection-level CITE2 URN`);
+      if (!propUrns.has(c.labellingProperty)) {
+        warn(`citecollections: labelling property "${c.labellingProperty}" of ${c.urn} is not documented in citeproperties`);
+      }
+      if (c.orderingProperty && !propUrns.has(c.orderingProperty)) {
+        warn(`citecollections: ordering property "${c.orderingProperty}" of ${c.urn} is not documented in citeproperties`);
+      }
+    }
+    for (const p of properties) {
+      const c = collectionOfProperty(p.urn);
+      if (!c) warn(`citeproperties: "${p.urn}" is not a property-level CITE2 URN`);
+      else if (!collUrns.has(c)) warn(`citeproperties: collection ${c} of property ${p.urn} is not documented in citecollections`);
+    }
+    for (const t of citeData) {
+      for (const c of t.collections) {
+        if (!collUrns.has(c)) warn(`citedata (line ${t.startLine}): collection ${c} is not documented in citecollections`);
+        const undocumented = t.header.filter(name => !propUrns.has(propertyUrn(c, name)))
+          .map(name => propLower.has(propertyUrn(c, name).toLowerCase()) ? `${name} (documented with different capitalization)` : name);
+        if (undocumented.length) {
+          warn(`citedata (line ${t.startLine}): ${undocumented.length} of ${t.header.length} properties of ${c} not documented in citeproperties: ${undocumented.join(', ')}`);
+        }
+      }
+    }
+    for (const m of models) {
+      if (!collUrns.has(m.collection) && !relSets.some(r => r.urn === m.collection)) {
+        warn(`datamodels: ${m.collection} is neither a documented collection nor a relation set`);
+      }
+    }
+    const modelled = new Set(models.map(m => m.collection));
+    for (const r of relSets) {
+      if (r.urn && !modelled.has(r.urn)) warn(`citerelationset: ${r.urn} has no entry in datamodels`);
+    }
+    const versions = new Set(catalog.map(c => c.urn));
+    const missing = new Set();
+    for (const p of this.ctsData()) {
+      const w = ctsWorkOf(p.urn);
+      const v = ctsVersionOf(p.urn);
+      if (!(w && versions.has(w)) && !(v && versions.has(v))) missing.add(w ?? p.urn);
+    }
+    for (const v of missing) warn(`ctsdata: no ctscatalog entry for version ${v}`);
+
+    return [...this._warnings];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Loading
+// ---------------------------------------------------------------------------
+
+/** Parse release text. */
+function parseRelease(text) {
+  return new HmtRelease(text);
+}
+
+/**
+ * Fetch and parse a release.  Works when the page is served over http(s);
+ * browsers block fetch from file:// pages, where apps should instead use
+ * `readReleaseFile` with a file picker or drop target.
+ * @param {string} [url]
+ */
+async function fetchRelease(url = DEFAULT_RELEASE_URL) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Could not load ${url}: HTTP ${resp.status}`);
+  return parseRelease(await resp.text());
+}
+
+/** Parse a release from a `File`/`Blob` (file picker or drag-and-drop). */
+async function readReleaseFile(file) {
+  return parseRelease(await file.text());
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Consistency of the data models of a release with the collections that implement them.  For each model named in a `#!datamodels` block,
+ * the collections (and relation sets) that implement it are compared: the properties documented for them in `#!citeproperties`
+ * and the header lines of their `#!citedata` blocks.  Also found: collections that no `#!datamodels` row gives a model.
+ * Pure functions; no DOM access.
+ *
+ * A `URN` in `#!citecollections` may name the property that holds the URNs of the objects (`urn:cite2:hmt:vaquires.v1.sheet:`) as well
+ * as the collection (see `collectionOfRowUrn`); the data of such a collection has no `urn` column but one named for that property.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/**
+ * @typedef {Object} Finding
+ * @property {string} kind     Short code of the kind of inconsistency, e.g. `header-undocumented`.
+ * @property {string} subject  The collection or property it is about, or "" if it is about the model as a whole.
+ * @property {string} message
+ */
+
+/**
+ * @typedef {Object} Implementer
+ * @property {string} urn           Collection URN (or relation set URN).
+ * @property {'collection' | 'relation set' | 'undocumented'} kind
+ * @property {string} description   From `#!citecollections` (or the label of the relation set); "" if none.
+ * @property {string[]} properties  Names of the properties documented in `#!citeproperties`.
+ * @property {string[][]} headers   The distinct header lines of its data (relation sets: the header of the table).
+ */
+
+/**
+ * @typedef {Object} ModelCheck
+ * @property {string} model
+ * @property {Implementer[]} implementers
+ * @property {Finding[]} findings
+ */
+
+/**
+ * @typedef {Object} NoModel
+ * @property {string} urn
+ * @property {string} description
+ * @property {string[]} where  Where the release mentions it: `citecollections`, `citeproperties`, `citedata`.
+ */
+
+/**
+ * @typedef {Object} DataModelCheck
+ * @property {ModelCheck[]} models   In the order of the first mention in `#!datamodels`.
+ * @property {NoModel[]} noModel     Collections no `#!datamodels` row names.
+ * @property {number} collections    Collections of the release.
+ * @property {number} findings       Inconsistencies in all.
+ */
+
+/** @param {string[]} a @param {string[]} b */
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** @param {string[]} names @param {number} max */
+const listOf = (names, max = 6) => names.length > max ? `${names.slice(0, max).join(', ')}, and ${names.length - max} more` : names.join(', ');
+
+/**
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {DataModelCheck}
+ */
+function checkDataModels(release) {
+  /** Collections documented in `#!citecollections`: description, and the property that holds the object URNs if the `URN` names one. */
+  /** @type {Map<string, {description: string, idProperty: string}>} */
+  const documented = new Map();
+  for (const c of release.collections()) {
+    const k = collectionOfRowUrn(c.urn);
+    documented.set(k.collection, { description: c.description, idProperty: k.property });
+  }
+  /** Properties by collection. @type {Map<string, {name: string, type: string}[]>} */
+  const propsOf = new Map();
+  for (const p of release.properties()) {
+    const k = collectionOfRowUrn(p.urn);
+    if (!k.property) continue;
+    const list = propsOf.get(k.collection) ?? [];
+    list.push({ name: k.property, type: p.type.trim() });
+    propsOf.set(k.collection, list);
+  }
+  /** Distinct header lines by collection, from `#!citedata`: the column holding the object URNs is `urn`, or named for the property the collection's `URN` names. @type {Map<string, string[][]>} */
+  const headersOf = new Map();
+  for (const block of release.citeData()) {
+    /** @type {Set<string>} */ const cols = new Set();
+    for (const row of block.rows) {
+      for (const field of block.header) {
+        if (field.toLowerCase() !== 'urn' && ![...documented.values()].some(d => d.idProperty === field)) continue;
+        const c = collectionOfObject(row[field] ?? '');
+        if (c) cols.add(c);
+      }
+    }
+    for (const c of cols) {
+      const list = headersOf.get(c) ?? [];
+      if (!list.some(h => sameList(h, block.header))) list.push(block.header);
+      headersOf.set(c, list);
+    }
+  }
+  const relSets = new Map(release.relationSets().map(r => [r.urn, r]));
+
+  // every collection of the release, and where it is mentioned
+  /** @type {Map<string, Set<string>>} */
+  const mentions = new Map();
+  /** @param {string} urn @param {string} where */
+  const mention = (urn, where) => { const s = mentions.get(urn) ?? new Set(); s.add(where); mentions.set(urn, s); };
+  for (const c of documented.keys()) mention(c, 'citecollections');
+  for (const c of propsOf.keys()) mention(c, 'citeproperties');
+  for (const c of headersOf.keys()) mention(c, 'citedata');
+
+  /** @param {string} urn @returns {Implementer} */
+  const implementerOf = urn => {
+    const rs = relSets.get(urn);
+    if (!documented.has(urn) && !propsOf.has(urn) && !headersOf.has(urn) && rs) {
+      return { urn, kind: 'relation set', description: rs.label, properties: [], headers: [rs.header] };
+    }
+    if (!mentions.has(urn)) return { urn, kind: 'undocumented', description: '', properties: [], headers: [] };
+    return {
+      urn, kind: 'collection', description: documented.get(urn)?.description ?? '',
+      properties: (propsOf.get(urn) ?? []).map(p => p.name), headers: headersOf.get(urn) ?? [],
+    };
+  };
+
+  // the models, with the collections that implement each
+  /** @type {Map<string, string[]>} */
+  const implementersOf = new Map();
+  /** @type {Set<string>} */ const withModel = new Set();
+  /** @type {Map<string, Finding[]>} */
+  const early = new Map();
+  /** @type {Set<string>} */ const seenRows = new Set();
+  for (const d of release.dataModels()) {
+    const urn = collectionOfRowUrn(d.collection).collection;
+    const key = `${urn}|${d.model}`;
+    const list = implementersOf.get(d.model) ?? [];
+    if (seenRows.has(key)) {
+      early.set(d.model, [...(early.get(d.model) ?? []), { kind: 'duplicate-row', subject: urn, message: `${urn} is given this model by more than one row of the datamodels block` }]);
+      continue;
+    }
+    seenRows.add(key);
+    list.push(urn);
+    implementersOf.set(d.model, list);
+    withModel.add(urn);
+  }
+
+  /** @type {ModelCheck[]} */
+  const models = [];
+  let findingCount = 0;
+  for (const [model, urns] of implementersOf) {
+    const implementers = urns.map(implementerOf);
+    /** @type {Finding[]} */
+    const findings = [...(early.get(model) ?? [])];
+    const cols = implementers.filter(i => i.kind === 'collection');
+    for (const i of implementers) {
+      if (i.kind === 'undocumented') findings.push({ kind: 'undocumented-collection', subject: i.urn, message: `${i.urn} is given this model, but is not a collection or relation set the release documents` });
+    }
+    for (const i of cols) {
+      const docNames = new Set(i.properties);
+      if (!i.headers.length) { findings.push({ kind: 'no-data', subject: i.urn, message: `${i.urn} has no data (no #!citedata block)` }); continue; }
+      if (i.headers.length > 1) findings.push({ kind: 'multiple-headers', subject: i.urn, message: `${i.urn} has ${i.headers.length} different header lines in its data blocks: ${i.headers.map(h => h.join('|')).join('  /  ')}` });
+      const inHeader = new Set(i.headers.flat());
+      if (!docNames.size) { findings.push({ kind: 'no-properties', subject: i.urn, message: `${i.urn} has data but no properties documented in #!citeproperties` }); continue; }
+      const undocumented = [...inHeader].filter(h => !docNames.has(h));
+      if (undocumented.length) findings.push({ kind: 'header-undocumented', subject: i.urn, message: `${i.urn}: columns of the header not documented in #!citeproperties: ${listOf(undocumented)}` });
+      const absent = [...docNames].filter(p => !inHeader.has(p));
+      if (absent.length) findings.push({ kind: 'property-not-in-header', subject: i.urn, message: `${i.urn}: properties documented in #!citeproperties that are not columns of the header: ${listOf(absent)}` });
+    }
+    // across the collections of the model
+    if (cols.length > 1) {
+      const withProps = cols.filter(i => i.properties.length);
+      const propNames = [...new Set(withProps.flatMap(i => i.properties))];
+      for (const name of propNames) {
+        const missing = withProps.filter(i => !i.properties.includes(name));
+        if (missing.length) findings.push({ kind: 'property-differs', subject: name, message: `property “${name}” is documented for ${withProps.length - missing.length} of ${withProps.length} collections; not for ${listOf(missing.map(i => i.urn))}` });
+        const types = new Map();
+        for (const i of withProps) {
+          const t = (propsOf.get(i.urn) ?? []).find(p => p.name === name)?.type;
+          if (t !== undefined) types.set(t, [...(types.get(t) ?? []), i.urn]);
+        }
+        if (types.size > 1) findings.push({ kind: 'type-differs', subject: name, message: `property “${name}” has different types: ${[...types].map(([t, us]) => `${t || '(none)'} for ${listOf(us, 3)}`).join('; ')}` });
+      }
+      const withData = cols.filter(i => i.headers.length === 1);
+      const colNames = [...new Set(withData.flatMap(i => i.headers[0]))];
+      for (const name of colNames) {
+        const missing = withData.filter(i => !i.headers[0].includes(name));
+        if (missing.length) findings.push({ kind: 'column-differs', subject: name, message: `column “${name}” is in the header of ${withData.length - missing.length} of ${withData.length} collections; not in that of ${listOf(missing.map(i => i.urn))}` });
+      }
+      /** Collections that have the same columns in another order. @type {Map<string, Implementer[]>} */
+      const bySet = new Map();
+      for (const i of withData) { const k = [...i.headers[0]].sort().join('|'); bySet.set(k, [...(bySet.get(k) ?? []), i]); }
+      for (const group of bySet.values()) {
+        const orders = new Map();
+        for (const i of group) { const k = i.headers[0].join('|'); orders.set(k, [...(orders.get(k) ?? []), i.urn]); }
+        if (orders.size > 1) findings.push({ kind: 'order-differs', subject: '', message: `same columns, different order: ${[...orders].map(([h, us]) => `${h} (${listOf(us, 3)})`).join('  /  ')}` });
+      }
+    }
+    // relation sets of the model
+    const sets = implementers.filter(i => i.kind === 'relation set');
+    if (sets.length > 1) {
+      /** @type {Map<string, string[]>} */
+      const byHeader = new Map();
+      for (const i of sets) { const k = i.headers[0].join('|'); byHeader.set(k, [...(byHeader.get(k) ?? []), i.urn]); }
+      if (byHeader.size > 1) findings.push({ kind: 'relation-header-differs', subject: '', message: `relation sets with different header lines: ${[...byHeader].map(([h, us]) => `${h} (${listOf(us, 3)})`).join('  /  ')}` });
+    }
+    findingCount += findings.length;
+    models.push({ model, implementers, findings });
+  }
+
+  /** @type {NoModel[]} */
+  const noModel = [];
+  for (const [urn, where] of mentions) {
+    if (!withModel.has(urn)) noModel.push({ urn, description: documented.get(urn)?.description ?? '', where: [...where] });
+  }
+  return { models, noModel, collections: mentions.size, findings: findingCount };
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * What the address of a page can say, shared by the apps that open at a text, a page or an image:
+ * optional query parameters (`?name=value`, never a `#` fragment), each a URN.
+ *
+ *   text   a CTS URN: a passage or range of a text (`urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10`),
+ *          in the text apps also a version or one of its texts (`…msA.normalized:`).
+ *   page   a CITE2 URN of a page of a codex (`urn:cite2:hmt:msA.v1:12r`).
+ *   image  a CITE2 URN of an image (`urn:cite2:hmt:vaimg.2017a:VA012RN_0013`); the images app also
+ *          takes the URN of an image collection.
+ *
+ * The functions that read and format are pure.  `setQuery` changes the address of the page without
+ * reloading it, so a copy of the address is a bookmark; where the browser does not allow that (for
+ * some pages opened from a file) it does nothing and returns false.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The names of the parameters that hold a URN. */
+const PARAM_NAMES = /** @type {const} */ (['text', 'page', 'image']);
+
+/**
+ * The values of the named parameters in a query string; null for one that is missing or empty.
+ * @template {string} K
+ * @param {string} search  e.g. `location.search`
+ * @param {readonly K[]} [names]
+ * @returns {Record<K, string | null>}
+ */
+function readParams(search, names = /** @type {readonly K[]} */ (/** @type {unknown} */ (PARAM_NAMES))) {
+  const q = new URLSearchParams((search ?? '').replace(/^\?/, ''));
+  /** @type {Record<string, string | null>} */
+  const out = {};
+  for (const name of names) out[name] = q.get(name)?.trim() || null;
+  return /** @type {Record<K, string | null>} */ (out);
+}
+
+/**
+ * Query string for the given parameters, in the order given, without the empty ones: `?page=urn:cite2:hmt:msA.v1:12r`,
+ * or the empty string when none is left.  URN punctuation (`:` `@` `,`) is left readable.
+ * @param {Record<string, string | number | null | undefined>} params
+ */
+function formatQuery(params) {
+  const parts = [];
+  for (const [name, value] of Object.entries(params)) {
+    if (value === null || value === undefined || value === '') continue;
+    const v = encodeURIComponent(String(value)).replace(/%3A/gi, ':').replace(/%40/g, '@').replace(/%2C/g, ',');
+    parts.push(`${name}=${v}`);
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/**
+ * Put these parameters in the address of the page (and nothing else: no `#`), as a new entry of the
+ * history or, with `replace`, in place of the current one.
+ * @param {Record<string, string | number | null | undefined>} params
+ * @param {boolean} [replace]
+ * @returns {boolean}  False if the browser would not change the address.
+ */
+function setQuery(params, replace = false) {
+  const url = location.pathname + formatQuery(params);
+  if (url === location.pathname + location.search && !location.hash) return true;
+  try {
+    if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Carrying a release that was dropped on an app (or chosen with its file picker) to the apps its links open.  A file
+ * has no address that another page could fetch, so the data itself goes from tab to tab with `postMessage`:
+ *
+ * - An app that holds a dropped release opens its links with `openApp` (the link click is taken over by app-links.js),
+ *   keeping the new window's link back to the opener, and remembers the window.
+ * - An app that starts with an opener (`window.opener`) asks it for a release (`loadRelease`).  The opener answers a
+ *   window it opened itself, with the text and the file name, or with nothing if it has none; the new app then reads
+ *   that release instead of fetching the default one.  It becomes a holder too, so its own links carry the release on.
+ * - An app that holds no dropped release changes nothing: its links open without an opener (as plain `noopener`
+ *   links), the new app has no opener, asks nothing and loads the default release as before.
+ *
+ * Messages are only taken from the window that opened this one (when asking) or from windows this one opened (when
+ * answering); the text goes through the usual release parser.  Works between `file://` pages, web servers and GitHub
+ * Pages alike (`postMessage` does not need the pages to share an origin).  Nothing is stored.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+const RS_REQUEST = 'hmt-release-request';
+const RS_DATA = 'hmt-release';
+/** How long a window that has an opener waits for its answer (ms). */
+const RS_WAIT = 2500;
+
+/** @type {{name: string, text: string} | null} */
+let rsShared = null;
+/** @type {Set<Window>} */
+const rsChildren = new Set();
+let rsListening = false;
+
+/** The release that was dropped here, or passed on by the app that opened this one (null if none). */
+function sharedRelease() { return rsShared; }
+
+/**
+ * Remember a dropped release, so that links carry it, and show its name in the header.
+ * @param {string} name  File name.
+ * @param {string} text  The release.
+ */
+function setSharedRelease(name, text) {
+  rsShared = { name, text };
+  if (typeof document !== 'undefined') rsBadge(name);
+}
+
+/** Show (or update) the name of the shared release in the header (`.appmeta`). @param {string} name */
+function rsBadge(name) {
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  let b = /** @type {HTMLElement | null} */ (document.getElementById('shared-release'));
+  if (!b) {
+    b = document.createElement('span');
+    b.id = 'shared-release';
+    b.style.fontWeight = '600';
+    b.title = 'This app uses a release that was dropped on it (or on the app that opened it), not the default one. Links to other apps carry it along.';
+    meta.insertBefore(b, meta.querySelector('.linkswitch') || meta.querySelector('.version'));
+  }
+  b.textContent = `Release: ${name}`;
+}
+
+/**
+ * Parse a release from a dropped or chosen file and keep it for the links.  Use instead of `readReleaseFile`.
+ * @param {File | Blob} file
+ */
+async function readDroppedRelease(file) {
+  const text = await file.text();
+  const release = parseRelease(text);
+  setSharedRelease(/** @type {File} */ (file).name || 'release', text);
+  return release;
+}
+
+/** Answer the windows this one opened when they ask for the release. */
+function rsListen() {
+  if (rsListening) return;
+  rsListening = true;
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.type !== RS_REQUEST) return;
+    const from = /** @type {Window} */ (e.source);
+    if (!from || !rsChildren.has(from)) return;
+    try {
+      from.postMessage(rsShared ? { type: RS_DATA, name: rsShared.name, text: rsShared.text } : { type: RS_DATA }, '*');
+    } catch (err) { /* the window is gone */ }
+  });
+}
+
+/**
+ * Open an app in a new tab.  With a shared release the new tab keeps its opener and will be given the release; without
+ * one it opens as a plain `noopener` tab.
+ * @param {string} href
+ * @returns {Window | null}
+ */
+function openApp(href) {
+  if (rsShared) {
+    const w = window.open(href, '_blank');
+    if (w) { rsChildren.add(w); rsListen(); return w; }
+  }
+  return window.open(href, '_blank', 'noopener');
+}
+
+/**
+ * Ask the window that opened this one for its release.
+ * @param {number} [wait]  Milliseconds to wait for the answer.
+ * @returns {Promise<{name: string, text: string} | null>}  Null if there is no opener, it has none, or it does not answer.
+ */
+function requestSharedRelease(wait = RS_WAIT) {
+  if (typeof window === 'undefined' || !window.opener || window.opener === window || window.opener.closed) return Promise.resolve(null);
+  const opener = window.opener;
+  return new Promise(resolve => {
+    /** @type {any} */ let timer = 0;
+    /** @param {MessageEvent} e */
+    const onMessage = e => {
+      if (e.source !== opener) return;
+      const d = e.data;
+      if (!d || d.type !== RS_DATA) return;
+      finish(typeof d.name === 'string' && typeof d.text === 'string' && d.text ? { name: d.name, text: d.text } : null);
+    };
+    /** @param {{name: string, text: string} | null} v */
+    const finish = v => { clearTimeout(timer); window.removeEventListener('message', onMessage); resolve(v); };
+    window.addEventListener('message', onMessage);
+    timer = setTimeout(() => finish(null), wait);
+    try { opener.postMessage({ type: RS_REQUEST }, '*'); } catch (e) { finish(null); }
+  });
+}
+
+/**
+ * Load the release at startup: the one the opening app holds, if there is one, else the default release.  Use instead
+ * of `fetchRelease()`.
+ */
+async function loadRelease() {
+  const given = await requestSharedRelease();
+  if (given) {
+    try {
+      const release = parseRelease(given.text);
+      setSharedRelease(given.name, given.text);
+      return release;
+    } catch (e) { /* not a release after all: use the default one */ }
+  }
+  return fetchRelease();
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Links from one app to another.  The apps are single files that can sit together in a folder (opened from the file
+ * system or a web server) or be used on GitHub Pages.  By default a link is relative (`manuscripts.html?text=…`), which
+ * finds the other app next to this one; the switch "Relative links" in the header of an app turns that off, and the
+ * links then go to the apps on GitHub Pages.  The choice is remembered in the browser when it lets the page keep it, and
+ * is shared by the apps (and tabs) that can read it.
+ *
+ * A link is made with `appLink(anchor, 'manuscripts', {text: urn})`, which sets its address now and again whenever the
+ * switch changes; `appUrl` gives just an address (for `window.open`, say).  Including this file in an app also adds the
+ * switch to its header (`.appmeta`).
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+
+/** The apps on GitHub Pages. */
+const APP_SITE = 'https://neelsmith.github.io/hmt-apps/';
+
+const AL_KEY = 'hmt-apps.relative-links';
+let alRelative = true;
+
+/**
+ * Address of an app.
+ * @param {string} name  App name without `.html`, e.g. `codices`.
+ * @param {Record<string, string | number | null | undefined>} [params]  Query-string parameters.
+ * @param {boolean} [relative]  Relative to the page (default) or the one on GitHub Pages.
+ */
+function appHref(name, params = {}, relative = true) {
+  return (relative ? '' : APP_SITE) + `${name}.html` + formatQuery(params);
+}
+
+/** Do links now use relative addresses? */
+function relativeLinks() { return alRelative; }
+
+/** Address of an app under the current setting. @param {string} name @param {Record<string, string | number | null | undefined>} [params] */
+function appUrl(name, params = {}) { return appHref(name, params, alRelative); }
+
+/**
+ * Point a link at an app, and keep it right when the switch is changed.
+ * @param {HTMLAnchorElement} a
+ * @param {string} name
+ * @param {Record<string, string | number | null | undefined>} [params]
+ * @returns {HTMLAnchorElement}
+ */
+function appLink(a, name, params = {}) {
+  a.dataset.hmtApp = name;
+  a.dataset.hmtParams = JSON.stringify(params);
+  a.href = appUrl(name, params);
+  return a;
+}
+
+/** Set the address of every app link of the page again. */
+function alRefresh() {
+  for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[data-hmt-app]'))) {
+    a.href = appUrl(/** @type {string} */ (a.dataset.hmtApp), JSON.parse(a.dataset.hmtParams || '{}'));
+  }
+}
+
+/**
+ * Change the setting, redo the links of the page, and (unless `remember` is false) keep it in the browser.
+ * @param {boolean} on
+ * @param {boolean} [remember]
+ */
+function setRelativeLinks(on, remember = true) {
+  alRelative = on;
+  if (typeof document !== 'undefined') alRefresh();
+  if (remember) { try { localStorage.setItem(AL_KEY, on ? '1' : '0'); } catch (e) { /* the browser does not keep it */ } }
+}
+
+/** Read the remembered setting, if the browser has one. */
+function alStored() {
+  try { const v = localStorage.getItem(AL_KEY); return v === '0' ? false : v === '1' ? true : null; } catch (e) { return null; }
+}
+
+/** Put the switch "Relative links" in the header of the app and read the remembered setting. */
+function initLinkSwitch() {
+  const stored = alStored();
+  if (stored !== null) alRelative = stored;
+  const meta = document.querySelector('.appmeta');
+  if (!meta) return;
+  const st = document.createElement('style');
+  st.textContent = '.linkswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .linkswitch input { margin: 0; }';
+  document.head.appendChild(st);
+  const label = document.createElement('label');
+  label.className = 'linkswitch';
+  label.title = 'On: links to other apps find them in the same folder (or on the same site). Off: links go to the apps on GitHub Pages.';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = alRelative;
+  box.addEventListener('change', () => setRelativeLinks(box.checked));
+  label.append(box, 'Relative links');
+  const version = meta.querySelector('.version');
+  meta.insertBefore(label, version);
+  window.addEventListener('storage', e => {
+    if (e.key === AL_KEY && e.newValue !== null) { box.checked = e.newValue === '1'; setRelativeLinks(box.checked, false); }
+  });
+  alRefresh();
+}
+
+/**
+ * With a dropped release, a plain click on an app link opens the app so that it can be given the release (see
+ * release-share.js).  Other clicks (new tab by middle or modifier click, "open in a new tab" from the menu) open the
+ * plain link, without the release; with no dropped release nothing is taken over.
+ */
+function alClick(/** @type {MouseEvent} */ e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target instanceof Element ? /** @type {HTMLAnchorElement | null} */ (e.target.closest('a[data-hmt-app]')) : null;
+  if (!a || !sharedRelease()) return;
+  e.preventDefault();
+  openApp(a.href);
+}
+
+if (typeof document !== 'undefined') {
+  initLinkSwitch();
+  document.addEventListener('click', alClick);
+}
+
+</script>
+<script>
+// Browser UI for "Data model check": the data models of a release against the collections that implement them, and the
+// collections that have no model.  Uses the shared sources inlined ahead of this file (see index.html).  The app has no parameters.
+(function () {
+  const $ = id => document.getElementById(id);
+  const n = x => x.toLocaleString('en');
+  const plural = (x, one, many) => `${n(x)} ${x === 1 ? one : many}`;
+  function setStatus(msg) { $('status').textContent = msg; }
+
+  /** @type {DataModelCheck | null} */ let result = null;
+
+  /** @param {string} tag @param {string} [cls] @param {string} [text] */
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /** The models, each a folding box; with the checkbox, only those with findings. */
+  function showModels() {
+    const box = $('models');
+    box.textContent = '';
+    const only = $('only-bad').checked;
+    const shown = result.models.filter(m => !only || m.findings.length);
+    if (!shown.length) box.appendChild(el('p', 'note', only ? 'Every data model is consistent.' : 'The release has no #!datamodels block.'));
+    for (const m of shown) {
+      const d = el('details', 'model');
+      d.open = m.findings.length > 0 && only;
+      const s = el('summary', '', m.model);
+      s.appendChild(el('span', 'n', plural(m.implementers.length, 'collection', 'collections')));
+      s.appendChild(el('span', m.findings.length ? 'badge bad' : 'badge', m.findings.length ? plural(m.findings.length, 'finding', 'findings') : 'consistent'));
+      d.appendChild(s);
+      if (m.findings.length) {
+        const ul = el('ul', 'findings');
+        for (const f of m.findings) {
+          const li = el('li');
+          li.append(el('span', 'k', f.kind), f.message);
+          ul.appendChild(li);
+        }
+        d.appendChild(ul);
+      }
+      const t = el('table');
+      const hr = el('tr');
+      for (const h of ['Collection', 'Kind', 'Description', 'Properties', 'Header line']) hr.appendChild(el('th', '', h));
+      t.appendChild(hr);
+      for (const i of m.implementers) {
+        const tr = el('tr');
+        tr.appendChild(el('td')).appendChild(el('code', '', i.urn));
+        tr.appendChild(el('td', '', i.kind));
+        tr.appendChild(el('td', '', i.description));
+        tr.appendChild(el('td', '', i.kind === 'collection' ? String(i.properties.length) : ''));
+        const hd = el('td');
+        i.headers.forEach(h => hd.appendChild(el('div')).appendChild(el('code', '', h.join('|'))));
+        tr.appendChild(hd);
+        t.appendChild(tr);
+      }
+      d.appendChild(t);
+      box.appendChild(d);
+    }
+  }
+
+  function start(release) {
+    $('drop').hidden = true;
+    result = checkDataModels(release);
+    $('app').hidden = false;
+    const bad = result.models.filter(m => m.findings.length).length;
+    $('intro').textContent = `${plural(result.models.length, 'data model', 'data models')} for ${plural(result.collections, 'collection', 'collections')}: ` +
+      `${plural(result.findings, 'finding', 'findings')} in ${plural(bad, 'model', 'models')}; ${plural(result.noModel.length, 'collection has', 'collections have')} no data model.`;
+    showModels();
+    const ul = $('nomodel');
+    ul.textContent = '';
+    $('nomodel-head').textContent = `Collections without a data model (${n(result.noModel.length)})`;
+    if (!result.noModel.length) ul.appendChild(el('li', '', 'Every collection has a data model.'));
+    for (const c of result.noModel) {
+      const li = el('li');
+      li.appendChild(el('code', '', c.urn));
+      li.append(c.description ? ` ${c.description}` : '');
+      li.appendChild(el('span', 'n', `(in ${c.where.map(w => '#!' + w).join(', ')})`));
+      ul.appendChild(li);
+    }
+    setStatus(`${release.library.name}: ${plural(result.findings, 'finding', 'findings')}, ${plural(result.noModel.length, 'collection', 'collections')} without a data model`);
+  }
+
+  $('only-bad').addEventListener('change', () => { if (result) showModels(); });
+
+  function showProblem(msg) {
+    setStatus('');
+    $('problem').textContent = msg;
+    $('drop').hidden = false;
+  }
+
+  async function loadFile(file) {
+    setStatus(`Reading ${file.name}…`);
+    try { start(await readDroppedRelease(file)); }
+    catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
+  }
+
+  $('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+  window.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
+  window.addEventListener('dragleave', () => document.body.classList.remove('dragging'));
+  window.addEventListener('drop', e => {
+    e.preventDefault(); document.body.classList.remove('dragging');
+    if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+  });
+
+  (async function init() {
+    try { start(await loadRelease()); }
+    catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
+  })();
+})();
+
+</script>
+</body>
+</html>

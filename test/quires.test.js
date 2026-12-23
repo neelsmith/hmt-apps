@@ -1,0 +1,73 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseRelease, collectionOfRowUrn } from '../src/hmt-release.js';
+import { quireAnalyses, splitSheetId, QUIRE_MODEL } from '../src/quires.js';
+
+const CEX = `#!datamodels
+Collection|Model|Label|Description
+urn:cite2:hmt:msA.v1:|urn:cite2:hmt:datamodels.v1:codexmodel|Codex|x
+urn:cite2:hmt:vaquires.v1:|urn:cite2:hmt:quiremodel.v1:|Model of a quire analysis|Quire analysis of the Venetus A
+urn:cite2:hmt:otherquires.v1:|urn:cite2:hmt:quiremodel.v1|Model of a quire analysis|No final colon, no codex
+#!citecollections
+URN|Description|Labelling property|Ordering property|License
+urn:cite2:hmt:msA.v1:|Venetus A manuscript|urn:cite2:hmt:msA.v1.label:|urn:cite2:hmt:msA.v1.sequence:|CC
+urn:cite2:hmt:vaquires.v1.sheet:|Quire analysis of Venetus A|urn:cite2:hmt:vaquires.v1.sheet:|urn:cite2:hmt:vaquires.v1.sequence:|CC
+urn:cite2:hmt:otherquires.v1:|Quire analysis of another manuscript|urn:cite2:hmt:otherquires.v1.sheet:||CC
+#!citedata
+sequence|urn|rv|label|image
+1|urn:cite2:hmt:msA.v1:12r|recto|Venetus A, folio 12, recto|urn:cite2:hmt:vaimg.2017a:I1
+#!citedata
+sheet|gathertype|extrecto|intverso|intrecto|extverso|sequence
+urn:cite2:hmt:vaquires.v1:1.2|bifolio|urn:cite2:hmt:msA.v1:13r|urn:cite2:hmt:msA.v1:13v|urn:cite2:hmt:msA.v1:18r|urn:cite2:hmt:msA.v1:18v|2
+urn:cite2:hmt:vaquires.v1:1.1|bifolio|urn:cite2:hmt:msA.v1:12r|urn:cite2:hmt:msA.v1:12v|urn:cite2:hmt:msA.v1:19r|urn:cite2:hmt:msA.v1:19v|1
+urn:cite2:hmt:vaquires.v1:2.1|bifolio|urn:cite2:hmt:msA.v1:20r|||urn:cite2:hmt:msA.v1:27v|3
+urn:cite2:hmt:vaquires.v1:oops|bifolio|||||4
+#!citedata
+urn|gathertype
+urn:cite2:hmt:otherquires.v1:10.1|bifolio
+urn:cite2:hmt:otherquires.v1:9.1|bifolio
+`;
+
+test('splitSheetId: the quire is the part before the first period', () => {
+  assert.deepEqual(splitSheetId('3.4'), { quire: '3', sheet: '4' });
+  assert.deepEqual(splitSheetId('12.1.b'), { quire: '12', sheet: '1.b' });
+  assert.equal(splitSheetId('oops'), null);
+  assert.equal(QUIRE_MODEL, 'urn:cite2:hmt:quiremodel.v1:');
+});
+
+test('collectionOfRowUrn: a property URN names its collection; a collection URN is its own', () => {
+  assert.deepEqual(collectionOfRowUrn('urn:cite2:hmt:vaquires.v1.sheet:'), { collection: 'urn:cite2:hmt:vaquires.v1:', property: 'sheet' });
+  assert.deepEqual(collectionOfRowUrn('urn:cite2:hmt:vaquires.v1:'), { collection: 'urn:cite2:hmt:vaquires.v1:', property: '' });
+  assert.deepEqual(collectionOfRowUrn('urn:cite2:citebl:burney86pages.v1.urn:'), { collection: 'urn:cite2:citebl:burney86pages.v1:', property: 'urn' });
+});
+
+test('quireAnalyses: collections that follow the quire model, with their quires in the order of the data', () => {
+  const list = quireAnalyses(parseRelease(CEX));
+  assert.deepEqual(list.map(a => a.urn).sort(), ['urn:cite2:hmt:otherquires.v1:', 'urn:cite2:hmt:vaquires.v1:']);
+  const va = list.find(a => a.urn === 'urn:cite2:hmt:vaquires.v1:');
+  assert.equal(va.manuscript, 'Venetus A manuscript', 'named for the codex of the pages the sheets are made of');
+  assert.equal(va.description, 'Quire analysis of Venetus A');
+  assert.deepEqual(va.quires.map(q => q.label), ['Quire 1', 'Quire 2']);
+  assert.deepEqual(va.quires[0].sheets.map(s => s.id), ['1.1', '1.2'], 'sheets in the order of `sequence`');
+  assert.equal(va.quires[0].sheets[0].type, 'bifolio');
+  assert.equal(va.sheets, 3);
+  assert.deepEqual(va.problems, ['urn:cite2:hmt:vaquires.v1:oops']);
+  const other = list.find(a => a.urn === 'urn:cite2:hmt:otherquires.v1:');
+  assert.equal(other.manuscript, 'Quire analysis of another manuscript', 'no codex: the description');
+  assert.deepEqual(other.quires.map(q => q.id), ['10', '9'], 'no sequence: the order of the data, not numeric order');
+});
+
+test('quireAnalyses: a release with no quire model has none', () => {
+  assert.deepEqual(quireAnalyses(parseRelease('#!cexversion\n3.0\n')), []);
+});
+
+const REAL = new URL('../scratch/hmt-2026o.cex', import.meta.url);
+test('real archive: the Venetus A quires', { skip: !existsSync(REAL) }, () => {
+  const va = quireAnalyses(parseRelease(readFileSync(REAL, 'utf8'))).find(a => /Venetus A/.test(a.manuscript));
+  assert.ok(va);
+  assert.deepEqual(va.problems, []);
+  assert.equal(va.quires[0].label, 'Quire 1');
+  assert.ok(va.quires.every(q => q.sheets.length > 0 && q.sheets.every(s => s.quire === q.id)));
+  assert.equal(va.sheets, va.quires.reduce((t, q) => t + q.sheets.length, 0));
+});

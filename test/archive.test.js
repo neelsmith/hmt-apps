@@ -181,3 +181,31 @@ test('assembleArchive: each Venetus A collection file follows its own header, af
   assert.equal(none.report.parts.length, 15);
   assert.ok(none.report.warnings.some(w => /venetusAcollections\/: no CEX files found/.test(w)));
 });
+
+test('assembleArchive: each quires file follows its own header, last', async () => {
+  const hdr = n => `#!citecollections\nURN|Description|Labelling property|Ordering property|License\nurn:cite2:hmt:${n}.v1:|${n}|||x\n`;
+  const files = {
+    ...ARCHIVE,
+    'venetusAcollections/similes.cex': 'urn|label\nurn:cite2:hmt:similes.v1:1|bee\n',
+    'venetusAcollections/headers/similes-header.cex': hdr('similes'),
+    'quires/vaquires.cex': 'sheet|gathertype\nurn:cite2:hmt:vaquires.v1:1.1|bifolio\n',
+    'quires/headers/vaquires-headers.cex': hdr('vaquires'),     // -headers is accepted
+    'quires/loose.cex': 'x|y\n1|2\n',
+    'quires/headers/lone-header.cex': hdr('lone'),
+  };
+  const { cex, report } = await assembleArchive({ archive: memorySource(files), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.equal(report.parts.at(-1).n, 18);
+  assert.equal(report.parts.at(-1).name, 'Quires');
+  assert.equal(report.quires, 1);
+  const i = cex.indexOf('urn:cite2:hmt:vaquires.v1:|vaquires');
+  assert.ok(i > cex.indexOf('urn:cite2:hmt:similes.v1:1|bee'), 'after the Venetus A collections');
+  assert.equal(cex.slice(cex.lastIndexOf('#!citecollections', i)), [
+    '#!citecollections', 'URN|Description|Labelling property|Ordering property|License', 'urn:cite2:hmt:vaquires.v1:|vaquires|||x', '',
+    '#!citedata', 'sheet|gathertype', 'urn:cite2:hmt:vaquires.v1:1.1|bifolio', '', ''].join('\n'));
+  assert.ok(report.warnings.some(w => /quires\/loose\.cex: no quires\/headers\/loose-header\.cex/.test(w)));
+  assert.ok(report.warnings.some(w => /quires\/headers\/lone-header\.cex: no quires\/lone\.cex/.test(w)));
+  assert.ok(!cex.includes('lone.v1'));
+  const none = await assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.equal(none.report.quires, 0);
+  assert.ok(none.report.warnings.some(w => /quires\/: no CEX files found/.test(w)));
+});

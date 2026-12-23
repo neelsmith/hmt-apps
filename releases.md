@@ -4,8 +4,12 @@
 
 
 
-Current version:  **0.28.0**
+Current version:  **0.29.0**
 
+**0.29.0**, *?*:
+
+- adds new `quires.html` app
+- adds new `datamodelcheck.html` app
 
 **0.28.0**, *Dec. 23, 2026*:
 
@@ -250,6 +254,13 @@ Current version:  **0.28.0**
 - Links to other apps now carry custom data sets with them.
 
 **0.1.0**, *Nov. 28, 2026*: interleaved view of text passages and documentary images.
+
+
+
+### `quires.html`
+
+**0.1.0**, *Dec. 23, 2026*: initial release.
+
 
 ## Apps starting from  images
 
@@ -667,6 +678,9 @@ Current version:  **0.28.0**
 **0.1.0**, *Dec. 2, 2026*:  Initial release. Light table view of HMT MOM errors in a release dataset.
 
 
+### `datamodelcheck.html`
+
+**0.1.0**, *Dec. 23, 2026*: initial release.
 
 
 

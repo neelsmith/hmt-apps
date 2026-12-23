@@ -86,6 +86,18 @@ export function collectionOfObject(urn) {
 }
 
 /**
+ * The collection a `URN` of a `#!citecollections` row belongs to, and the property it names, if it names one.  The row's `URN` is
+ * the property that holds the URNs of the collection's objects (`urn:cite2:hmt:vaquires.v1.sheet:`), which belongs to the collection
+ * `urn:cite2:hmt:vaquires.v1:`; a collection-level URN is accepted too.
+ * @param {string} urn
+ * @returns {{collection: string, property: string}}  `property` is "" for a collection-level URN.
+ */
+export function collectionOfRowUrn(urn) {
+  const m = /^(urn:cite2:[^:]+:[^:.]+\.[^:.]+)(?:\.([^:.]+))?:$/.exec(urn.trim());
+  return m ? { collection: `${m[1]}:`, property: m[2] ?? '' } : { collection: urn.trim(), property: '' };
+}
+
+/**
  * Collection-level URN for a property-level URN, e.g.
  * `urn:cite2:citebl:burney86pages.v1.sequence:` gives
  * `urn:cite2:citebl:burney86pages.v1:`.  Null if not property-level.
