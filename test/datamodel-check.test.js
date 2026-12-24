@@ -72,7 +72,7 @@ test('checkDataModels: findings for the collections of a model, and across them'
   assert.equal(codex.implementers.length, 5, 'the duplicate row is not another collection');
   assert.deepEqual(kinds(codex), [
     'column-differs', 'column-differs', 'duplicate-row', 'header-undocumented', 'no-data',
-    'order-differs', 'property-differs', 'property-differs', 'property-not-in-header', 'type-differs', 'undocumented-collection',
+    'property-differs', 'property-differs', 'property-not-in-header', 'type-differs', 'undocumented-collection',
   ].sort());
   const msg = k => codex.findings.filter(f => f.kind === k).map(f => f.message).join('\n');
   assert.match(msg('header-undocumented'), /cc\.v1.*undocumented/);
@@ -117,4 +117,28 @@ test('real release: every model is checked and the collections without a model a
   for (const x of c.noModel) assert.ok(!modelled.has(x.urn), x.urn);
   assert.ok(c.models.every(m => m.implementers.length > 0));
   assert.ok(c.collections >= c.noModel.length);
+});
+
+test('checkDataModels: a collection whose data has no urn column, the object URNs being in a column named for a documented property', () => {
+  const c = checkDataModels(parseRelease(`#!datamodels
+Collection|Model|Label|Description
+urn:cite2:hmt:pageroi.v1:|urn:cite2:hmt:pagezones.v1:|Zones|Zones
+
+#!citecollections
+URN|Description|Labelling property|Ordering property|License
+urn:cite2:hmt:pageroi.v1:|Zones|urn:cite2:hmt:pageroi.v1.Label:||CC
+
+#!citeproperties
+Property|Label|Type|Authority list
+urn:cite2:hmt:pageroi.v1.PageZone:|Zone|Cite2Urn|
+urn:cite2:hmt:pageroi.v1.Folio:|Page|Cite2Urn|
+urn:cite2:hmt:pageroi.v1.Label:|Label|String|
+
+#!citedata
+PageZone|Folio|Label
+urn:cite2:hmt:pageroi.v1:1|urn:cite2:hmt:msA.v1:12r|x
+`));
+  const m = c.models.find(x => x.model === 'urn:cite2:hmt:pagezones.v1:');
+  assert.deepEqual(m.findings, []);
+  assert.deepEqual(m.implementers[0].headers, [['PageZone', 'Folio', 'Label']]);
 });

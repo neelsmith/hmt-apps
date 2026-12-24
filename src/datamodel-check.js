@@ -83,7 +83,7 @@ export function checkDataModels(release) {
     /** @type {Set<string>} */ const cols = new Set();
     for (const row of block.rows) {
       for (const field of block.header) {
-        if (field.toLowerCase() !== 'urn' && ![...documented.values()].some(d => d.idProperty === field)) continue;
+        if (field.toLowerCase() !== 'urn' && field !== block.urnColumn && ![...documented.values()].some(d => d.idProperty === field)) continue;
         const c = collectionOfObject(row[field] ?? '');
         if (c) cols.add(c);
       }
@@ -180,14 +180,6 @@ export function checkDataModels(release) {
       for (const name of colNames) {
         const missing = withData.filter(i => !i.headers[0].includes(name));
         if (missing.length) findings.push({ kind: 'column-differs', subject: name, message: `column “${name}” is in the header of ${withData.length - missing.length} of ${withData.length} collections; not in that of ${listOf(missing.map(i => i.urn))}` });
-      }
-      /** Collections that have the same columns in another order. @type {Map<string, Implementer[]>} */
-      const bySet = new Map();
-      for (const i of withData) { const k = [...i.headers[0]].sort().join('|'); bySet.set(k, [...(bySet.get(k) ?? []), i]); }
-      for (const group of bySet.values()) {
-        const orders = new Map();
-        for (const i of group) { const k = i.headers[0].join('|'); orders.set(k, [...(orders.get(k) ?? []), i.urn]); }
-        if (orders.size > 1) findings.push({ kind: 'order-differs', subject: '', message: `same columns, different order: ${[...orders].map(([h, us]) => `${h} (${listOf(us, 3)})`).join('  /  ')}` });
       }
     }
     // relation sets of the model

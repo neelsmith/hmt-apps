@@ -104,7 +104,7 @@ test('nameIndexRows: passage@form, with [n] when the string occurs more than onc
     'urn:cts:greekLit:tlg5026.msA.hmt:1.5@Ἥρα|old']);
   assert.equal(s2.warnings.length, 1);
   assert.deepEqual(s2.details[s2.warnings[0]], ['urn:cts:greekLit:tlg5026.msA.hmt:1.5@Ἥρα|old'], 'the warning unfolds to the rows with an n that is not a CITE2 URN');
-  assert.match(nameIndexBlock('place', ['a|b']), /^#!datamodels\n.*placenameindex\.v1:all\|urn:cite2:cite:datamodels\.v1:namedentityindexmodel\|.*\n\n#!citerelationset\nurn\|urn:cite2:hmt:placenameindex\.v1:all\nlabel\|.*\npassage\|place\na\|b\n/s);
+  assert.match(nameIndexBlock('place', ['a|b']), /^#!datamodels\n.*placenameindex\.v1:all\|urn:cite2:cite:datamodels\.v1:namedentityindexmodel\|.*\n\n#!citerelationset\nurn\|urn:cite2:hmt:placenameindex\.v1:all\nlabel\|.*\npassage\|name\|type\na\|b\|geographic\n/s);
 });
 
 test('assembleRelease adds the name indexes made from the XML, as relation sets that parse', async () => {
@@ -113,7 +113,7 @@ test('assembleRelease adds the name indexes made from the XML, as relation sets 
   assert.equal(report.names.ethnic, 1);
   const rel = parseRelease(cex);
   const idx = rel.relationSets().find(x => x.urn === 'urn:cite2:hmt:ethnicgroupindex.v1:all');
-  assert.deepEqual(idx.rows.map(r => [r.passage, r.ethnic]), [['urn:cts:greekLit:tlg0012.tlg001.msA:23.1@Ἀχαιοὶ', 'urn:cite2:hmt:place.v1:place96']]);
+  assert.deepEqual(idx.rows.map(r => [r.passage, r.name, r.type]), [['urn:cts:greekLit:tlg0012.tlg001.msA:23.1@Ἀχαιοὶ', 'urn:cite2:hmt:place.v1:place96', 'ethnic']]);
 });
 
 test('divAbPassages and simpleAbPassages: the two tiers of div/ab, the single tier of ab', () => {

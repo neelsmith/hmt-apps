@@ -20,7 +20,7 @@
  * single-line.
  */
 import { parseXml } from './xml-lite.js';
-import { parseCitation, splitCtsUrn, makeEditions, scholiaCommentary, nameIndexRows, ctsDataBlock, cexNames, MOM_SCHEMES, NAME_KINDS } from './mom.js';
+import { parseCitation, splitCtsUrn, makeEditions, scholiaCommentary, nameIndexRows, ctsDataBlock, cexNames, MOM_SCHEMES, NAME_KINDS, MOM_NAME_INDEXES } from './mom.js';
 
 /** A release id: a four-digit year and one or more letters (`2026a`), or such an id and `-rc` and one or more digits for a release candidate (`2026h-rc1`).  @param {string} id */
 export function validReleaseId(id) { return /^\d{4}[A-Za-z]+(-rc\d+)?$/.test(id); }
@@ -254,7 +254,8 @@ export async function assembleArchive({ archive, authlists, releaseId, appVersio
   for (const kd of NAME_KINDS) {
     const header = (await need(archive, ARCHIVE_PATHS[kd], 'archive')).replace(/\s+$/, '');
     report.names[kd] = nameRows[kd].length;
-    part(nameParts[kd][0], nameParts[kd][1], ARCHIVE_PATHS[kd], header + (nameRows[kd].length ? '\n' + nameRows[kd].join('\n') : ''));
+    if (!/^passage\|name\|type\s*$/m.test(header)) report.warnings.push(`${ARCHIVE_PATHS[kd]}: the header line is not passage|name|type, but the rows have a third column (the type of name: ${MOM_NAME_INDEXES[kd].type})`);
+    part(nameParts[kd][0], nameParts[kd][1], ARCHIVE_PATHS[kd], header + (nameRows[kd].length ? '\n' + nameRows[kd].map(r => `${r}|${MOM_NAME_INDEXES[kd].type}`).join('\n') : ''));
   }
   // 15. relation sets
   part(15, 'Relation sets', ARCHIVE_PATHS.relations + '/', await concatDir(archive, ARCHIVE_PATHS.relations, 'archive'));

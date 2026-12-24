@@ -42,3 +42,5 @@ Files are read from the two folders you choose; no release is fetched, and a rel
 ## Links
 
 None to other apps. The header has links to the home page of the apps and to this app's documentation, both absolute. This app has no **Relative links** switch and no *Release:* name in the header.
+
+- **Name indexes** (personal, geographic, ethnic): relation sets with the columns `passage|name|type`. The header comes from `headers/personalnames.cex`, `placenames.cex` and `ethnics.cex` in the archive and should end with `passage|name|type` (a warning says so if it does not). The `passage` and `name` columns are built from the TEI as before; the `type` column is added to every row: `person`, `geographic` or `ethnic` (`MOM_NAME_INDEXES` in `src/mom.js`). `hmt-mom.html` builds the same three columns.

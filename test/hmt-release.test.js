@@ -200,3 +200,36 @@ a|b|c
   assert.ok(w);
   assert.deepEqual(r.warningDetails()[w], ['row 2: 4|5|6|']);
 });
+
+test('citeData: with no urn column, the column of the object URNs is found from the documented properties', () => {
+  const r = parseRelease(`#!citecollections
+URN|Description|Labelling property|Ordering property|License
+urn:cite2:hmt:pageroi.v1:|Page zones|urn:cite2:hmt:pageroi.v1.Label:||CC
+
+#!citeproperties
+Property|Label|Type|Authority list
+urn:cite2:hmt:pageroi.v1.PageZone:|Page zone|Cite2Urn|
+urn:cite2:hmt:pageroi.v1.Folio:|Page|Cite2Urn|
+urn:cite2:hmt:pageroi.v1.Label:|Label|String|
+
+#!citedata
+PageZone|Folio|Label
+urn:cite2:hmt:pageroi.v1:1|urn:cite2:hmt:msA.v1:12r|Page area of folio 12r
+urn:cite2:hmt:pageroi.v1:2|urn:cite2:hmt:msA.v1:12v|Page area of folio 12v
+
+#!citedata
+urn|x
+urn:cite2:hmt:other.v1:1|a
+
+#!citedata
+Foo|Bar
+a|b
+`);
+  const [a, b, c] = r.citeData();
+  assert.equal(a.urnColumn, 'PageZone');            // not Folio: its values belong to another collection
+  assert.deepEqual(a.collections, ['urn:cite2:hmt:pageroi.v1:']);
+  assert.equal(b.urnColumn, 'urn');
+  assert.equal(c.urnColumn, '');
+  assert.ok(!r.validate().some(w => /pageroi/.test(w) && /no "urn" column/.test(w)));
+  assert.ok(r.validate().some(w => /no "urn" column/.test(w)), 'a block with no such column is still warned about');
+});
