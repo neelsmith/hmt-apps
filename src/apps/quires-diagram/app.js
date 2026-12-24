@@ -88,6 +88,7 @@
     box.textContent = '';
     const q = a && a.quires.find(x => x.id === chosen);
     if (q) box.appendChild(diagram(a, q));
+    for (const li of $('quire-list').children) li.classList.toggle('cur', /** @type {HTMLElement} */ (li).dataset.quire === chosen);
     for (const b of $('quire-list').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.quire === chosen));
   }
 
@@ -104,11 +105,22 @@
     if (!a.quires.some(q => q.id === chosen)) chosen = '';
     for (const q of a.quires) {
       const li = el('li');
+      li.dataset.quire = q.id;
       const b = el('button', '', q.label);
       b.type = 'button'; b.dataset.quire = q.id;
       b.appendChild(el('span', 'n', plural(q.sheets.length, 'sheet', 'sheets')));
       b.addEventListener('click', () => { chosen = q.id; showDiagram(); setQuery({ ms: a.urn, quire: q.id }, true); });
       li.appendChild(b);
+      // the range of *Iliad* lines of the quire, a link (outside the button, which cannot hold one)
+      const regions = regionsOn(q.sheets.flatMap(sh => Object.values(sh.pages)));
+      const range = iliadRange(regions);
+      const line = el('span', 'n rg');
+      if (range) {
+        line.appendChild(el('i', '', 'Iliad'));
+        line.append(' ');
+        line.appendChild(appLink(el('a', 'rng', range), 'physical-text', { text: iliadRangeUrn(regions) }));
+      }
+      li.appendChild(line);
       ul.appendChild(li);
     }
     showDiagram();

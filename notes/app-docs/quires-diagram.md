@@ -4,7 +4,7 @@ Like `quires.html`, it offers a menu of the manuscripts that have a quire analys
 
 ## Display
 
-- **Manuscript** menu (chosen already when the release has one) and a button for each quire, with its number of sheets.
+- **Manuscript** menu (chosen already when the release has one) and a button for each quire, with its number of sheets and, under them, the range of *Iliad* lines on its pages (the line numbers link to `physical-text.html`, as in `quires.html`).
 - Choosing a quire draws its diagram: the folios one under another in the order they lie in the codex, the number of each folio at the right, each followed by the range of *Iliad* lines indexed on its two sides (`Iliad 1.1–1.50`) if there is one. Each bifolio sheet is a bracket joining its two folios; the outermost sheet's bracket is leftmost and encloses the others, as in a quire diagram of a codicological description. The title has the manuscript, the quire and the range of *Iliad* lines of the whole quire.
 - The line numbers of the ranges (of the folios and of the quire) are links to `physical-text.html`, which shows those lines (`?text=` the range as a CTS URN such as `urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.50`).
 - Hovering over a bracket names the sheet; over a folio, the pages it has in the data.

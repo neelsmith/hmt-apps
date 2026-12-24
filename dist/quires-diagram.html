@@ -36,10 +36,13 @@
   .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; margin: .5rem 0 1rem; }
   select { font: inherit; max-width: 100%; }
   #quire-list { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: .5rem 0; padding: 0; }
-  #quire-list button { display: flex; flex-direction: column; align-items: center; min-width: 4.5rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); line-height: 1.25; }
-  #quire-list button:hover { border-color: var(--accent); }
-  #quire-list button[aria-current=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  #quire-list li { display: flex; flex-direction: column; align-items: center; min-width: 4.5rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); line-height: 1.25; }
+  #quire-list li:hover { border-color: var(--accent); }
+  #quire-list li.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  #quire-list button { display: flex; flex-direction: column; align-items: center; border: 0; padding: 0; background: none; color: var(--fg); line-height: 1.25; }
   #quire-list .n { font-size: .75rem; color: var(--muted); }
+  #quire-list .rg { min-height: 1rem; }
+  #quire-list a.rng { color: var(--accent); }
   #diagram { margin: 1rem 0; }
   #diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
   #diagram .bracket { stroke: var(--fg); stroke-width: 3; fill: none; stroke-linecap: square; }
@@ -1747,6 +1750,7 @@ if (typeof document !== 'undefined') {
     box.textContent = '';
     const q = a && a.quires.find(x => x.id === chosen);
     if (q) box.appendChild(diagram(a, q));
+    for (const li of $('quire-list').children) li.classList.toggle('cur', /** @type {HTMLElement} */ (li).dataset.quire === chosen);
     for (const b of $('quire-list').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.quire === chosen));
   }
 
@@ -1763,11 +1767,22 @@ if (typeof document !== 'undefined') {
     if (!a.quires.some(q => q.id === chosen)) chosen = '';
     for (const q of a.quires) {
       const li = el('li');
+      li.dataset.quire = q.id;
       const b = el('button', '', q.label);
       b.type = 'button'; b.dataset.quire = q.id;
       b.appendChild(el('span', 'n', plural(q.sheets.length, 'sheet', 'sheets')));
       b.addEventListener('click', () => { chosen = q.id; showDiagram(); setQuery({ ms: a.urn, quire: q.id }, true); });
       li.appendChild(b);
+      // the range of *Iliad* lines of the quire, a link (outside the button, which cannot hold one)
+      const regions = regionsOn(q.sheets.flatMap(sh => Object.values(sh.pages)));
+      const range = iliadRange(regions);
+      const line = el('span', 'n rg');
+      if (range) {
+        line.appendChild(el('i', '', 'Iliad'));
+        line.append(' ');
+        line.appendChild(appLink(el('a', 'rng', range), 'physical-text', { text: iliadRangeUrn(regions) }));
+      }
+      li.appendChild(line);
       ul.appendChild(li);
     }
     showDiagram();
