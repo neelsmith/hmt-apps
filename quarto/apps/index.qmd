@@ -19,7 +19,7 @@ Since these apps are self-contained HTML pages, you can download them and use th
 
 ## Summarize contents of the HMT archive
 
-- [Coverage of the current release](./coverage/)
+- Overviews of the [contents of the current release](./coverage/)
 - Utilities to help the HMT team identify [adherence to project standards for encoding and indexing data sets](./status/) in the HMT archive.
 
 
