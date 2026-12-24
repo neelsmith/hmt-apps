@@ -1,7 +1,7 @@
 // facsimiles
 manuscripts.html    0.5.0
 text-image.html    0.2.0
-quires.html 0.2.0
+quires.html 0.1.0
 quires-diagram.html 0.1.0
 
 // images

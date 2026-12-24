@@ -7,10 +7,10 @@
 Current version:  **0.30.0**
 
 
-**0.30.0**, *?*:
+**0.30.0**, *Dec. 25, 2026*:
 
 - adds new app `quires-diagram.html`
-- adds parameters to 
+
 
 
 **0.29.0**, *Dec. 24, 2026*:
