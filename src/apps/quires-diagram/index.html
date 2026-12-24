@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Quire diagrams</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --ok: #1f6b3a; --head: #f1ede4; --okbg: #e3f2e7; --warnbg: #fbe9e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --ok: #7fd49a; --head: #2c2824; --okbg: #1e3326; --warnbg: #3a211d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: .3rem .7rem; }
+  .btn:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 64rem; margin: 0 auto; padding: 1rem; }
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  .note { color: var(--muted); font-size: .875rem; margin: .5rem 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; margin: .5rem 0 1rem; }
+  select { font: inherit; max-width: 100%; }
+  #quire-list { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: .5rem 0; padding: 0; }
+  #quire-list button { display: flex; flex-direction: column; align-items: center; min-width: 4.5rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); line-height: 1.25; }
+  #quire-list button:hover { border-color: var(--accent); }
+  #quire-list button[aria-current=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  #quire-list .n { font-size: .75rem; color: var(--muted); }
+  #diagram { margin: 1rem 0; }
+  #diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  #diagram .bracket { stroke: var(--fg); stroke-width: 3; fill: none; stroke-linecap: square; }
+  #diagram .title { font: 600 20px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  #diagram .sub { font: italic 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
+  #diagram .folio { font: 20px Georgia, "Times New Roman", serif; fill: var(--fg); }
+  #diagram a.rng { cursor: pointer; fill: var(--accent); }
+  #diagram a.rng:hover { text-decoration: underline; }
+  #diagram .range { font: 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
+  .chip[tabindex] { cursor: copy; }
+  .chips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 0; }
+  .chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; font: .8125rem ui-monospace, Menlo, monospace; background: var(--panel); }
+  .chip:hover { border-color: var(--accent); }
+  a.chip { text-decoration: none; color: var(--accent); }
+  #books { display: flex; flex-wrap: wrap; gap: .3rem; margin: .75rem 0; padding: 0; list-style: none; }
+  #books button { display: flex; flex-direction: column; align-items: center; min-width: 3rem; padding: .2rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); line-height: 1.2; }
+  #books button:hover { border-color: var(--accent); }
+  #books button[aria-current=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  #books .n { font-size: .75rem; color: var(--muted); }
+  #books .zero { opacity: .55; }
+  #pager { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0; }
+  #pager h2 { flex: 1 1 14rem; }
+  .badge { font-size: .8rem; border-radius: 999px; padding: .05rem .6rem; }
+  .badge.ok { background: var(--okbg); color: var(--ok); }
+  .badge.warn { background: var(--warnbg); color: var(--err); }
+  .vgroup { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: .75rem 0; padding: .5rem .9rem; }
+  .vgroup h3 { font-size: .95rem; margin: 0; font-weight: 600; }
+  .vgroup .n { color: var(--muted); font-weight: 400; font-size: .875rem; }
+  .more { margin: .25rem 0 .5rem; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quire diagrams</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/quires-diagram.html">Documentation</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
+</div>
+
+<main id="app" hidden>
+  <p id="intro"></p>
+  <div class="controls">
+    <label id="ms-box">Manuscript <select id="ms"></select></label>
+  </div>
+  <p class="note" id="warning" hidden></p>
+  <h2 id="summary" hidden></h2>
+  <ul id="quire-list" aria-label="Quires"></ul>
+  <div id="diagram" aria-live="polite"></div>
+  <footer>
+    Choose a quire to see its folios in the order they lie in the codex. Each bifolio sheet joins two folios, the first (the exterior recto) and the second (the exterior verso);
+    the outermost sheet joins the first and last folios of the quire and each sheet inside it is bracketed by the sheets outside it. The <i>Iliad</i> lines after a folio are the first and last indexed on its two sides.
+    A quire analysis is a collection that follows the quire model (<code>urn:cite2:hmt:quiremodel.v1:</code>). Its objects are the sheets of the manuscript,
+    identified by values like <code>urn:cite2:hmt:vaquires.v1:3.4</code>: quire <code>3</code>, sheet <code>4</code> (the fourth sheet of the third quire).
+    The manuscript is the codex of the pages the sheets are made of.
+  </footer>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/iiif.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/quires.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/quires-diagram/app.js -->
+</body>
+</html>

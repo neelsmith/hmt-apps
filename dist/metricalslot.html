@@ -4289,14 +4289,14 @@ function appUrl(name, params = {}) { return appHref(name, params, alRelative); }
 function appLink(a, name, params = {}) {
   a.dataset.hmtApp = name;
   a.dataset.hmtParams = JSON.stringify(params);
-  a.href = appUrl(name, params);
+  a.setAttribute('href', appUrl(name, params));   // an attribute, so that it works for an SVG link too
   return a;
 }
 
 /** Set the address of every app link of the page again. */
 function alRefresh() {
   for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[data-hmt-app]'))) {
-    a.href = appUrl(/** @type {string} */ (a.dataset.hmtApp), JSON.parse(a.dataset.hmtParams || '{}'));
+    a.setAttribute('href', appUrl(/** @type {string} */ (a.dataset.hmtApp), JSON.parse(a.dataset.hmtParams || '{}')));
   }
 }
 
@@ -4351,7 +4351,7 @@ function alClick(/** @type {MouseEvent} */ e) {
   const a = e.target instanceof Element ? /** @type {HTMLAnchorElement | null} */ (e.target.closest('a[data-hmt-app]')) : null;
   if (!a || !sharedRelease()) return;
   e.preventDefault();
-  openApp(a.href);
+  openApp(new URL(a.getAttribute('href') ?? '', location.href).href);
 }
 
 if (typeof document !== 'undefined') {

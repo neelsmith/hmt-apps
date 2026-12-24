@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease, collectionOfRowUrn } from '../src/hmt-release.js';
-import { quireAnalyses, splitSheetId, QUIRE_MODEL, iliadRange } from '../src/quires.js';
+import { quireAnalyses, splitSheetId, QUIRE_MODEL, iliadRange, iliadRangeUrn, folioOf, quireFolios } from '../src/quires.js';
 
 const CEX = `#!datamodels
 Collection|Model|Label|Description
@@ -81,4 +81,42 @@ test('iliadRange: first to last Iliad line indexed on a page', () => {
   assert.equal(iliadRange([il('3.7'), il('3.7')]), '3.7');
   assert.equal(iliadRange([{ passage: 'urn:cts:greekLit:tlg5026.msA.hmt:1.5.comment' }, { passage: 'urn:cts:greekLit:tlg7000.tlg001.msA:9.387.3@x' }]), '', 'scholia and other texts are not counted');
   assert.equal(iliadRange([]), '');
+});
+
+test('folioOf: a page without its r or v', () => {
+  assert.equal(folioOf('urn:cite2:hmt:msA.v1:12r'), '12');
+  assert.equal(folioOf('urn:cite2:hmt:msA.v1:19v'), '19');
+  assert.equal(folioOf(''), '');
+});
+
+test('quireFolios: the folios of a quire in codex order, the outer pairs bracketing the inner', () => {
+  const list = quireAnalyses(parseRelease(CEX));
+  const va = list.find(a => a.urn === 'urn:cite2:hmt:vaquires.v1:');
+  const f1 = quireFolios(va.quires[0]);
+  assert.deepEqual(f1.rows.map(r => r.folio), ['12', '13', '19', '18'].filter(x => x !== '19' && x !== '18').concat(['18', '19']));
+  assert.deepEqual(f1.pairs, [{ sheet: 0, top: 0, bottom: 3 }, { sheet: 1, top: 1, bottom: 2 }]);
+  assert.deepEqual(f1.rows.map(r => r.sheet), [0, 1, 1, 0]);
+  assert.deepEqual([f1.rows[0].recto, f1.rows[0].verso], ['urn:cite2:hmt:msA.v1:12r', 'urn:cite2:hmt:msA.v1:12v']);
+  assert.deepEqual([f1.rows[3].recto, f1.rows[3].verso], ['urn:cite2:hmt:msA.v1:19r', 'urn:cite2:hmt:msA.v1:19v']);
+  const f2 = quireFolios(va.quires[1]);
+  assert.deepEqual(f2.rows.map(r => r.folio), ['20', '27'], 'a page missing from the data does not hide its folio');
+  assert.deepEqual(f2.pairs, [{ sheet: 0, top: 0, bottom: 1 }]);
+});
+
+test('quireFolios: a sheet with only one folio', () => {
+  const q = { id: '9', label: 'Quire 9', sheets: [
+    { urn: 'a', id: '9.1', quire: '9', sheet: '1', type: 'bifolio', pages: { extrecto: 'x:1r', intverso: 'x:1v', intrecto: 'x:4r', extverso: 'x:4v' } },
+    { urn: 'b', id: '9.2', quire: '9', sheet: '2', type: 'folio', pages: { extrecto: 'x:2r', intverso: 'x:2v', intrecto: '', extverso: '' } },
+  ] };
+  const f = quireFolios(q);
+  assert.deepEqual(f.rows.map(r => r.folio), ['1', '2', '4']);
+  assert.deepEqual(f.pairs, [{ sheet: 0, top: 0, bottom: 2 }, { sheet: 1, top: 1, bottom: null }]);
+});
+
+test('iliadRangeUrn: the range as a CTS URN in the version of the regions', () => {
+  const il = ref => ({ passage: `urn:cts:greekLit:tlg0012.tlg001.msA:${ref}` });
+  assert.equal(iliadRangeUrn([il('1.12'), il('1.5'), il('1.38')]), 'urn:cts:greekLit:tlg0012.tlg001.msA:1.5-1.38');
+  assert.equal(iliadRangeUrn([il('2.40'), il('1.600')]), 'urn:cts:greekLit:tlg0012.tlg001.msA:1.600-2.40');
+  assert.equal(iliadRangeUrn([il('3.7')]), 'urn:cts:greekLit:tlg0012.tlg001.msA:3.7');
+  assert.equal(iliadRangeUrn([{ passage: 'urn:cts:greekLit:tlg5026.msA.hmt:1.5' }]), '');
 });

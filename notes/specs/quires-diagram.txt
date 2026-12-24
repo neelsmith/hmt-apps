@@ -1,0 +1,7 @@
+I want to create a new app quires-diagram.html. It should start like quires.html by letting users choose a manuscript and loading quires data and listing each quire. While `quires.html` displays individual pages, however, `quires-diagram.html` will focus on *folios*. Recall that by "pages" I mean each side of a folio: recto and verso together are the two sides of a folio, so "12 recto" and "12 verso" both refer to folio 12.
+
+I want to diagram the pairings of two folios for each bifolio from exterior to interior. This progression is given by the sequence of the sheets in the quire. Example from the data set in `scratch`: quire 1 of the Venetus A, the outermost (first) biblio pairs folio 12 and folio 19. Exterior recto always gives the first of the pair, exterior verso the second so our sequence is 12-19. The next pair is 13-18, then 14-17, and 15-16 is the innermost.
+
+I'm attaching an example of a diagram of a manuscript for a quire running from folio 13 to folio 20, with the basic form I want to produce. Notice how the outermost pairs bracket each successive inner pair.
+
+When uses select a quire, I want to display a diagram like this (and not the table of data that `quires.html` generates)
