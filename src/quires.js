@@ -114,22 +114,106 @@ export function quireAnalyses(release) {
 }
 
 /**
+ * The first and last *Iliad* line among DSE regions that are of the *Iliad*, in the order of the poem.
+ * @param {{passage: string}[]} regions
+ * @returns {{version: string, first: {book: number, line: number}, last: {book: number, line: number}} | null}  `version` is the version URN of the first region found; null if there is no *Iliad* line.
+ */
+function iliadSpan(regions) {
+  /** @type {{book: number, line: number}[]} */
+  const lines = [];
+  let version = '';
+  for (const r of regions) {
+    if (passageKind(r.passage) !== 'iliad') continue;
+    const at = r.passage.lastIndexOf(':');
+    const m = /^(\d+)\.(\d+)(?![\d])/.exec(r.passage.slice(at + 1));
+    if (!m) continue;
+    if (!version) version = r.passage.slice(0, at + 1);
+    lines.push({ book: +m[1], line: +m[2] });
+  }
+  if (!lines.length) return null;
+  lines.sort((a, b) => a.book - b.book || a.line - b.line);
+  return { version, first: lines[0], last: lines[lines.length - 1] };
+}
+
+/**
  * The range of *Iliad* lines indexed on a page: the first to the last line of the poem among the DSE regions of the page that
  * are of the *Iliad*.  Both ends are written book.line: `1.5–1.38`, `1.600–2.40`; `1.5` for one line; "" if the page has no *Iliad* lines.
  * @param {{passage: string}[]} regions  DSE regions of the page.
  * @returns {string}
  */
 export function iliadRange(regions) {
-  /** @type {{book: number, line: number}[]} */
-  const lines = [];
-  for (const r of regions) {
-    if (passageKind(r.passage) !== 'iliad') continue;
-    const m = /^(\d+)\.(\d+)(?![\d])/.exec(r.passage.slice(r.passage.lastIndexOf(':') + 1));
-    if (m) lines.push({ book: +m[1], line: +m[2] });
-  }
-  if (!lines.length) return '';
-  lines.sort((a, b) => a.book - b.book || a.line - b.line);
-  const a = lines[0], z = lines[lines.length - 1];
+  const s = iliadSpan(regions);
+  if (!s) return '';
+  const { first: a, last: z } = s;
   if (a.book === z.book && a.line === z.line) return `${a.book}.${a.line}`;
   return `${a.book}.${a.line}–${z.book}.${z.line}`;
+}
+
+/**
+ * The same range as a CTS URN, in the version of the manuscript the regions are of (`urn:cts:greekLit:tlg0012.tlg001.msA:1.5-1.38`),
+ * for the `text` parameter of `physical-text.html`; "" if there is no *Iliad* line.
+ * @param {{passage: string}[]} regions
+ * @returns {string}
+ */
+export function iliadRangeUrn(regions) {
+  const s = iliadSpan(regions);
+  if (!s) return '';
+  const { first: a, last: z } = s;
+  return a.book === z.book && a.line === z.line ? `${s.version}${a.book}.${a.line}` : `${s.version}${a.book}.${a.line}-${z.book}.${z.line}`;
+}
+
+/**
+ * The folio a page belongs to: the object ID of its URN without the `r` or `v` (`urn:cite2:hmt:msA.v1:12r` is folio `12`); "" if
+ * the URN is empty.
+ * @param {string} pageUrn
+ * @returns {string}
+ */
+export function folioOf(pageUrn) {
+  const id = pageUrn.trim().slice(pageUrn.lastIndexOf(':') + 1);
+  return id.replace(/[rv]$/, '');
+}
+
+/**
+ * @typedef {Object} FolioRow
+ * @property {string} folio   Folio ID, e.g. `12`.
+ * @property {number} sheet   Index of its sheet in the quire, 0 for the outermost.
+ * @property {'first' | 'second'} side  Which folio of the bifolio sheet: the first (exterior recto) or the second (exterior verso).
+ * @property {string} recto   URN of its recto page ("" if the data has none).
+ * @property {string} verso   URN of its verso page.
+ */
+/**
+ * @typedef {Object} FolioPair
+ * @property {number} sheet   Index of the sheet, 0 for the outermost.
+ * @property {number} top     Index in `rows` of the first folio of the sheet.
+ * @property {number | null} bottom   Index in `rows` of the second folio; null if the sheet has only one folio in the data.
+ */
+
+/**
+ * The folios of a quire in the order they lie in the codex, with the bifolio sheets that join them.  In a sheet the exterior recto
+ * is the first folio and the exterior verso the second (the interior verso and recto are their other sides, used if an exterior page
+ * is missing from the data).  The first folios of the sheets, outermost first, come first; the second folios follow, innermost first:
+ * quire 1 of the Venetus A, with sheets 12–19, 13–18, 14–17, 15–16, has the folios 12 13 14 15 16 17 18 19, and each outer pair
+ * brackets the pairs inside it.
+ * @param {Quire} quire
+ * @returns {{rows: FolioRow[], pairs: FolioPair[]}}
+ */
+export function quireFolios(quire) {
+  /** @type {FolioRow[]} */ const firsts = [];
+  /** @type {FolioRow[]} */ const seconds = [];
+  quire.sheets.forEach((s, i) => {
+    const p = s.pages;
+    const a = folioOf(p.extrecto || p.intverso || '');
+    const b = folioOf(p.extverso || p.intrecto || '');
+    if (a) firsts.push({ folio: a, sheet: i, side: 'first', recto: p.extrecto, verso: p.intverso });
+    if (b) seconds.push({ folio: b, sheet: i, side: 'second', recto: p.intrecto, verso: p.extverso });
+  });
+  const rows = [...firsts, ...seconds.reverse()];
+  /** @type {FolioPair[]} */
+  const pairs = [];
+  quire.sheets.forEach((_, i) => {
+    const top = rows.findIndex(r => r.sheet === i && r.side === 'first');
+    const bottom = rows.findIndex(r => r.sheet === i && r.side === 'second');
+    if (top >= 0 || bottom >= 0) pairs.push({ sheet: i, top: top >= 0 ? top : bottom, bottom: top >= 0 && bottom >= 0 ? bottom : null });
+  });
+  return { rows, pairs };
 }

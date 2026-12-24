@@ -28,12 +28,22 @@
   /** The page of a sheet as a short name: the object ID of its URN (`12r`). */
   const pageName = urn => urn ? urn.slice(urn.lastIndexOf(':') + 1) : '';
 
+  /** The text of an *Iliad* range, linked to the lines in `physical-text.html`: *Iliad* 1.5–1.38. */
+  function iliadLink(regions) {
+    const range = iliadRange(regions);
+    const frag = document.createDocumentFragment();
+    if (!range) return frag;
+    frag.appendChild(el('i', '', 'Iliad'));
+    frag.append(' ');
+    frag.appendChild(appLink(el('a', 'rng', range), 'physical-text', { text: iliadRangeUrn(regions) }));
+    return frag;
+  }
+
   /** Add ` (*Iliad* range)` to an element, if there is a range. */
-  function withRange(node, range) {
-    if (!range) return;
-    node.append(' (');
-    node.appendChild(el('i', '', 'Iliad'));
-    node.append(` ${range})`);
+  function withRange(node, regions) {
+    const f = iliadLink(regions);
+    if (!f.childNodes.length) return;
+    node.append(' (', f, ')');
   }
 
   /** One cell: the thumbnail of a page (the catalog's image of it) with its name under it; empty if the sheet has no such page. */
@@ -52,7 +62,7 @@
       box.appendChild(img);
     } else box.classList.add('missing');
     const lbl = el('span', 'lbl', pageName(urn));
-    withRange(lbl, iliadRange(regionsOf.get(urn) ?? []));
+    withRange(lbl, regionsOf.get(urn) ?? []);
     const link = appLink(el('a', 'thumb-link'), 'manuscripts', { page: urn });
     link.title = `Open ${page && page.label ? page.label : pageName(urn)} in the manuscripts app`;
     link.appendChild(box);
@@ -109,8 +119,8 @@
       s.appendChild(el('span', 'n', `(${plural(q.sheets.length, 'sheet', 'sheets')})`));
       const range = el('span', 'n');
       const pages = q.sheets.flatMap(sh => Object.values(sh.pages));
-      const total = iliadRange(pages.flatMap(u => regionsOf.get(u) ?? []));
-      if (total) { range.appendChild(el('i', '', 'Iliad')); range.append(` ${total}`); s.appendChild(range); }
+      const total = pages.flatMap(u => regionsOf.get(u) ?? []);
+      if (iliadRange(total)) { range.appendChild(iliadLink(total)); s.appendChild(range); }
       d.appendChild(s);
       d.appendChild(sheetTable(q));
       li.appendChild(d);
