@@ -53,7 +53,7 @@
   .cell { position: relative; }
   #intro, #note { padding: 2rem 1rem; text-align: center; color: var(--table-fg); opacity: .8; }
   #note { padding: .75rem 1rem 0; color: #ffb4a8; opacity: 1; }
-  #grid { --cell-w: 170px; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell-w), 1fr));
+  #grid { --cell-w: 90px; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell-w), 1fr));
           gap: .75rem; padding: 1rem; }
   .cell { display: flex; flex-direction: column; gap: .3rem; align-items: stretch; padding: .4rem; border: 1px solid transparent;
           border-radius: 6px; background: var(--cell); color: inherit; text-align: center; }
@@ -92,7 +92,7 @@
   body.dragging #drop { border-color: var(--accent); }
   #drop input[type=file] { max-width: 100%; }
   #problem { color: var(--err); }
-  @media (max-width: 40rem) { header { padding: .5rem .75rem; } #controls { padding: .5rem .75rem; } #find { width: 8rem; } #grid { --cell-w: 130px; gap: .5rem; padding: .75rem; } }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } #controls { padding: .5rem .75rem; } #find { width: 8rem; } #grid { --cell-w: 90px; gap: .5rem; padding: .75rem; } }
 </style>
 <!-- @inline-style src/roi.css -->
 <!-- @inline-style src/text-regions.css -->
@@ -114,7 +114,7 @@
   <div id="controls">
     <label class="coll">Collection <select id="collection" disabled></select></label>
     <label>Find <input type="search" id="find" placeholder="part of a caption…" autocomplete="off" disabled></label>
-    <label>Size <input type="range" id="cell-size" min="90" max="320" value="170" disabled></label>
+    <label>Size <input type="range" id="cell-size" min="90" max="320" value="90" disabled></label>
     <span id="shown"></span>
     <span class="group" id="pick-bar">
       <button class="btn" id="copy-urns" title="Copy the URNs as a comma-separated list. Shift-click or Shift-drag on thumbnails selects images." disabled>Copy all URNs</button>

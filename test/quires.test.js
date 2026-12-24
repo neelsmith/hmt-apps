@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease, collectionOfRowUrn } from '../src/hmt-release.js';
-import { quireAnalyses, splitSheetId, QUIRE_MODEL } from '../src/quires.js';
+import { quireAnalyses, splitSheetId, QUIRE_MODEL, iliadRange } from '../src/quires.js';
 
 const CEX = `#!datamodels
 Collection|Model|Label|Description
@@ -51,6 +51,8 @@ test('quireAnalyses: collections that follow the quire model, with their quires 
   assert.deepEqual(va.quires.map(q => q.label), ['Quire 1', 'Quire 2']);
   assert.deepEqual(va.quires[0].sheets.map(s => s.id), ['1.1', '1.2'], 'sheets in the order of `sequence`');
   assert.equal(va.quires[0].sheets[0].type, 'bifolio');
+  assert.deepEqual(va.quires[0].sheets[0].pages, { extrecto: 'urn:cite2:hmt:msA.v1:12r', intverso: 'urn:cite2:hmt:msA.v1:12v', intrecto: 'urn:cite2:hmt:msA.v1:19r', extverso: 'urn:cite2:hmt:msA.v1:19v' });
+  assert.deepEqual(va.quires[1].sheets[0].pages, { extrecto: 'urn:cite2:hmt:msA.v1:20r', intverso: '', intrecto: '', extverso: 'urn:cite2:hmt:msA.v1:27v' }, 'missing pages are empty');
   assert.equal(va.sheets, 3);
   assert.deepEqual(va.problems, ['urn:cite2:hmt:vaquires.v1:oops']);
   const other = list.find(a => a.urn === 'urn:cite2:hmt:otherquires.v1:');
@@ -70,4 +72,13 @@ test('real archive: the Venetus A quires', { skip: !existsSync(REAL) }, () => {
   assert.equal(va.quires[0].label, 'Quire 1');
   assert.ok(va.quires.every(q => q.sheets.length > 0 && q.sheets.every(s => s.quire === q.id)));
   assert.equal(va.sheets, va.quires.reduce((t, q) => t + q.sheets.length, 0));
+});
+
+test('iliadRange: first to last Iliad line indexed on a page', () => {
+  const il = ref => ({ passage: `urn:cts:greekLit:tlg0012.tlg001.msA:${ref}` });
+  assert.equal(iliadRange([il('1.12'), il('1.5'), il('1.38')]), '1.5–1.38');
+  assert.equal(iliadRange([il('2.40'), il('1.600'), il('1.611')]), '1.600–2.40');
+  assert.equal(iliadRange([il('3.7'), il('3.7')]), '3.7');
+  assert.equal(iliadRange([{ passage: 'urn:cts:greekLit:tlg5026.msA.hmt:1.5.comment' }, { passage: 'urn:cts:greekLit:tlg7000.tlg001.msA:9.387.3@x' }]), '', 'scholia and other texts are not counted');
+  assert.equal(iliadRange([]), '');
 });

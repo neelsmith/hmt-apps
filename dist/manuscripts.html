@@ -83,7 +83,7 @@
   #shown { color: var(--muted); font-size: .875rem; }
   #intro, #note { padding: 2rem 1rem; text-align: center; color: var(--table-fg); opacity: .8; }
   #note { padding: .75rem 1rem 0; color: #ffb4a8; opacity: 1; }
-  #grid { --cell-w: 170px; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell-w), 1fr)); gap: .75rem; padding: 1rem; }
+  #grid { --cell-w: 90px; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell-w), 1fr)); gap: .75rem; padding: 1rem; }
   .cell { position: relative; display: flex; flex-direction: column; gap: .3rem; align-items: stretch; padding: .4rem; border: 1px solid transparent;
           border-radius: 6px; background: var(--cell); color: inherit; text-align: center; }
   .cell:hover { border-color: var(--accent); }
@@ -110,7 +110,7 @@
   body.dragging #drop { border-color: var(--accent); }
   #drop input[type=file] { max-width: 100%; }
   #problem { color: var(--err); }
-  @media (max-width: 40rem) { header { padding: .5rem .75rem; } #viewer-bar, #controls { padding: .5rem .75rem; } #find { width: 8rem; } #grid { --cell-w: 130px; gap: .5rem; padding: .75rem; } }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } #viewer-bar, #controls { padding: .5rem .75rem; } #find { width: 8rem; } #grid { --cell-w: 90px; gap: .5rem; padding: .75rem; } }
 </style>
 <style>
   /* One colour for each document on the page (a text version: the Iliad of the Venetus A, each zone of its scholia, ...). */
@@ -177,7 +177,7 @@
     <label class="coll">Codex <select id="codex" disabled></select></label>
     <label>Find <input type="search" id="find" placeholder="part of a page name…" autocomplete="off" disabled></label>
     <label><input type="checkbox" id="only-text" disabled> Only pages with indexed text</label>
-    <label>Size <input type="range" id="cell-size" min="90" max="320" value="170" disabled></label>
+    <label>Size <input type="range" id="cell-size" min="90" max="320" value="90" disabled></label>
     <span id="shown"></span>
   </div>
   <p id="intro">Choose a codex. Its pages appear here; choose a page to open it. A number on a page is how many indexed text passages it has.</p>

@@ -35,8 +35,25 @@
   .note { color: var(--muted); font-size: .875rem; margin: .5rem 0; }
   .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; margin: .5rem 0 1rem; }
   select { font: inherit; max-width: 100%; }
-  #quires { list-style: none; margin: .5rem 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
-  #quires li { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: .25rem .7rem; }
+  #quires { list-style: none; margin: .5rem 0; padding: 0; }
+  #quires li { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: .25rem .7rem; margin: .3rem 0; }
+  #quires summary { cursor: pointer; }
+  #quires table { border-collapse: collapse; width: 100%; font-size: .875rem; margin: .4rem 0; }
+  #quires th, #quires td { padding: .2rem .6rem; border-bottom: 1px solid var(--line); text-align: left; }
+  #quires th { background: var(--head); }
+  #quires th[colspan] { text-align: center; }
+  #quires tr.sub th { font-weight: 400; font-size: .8125rem; text-align: center; color: var(--muted); }
+  #quires th.gap, #quires td.gap { width: .6rem; padding: 0; background: color-mix(in srgb, var(--head) 55%, var(--panel)); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  #quires th.sh { width: 3rem; text-align: center; }
+  #quires { --thumb-w: 60px; }
+  #quires td.pg { text-align: center; vertical-align: top; }
+  #quires .thumb { display: block; min-height: 3rem; margin: 0 auto; width: var(--thumb-w); max-width: 100%; }
+  #quires a.thumb-link { display: block; text-decoration: none; }
+  #quires a.thumb-link:hover .thumb img, #quires a.thumb-link:focus-visible .thumb img { outline: 2px solid var(--accent); }
+  #quires .thumb img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+  #quires .thumb.missing { background: var(--head); border: 1px dashed var(--line); aspect-ratio: 3 / 4; }
+  #quires .thumb.missing img { display: none; }
+  #quires .lbl { display: block; font-size: .75rem; color: var(--muted); }
   #quires .n { color: var(--muted); font-size: .8125rem; margin-left: .4rem; }
   .chip[tabindex] { cursor: copy; }
   .chips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 0; }
@@ -78,6 +95,7 @@
   <p id="intro"></p>
   <div class="controls">
     <label id="ms-box">Manuscript <select id="ms"></select></label>
+    <label>Size <input type="range" id="thumb-size" min="60" max="300" value="60"></label>
   </div>
   <p class="note" id="warning" hidden></p>
   <h2 id="summary" hidden></h2>
@@ -92,6 +110,7 @@
 <!-- @inline src/hmt-release.js -->
 <!-- @inline src/dse.js -->
 <!-- @inline src/location.js -->
+<!-- @inline src/iiif.js -->
 <!-- @inline src/images.js -->
 <!-- @inline src/codices.js -->
 <!-- @inline src/quires.js -->

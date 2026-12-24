@@ -18,6 +18,80 @@
     return e;
   }
 
+  const THUMB_W = 300;      // width asked of the image server: the largest the slider shows
+  const proto = location.protocol;
+  /** Page URN to the page (label, image) in its codex. @type {Map<string, CodexPage>} */
+  let pageOf = new Map();
+  /** Page URN to its DSE regions. @type {Map<string, PageRegion[]>} */
+  let regionsOf = new Map();
+
+  /** The page of a sheet as a short name: the object ID of its URN (`12r`). */
+  const pageName = urn => urn ? urn.slice(urn.lastIndexOf(':') + 1) : '';
+
+  /** Add ` (*Iliad* range)` to an element, if there is a range. */
+  function withRange(node, range) {
+    if (!range) return;
+    node.append(' (');
+    node.appendChild(el('i', '', 'Iliad'));
+    node.append(` ${range})`);
+  }
+
+  /** One cell: the thumbnail of a page (the catalog's image of it) with its name under it; empty if the sheet has no such page. */
+  function pageCell(urn) {
+    const td = el('td', 'pg');
+    if (!urn) return td;
+    const page = pageOf.get(urn);
+    td.title = page && page.label ? `${page.label} (${urn})` : urn;
+    const service = page && page.image ? imageService(page.image) : null;
+    const box = el('span', 'thumb');
+    if (service) {
+      const img = document.createElement('img');
+      img.loading = 'lazy'; img.decoding = 'async'; img.alt = page.label || pageName(urn);
+      img.onerror = () => box.classList.add('missing');
+      img.src = matchProtocol(iiifImageUrl(service, 'full', `${THUMB_W},`), proto);
+      box.appendChild(img);
+    } else box.classList.add('missing');
+    const lbl = el('span', 'lbl', pageName(urn));
+    withRange(lbl, iliadRange(regionsOf.get(urn) ?? []));
+    const link = appLink(el('a', 'thumb-link'), 'manuscripts', { page: urn });
+    link.title = `Open ${page && page.label ? page.label : pageName(urn)} in the manuscripts app`;
+    link.appendChild(box);
+    td.append(link, lbl);
+    return td;
+  }
+
+  /** A table with a row for each sheet of a quire: the exterior and the interior of the sheet, each with its verso (left) and recto (right). */
+  function sheetTable(q) {
+    const t = el('table');
+    const h1 = el('tr');
+    h1.appendChild(el('th', '', 'Sheet'));
+    for (const [i, h] of ['Exterior', 'Interior'].entries()) {
+      if (i) h1.appendChild(el('th', 'gap'));
+      const th = el('th', '', h); th.colSpan = 2; h1.appendChild(th);
+    }
+    t.appendChild(h1);
+    const h2 = el('tr', 'sub');
+    h2.appendChild(el('th', 'sh', ''));
+    for (let i = 0; i < 2; i++) {
+      if (i) h2.appendChild(el('th', 'gap'));
+      for (const h of ['Verso', 'Recto']) h2.appendChild(el('th', '', h));
+    }
+    t.appendChild(h2);
+    for (const s of q.sheets) {
+      const tr = el('tr');
+      const th = el('th', 'sh', s.sheet);
+      th.title = `${s.urn}${s.type ? ` (${s.type})` : ''}`;
+      tr.appendChild(th);
+      tr.appendChild(pageCell(s.pages.extverso));
+      tr.appendChild(pageCell(s.pages.extrecto));
+      tr.appendChild(el('td', 'gap'));
+      tr.appendChild(pageCell(s.pages.intverso));
+      tr.appendChild(pageCell(s.pages.intrecto));
+      t.appendChild(tr);
+    }
+    return t;
+  }
+
   /** List the quires of the chosen manuscript. */
   function showQuires() {
     const a = list[Number($('ms').value)];
@@ -29,9 +103,17 @@
     $('summary').textContent = `${a.manuscript}: ${plural(a.quires.length, 'quire', 'quires')}, ${plural(a.sheets, 'sheet', 'sheets')}`;
     if (a.problems.length) $('warning').textContent = `${plural(a.problems.length, 'sheet has', 'sheets have')} an ID that is not of the form QUIRE.SHEET and ${a.problems.length === 1 ? 'is' : 'are'} left out: ${a.problems.slice(0, 5).join(', ')}${a.problems.length > 5 ? ', …' : ''}.`;
     for (const q of a.quires) {
-      const li = el('li', '', q.label);
-      li.title = q.sheets.map(s => s.urn).join('\n');
-      li.appendChild(el('span', 'n', `(${plural(q.sheets.length, 'sheet', 'sheets')})`));
+      const li = el('li');
+      const d = el('details');
+      const s = el('summary', '', q.label);
+      s.appendChild(el('span', 'n', `(${plural(q.sheets.length, 'sheet', 'sheets')})`));
+      const range = el('span', 'n');
+      const pages = q.sheets.flatMap(sh => Object.values(sh.pages));
+      const total = iliadRange(pages.flatMap(u => regionsOf.get(u) ?? []));
+      if (total) { range.appendChild(el('i', '', 'Iliad')); range.append(` ${total}`); s.appendChild(range); }
+      d.appendChild(s);
+      d.appendChild(sheetTable(q));
+      li.appendChild(d);
       ul.appendChild(li);
     }
   }
@@ -40,6 +122,8 @@
     release = rel;
     $('drop').hidden = true;
     list = quireAnalyses(rel);
+    regionsOf = indexRegionsBySurface(rel).bySurface;
+    pageOf = new Map(codices(rel).flatMap(c => c.pages.map(p => [p.urn, p])));
     $('app').hidden = false;
     const menu = $('ms');
     menu.textContent = '';
@@ -55,6 +139,8 @@
     showQuires();
     setStatus(`${rel.library.name}: ${plural(list.length, 'manuscript', 'manuscripts')} with a quire analysis`);
   }
+
+  $('thumb-size').addEventListener('input', e => { $('quires').style.setProperty('--thumb-w', e.target.value + 'px'); });
 
   $('ms').addEventListener('change', () => {
     showQuires();

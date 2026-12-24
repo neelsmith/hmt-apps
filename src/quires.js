@@ -9,6 +9,7 @@
  */
 import { collectionOfObject, collectionOfRowUrn } from './hmt-release.js';
 import { codices } from './codices.js';
+import { passageKind } from './dse.js';
 
 /** Data model of quire analyses. */
 export const QUIRE_MODEL = 'urn:cite2:hmt:quiremodel.v1:';
@@ -30,6 +31,7 @@ export function splitSheetId(id) {
  * @property {string} quire  Quire ID, e.g. `3`.
  * @property {string} sheet  Sheet ID within the quire, e.g. `4`.
  * @property {string} type   The type of sheet (`gathertype`), e.g. `bifolio`; "" if the data has none.
+ * @property {{extrecto: string, intverso: string, intrecto: string, extverso: string}} pages  URNs of the four pages of the sheet (exterior recto, interior verso, interior recto, exterior verso); "" where the data has none.
  */
 
 /**
@@ -89,7 +91,7 @@ export function quireAnalyses(release) {
       const parts = splitSheetId(id);
       if (!parts) { entry.problems.push(urn); continue; }
       const seq = parseFloat(row.sequence ?? '');
-      entry.sheets.push({ urn, id, ...parts, type: (row.gathertype ?? '').trim(), seq: Number.isFinite(seq) ? seq : entry.sheets.length });
+      entry.sheets.push({ urn, id, ...parts, type: (row.gathertype ?? '').trim(), pages: Object.fromEntries(['extrecto', 'intverso', 'intrecto', 'extverso'].map(k => [k, (row[k] ?? '').trim()])), seq: Number.isFinite(seq) ? seq : entry.sheets.length });
       if (!entry.codex) for (const v of Object.values(row)) if (codexOf.has(v.trim())) { entry.codex = codexOf.get(v.trim()); break; }
     }
   }
@@ -109,4 +111,25 @@ export function quireAnalyses(release) {
     out.push({ urn, description, manuscript: e.codex || description, quires: [...byQuire.values()], sheets: e.sheets.length, problems: e.problems });
   }
   return out.sort((a, b) => a.manuscript.localeCompare(b.manuscript, 'en'));
+}
+
+/**
+ * The range of *Iliad* lines indexed on a page: the first to the last line of the poem among the DSE regions of the page that
+ * are of the *Iliad*.  Both ends are written book.line: `1.5–1.38`, `1.600–2.40`; `1.5` for one line; "" if the page has no *Iliad* lines.
+ * @param {{passage: string}[]} regions  DSE regions of the page.
+ * @returns {string}
+ */
+export function iliadRange(regions) {
+  /** @type {{book: number, line: number}[]} */
+  const lines = [];
+  for (const r of regions) {
+    if (passageKind(r.passage) !== 'iliad') continue;
+    const m = /^(\d+)\.(\d+)(?![\d])/.exec(r.passage.slice(r.passage.lastIndexOf(':') + 1));
+    if (m) lines.push({ book: +m[1], line: +m[2] });
+  }
+  if (!lines.length) return '';
+  lines.sort((a, b) => a.book - b.book || a.line - b.line);
+  const a = lines[0], z = lines[lines.length - 1];
+  if (a.book === z.book && a.line === z.line) return `${a.book}.${a.line}`;
+  return `${a.book}.${a.line}–${z.book}.${z.line}`;
 }

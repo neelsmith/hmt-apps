@@ -4,7 +4,7 @@ text-image.html    0.2.0
 quires.html 0.1.0
 
 // images
-images.html  0.6.2
+images.html  0.6.3
 
 // text browsing
 physical-text.html  0.5.0

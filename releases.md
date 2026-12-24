@@ -6,12 +6,13 @@
 
 Current version:  **0.29.0**
 
-**0.29.0**, *?*:
+**0.29.0**, *Dec. 24, 2026*:
 
 - adds new `quires.html` app
 - adds new `datamodelcheck.html` app
 - adds new `summary.html` app
 - `archive.html` recognizes new data model for named entity indexing
+- tweak defaults in `images.html`
 
 **0.28.0**, *Dec. 23, 2026*:
 
@@ -267,6 +268,10 @@ Current version:  **0.29.0**
 ## Apps starting from  images
 
 ### `images.html`
+
+**0.6.3**, *Dec. 24, 2026*: 
+
+- change default thumbnail size to be consistent with other light tray apps
 
 **0.6.2**, *Dec. 9, 2026*: 
 
