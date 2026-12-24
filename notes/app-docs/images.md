@@ -8,7 +8,7 @@ Version 0.6.2. Browses the image collections of a release. Choose a collection t
 
 **Light box**
 
-- **Collection** menu; **Find** (part of a caption); **Size** slider; a line says how many images are shown.
+- **Collection** menu; **Find** (part of a caption); **Size** slider (90 to 320 pixels; it starts at the smallest); a line says how many images are shown.
 - **Copy all URNs** copies the image URNs as a comma-separated list. Shift-click or Shift-drag on thumbnails selects images; then **Copy selected URNs** and **Clear selection** appear.
 - Choosing a thumbnail opens the image.
 

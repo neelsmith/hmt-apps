@@ -31,9 +31,9 @@ const ARCHIVE = {
   'codices/notes.txt': 'ignored',
   'images/i.cex': '#!citedata\nurn|caption\nimg|x\n',
   'headers/commentary.cex': '#!citerelationset\nurn|urn:cite2:hmt:commentary.v1:all\nlabel|Commentary\nscholion|iliad\n',
-  'headers/personalnames.cex': '#!citerelationset\nurn|urn:cite2:hmt:persnameindex.v1:all\nlabel|Persons\npassage|person\n',
-  'headers/placenames.cex': '#!citerelationset\nurn|urn:cite2:hmt:placenameindex.v1:all\nlabel|Places\npassage|place\n',
-  'headers/ethnics.cex': '#!citerelationset\nurn|urn:cite2:hmt:ethnicgroupindex.v1:all\nlabel|Ethnics\npassage|ethnic\n',
+  'headers/personalnames.cex': '#!citerelationset\nurn|urn:cite2:hmt:persnameindex.v1:all\nlabel|Persons\npassage|name|type\n',
+  'headers/placenames.cex': '#!citerelationset\nurn|urn:cite2:hmt:placenameindex.v1:all\nlabel|Places\npassage|name|type\n',
+  'headers/ethnics.cex': '#!citerelationset\nurn|urn:cite2:hmt:ethnicgroupindex.v1:all\nlabel|Ethnics\npassage|name|type\n',
   'relations/r.cex': '#!citerelationset\nurn|urn:cite2:hmt:rel.v1:all\nlabel|R\na|b\nx|y\n',
 };
 const AUTH = {
@@ -80,6 +80,13 @@ test('assembleArchive: the 15 parts in order, and the release parses', async () 
   const pers = rel.relationSets().find(s => s.urn === 'urn:cite2:hmt:persnameindex.v1:all');
   assert.deepEqual(pers.rows.map(r => r.passage), [
     'urn:cts:greekLit:tlg0012.tlg001.msA:1.1@Ζεὺς[1]', 'urn:cts:greekLit:tlg0012.tlg001.msA:1.1@Ζεὺς[2]', 'urn:cts:greekLit:tlg5026.msA.hmt:1.1@Διὸς']);
+  assert.deepEqual(pers.header, ['passage', 'name', 'type']);
+  assert.deepEqual([...new Set(pers.rows.map(r => r.type))], ['person']);
+  const plc = rel.relationSets().find(s => s.urn === 'urn:cite2:hmt:placenameindex.v1:all');
+  assert.deepEqual(plc.rows.map(r => r.type), ['geographic']);
+  const eth = rel.relationSets().find(s => s.urn === 'urn:cite2:hmt:ethnicgroupindex.v1:all');
+  assert.deepEqual(eth.rows.map(r => r.type), ['ethnic']);
+  assert.ok(!report.warnings.some(w => /passage\|name\|type/.test(w)));
   const com = rel.relationSets().find(s => s.urn === 'urn:cite2:hmt:commentary.v1:all');
   assert.deepEqual(com.rows.map(r => [r.scholion, r.iliad]), [['urn:cts:greekLit:tlg5026.msA.hmt:1.1', 'urn:cts:greekLit:tlg0012.tlg001.msA:1.1']]);
   assert.deepEqual(report.editions.filter(e => e.kind === 'normalized').map(e => [e.urn.replace('urn:cts:', ''), e.passages]),
@@ -180,4 +187,38 @@ test('assembleArchive: each Venetus A collection file follows its own header, af
   const none = await assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
   assert.equal(none.report.parts.length, 15);
   assert.ok(none.report.warnings.some(w => /venetusAcollections\/: no CEX files found/.test(w)));
+});
+
+test('assembleArchive: each quires file follows its own header, last', async () => {
+  const hdr = n => `#!citecollections\nURN|Description|Labelling property|Ordering property|License\nurn:cite2:hmt:${n}.v1:|${n}|||x\n`;
+  const files = {
+    ...ARCHIVE,
+    'venetusAcollections/similes.cex': 'urn|label\nurn:cite2:hmt:similes.v1:1|bee\n',
+    'venetusAcollections/headers/similes-header.cex': hdr('similes'),
+    'quires/vaquires.cex': 'sheet|gathertype\nurn:cite2:hmt:vaquires.v1:1.1|bifolio\n',
+    'quires/headers/vaquires-headers.cex': hdr('vaquires'),     // -headers is accepted
+    'quires/loose.cex': 'x|y\n1|2\n',
+    'quires/headers/lone-header.cex': hdr('lone'),
+  };
+  const { cex, report } = await assembleArchive({ archive: memorySource(files), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.equal(report.parts.at(-1).n, 18);
+  assert.equal(report.parts.at(-1).name, 'Quires');
+  assert.equal(report.quires, 1);
+  const i = cex.indexOf('urn:cite2:hmt:vaquires.v1:|vaquires');
+  assert.ok(i > cex.indexOf('urn:cite2:hmt:similes.v1:1|bee'), 'after the Venetus A collections');
+  assert.equal(cex.slice(cex.lastIndexOf('#!citecollections', i)), [
+    '#!citecollections', 'URN|Description|Labelling property|Ordering property|License', 'urn:cite2:hmt:vaquires.v1:|vaquires|||x', '',
+    '#!citedata', 'sheet|gathertype', 'urn:cite2:hmt:vaquires.v1:1.1|bifolio', '', ''].join('\n'));
+  assert.ok(report.warnings.some(w => /quires\/loose\.cex: no quires\/headers\/loose-header\.cex/.test(w)));
+  assert.ok(report.warnings.some(w => /quires\/headers\/lone-header\.cex: no quires\/lone\.cex/.test(w)));
+  assert.ok(!cex.includes('lone.v1'));
+  const none = await assembleArchive({ archive: memorySource(ARCHIVE), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.equal(none.report.quires, 0);
+  assert.ok(none.report.warnings.some(w => /quires\/: no CEX files found/.test(w)));
+});
+
+test('assembleArchive warns when a name-index header file does not end in passage|name|type', async () => {
+  const old = { ...ARCHIVE, 'headers/personalnames.cex': ARCHIVE['headers/personalnames.cex'].replace('passage|name|type', 'passage|person') };
+  const { report } = await assembleArchive({ archive: memorySource(old), authlists: memorySource(AUTH), releaseId: '2026a', appVersion: '0.1.0' });
+  assert.ok(report.warnings.some(w => /headers\/personalnames\.cex.*passage\|name\|type/.test(w)));
 });

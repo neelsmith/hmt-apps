@@ -9,7 +9,7 @@ Version 0.5.0. Browses the manuscript pages of the codices in a release. Choose 
 **Light box**
 
 - **Codex** menu: each codex with its number of pages and of pages with indexed text.
-- **Find**: keeps the pages whose name contains the text typed. **Only pages with indexed text** keeps the pages with at least one DSE region. **Size** slider: size of the thumbnails. A line says how many pages are shown.
+- **Find**: keeps the pages whose name contains the text typed. **Only pages with indexed text** keeps the pages with at least one DSE region. **Size** slider: size of the thumbnails (90 to 320 pixels; it starts at the smallest, 90). A line says how many pages are shown.
 - Each thumbnail has the page name and, if the page has indexed text, a badge with the number of indexed passages. If the first thumbnails all fail to load, a note says the image server may be unreachable.
 - Choosing a thumbnail opens the page. The light box keeps its scroll position while a page is open.
 

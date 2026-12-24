@@ -1,9 +1,10 @@
 // facsimiles
 manuscripts.html    0.5.0
 text-image.html    0.2.0
+quires.html 0.1.0
 
 // images
-images.html  0.6.2
+images.html  0.6.3
 
 // text browsing
 physical-text.html  0.5.0
@@ -25,6 +26,7 @@ lemmatizedsearch.html   0.3.1
 errors-by-ms.html   0.1.1
 dse-check.html  0.2.3
 coverage.html   0.3.2
+summary.html    0.1.0
 commentary-check.html   0.2.1
 dsecheck-paginated.html 0.1.4
 dsecheck-books.html 0.1.3
@@ -32,6 +34,7 @@ dsecheck-viz.html   0.1.2
 charusage.html  0.2.2
 hmt-mom-archive.html    0.1.1
 hmt-mom-viz.html    0.1.1
+datamodelcheck.html 0.1.0
 
 
 // editing

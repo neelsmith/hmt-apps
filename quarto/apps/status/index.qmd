@@ -9,6 +9,9 @@ title: "Evaluate status of a release"
 1. See a visual overview of [HMT MOM results for a whole manuscript](../../hmt-mom-viz.html)
 1. Apply [HMT MOM to a published release](../../hmt-mom-archive.html)
 
+## Data model declarations
+
+1. Check consistency of all [collection data structures](../../datamodelcheck.html)
 
 ## DSE indexing
 

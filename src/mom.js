@@ -412,11 +412,11 @@ export function commentaryBlocks(pairs, withModel = true) {
   return `${model}#!citerelationset\nurn|${MOM_COMMENTARY_URN}\nlabel|Commentary: scholia indexed to Iliad passages (built from the TEI XML)\nscholion|iliad\n${pairs.map(p => `${p.scholion}|${p.iliad}`).join('\n')}\n\n`;
 }
 
-/** The name indexes: for each kind of name, its relation set, the column of the entity, its model and label. */
+/** The name indexes: for each kind of name, its relation set, the value of its `type` column and its label.  All three have the columns `passage|name|type`. */
 export const MOM_NAME_INDEXES = /** @type {const} */ ({
-  pers: { urn: 'urn:cite2:hmt:persnameindex.v1:all', column: 'person', label: 'Index of text passages to occurrences of personal names' },
-  place: { urn: 'urn:cite2:hmt:placenameindex.v1:all', column: 'place', label: 'Index of text passages to occurrences of place names' },
-  ethnic: { urn: 'urn:cite2:hmt:ethnicgroupindex.v1:all', column: 'ethnic', label: 'Index of text passages to occurrences of names of ethnic groups' },
+  pers: { urn: 'urn:cite2:hmt:persnameindex.v1:all', type: 'person', label: 'Index of text passages to occurrences of personal names' },
+  place: { urn: 'urn:cite2:hmt:placenameindex.v1:all', type: 'geographic', label: 'Index of text passages to occurrences of place names' },
+  ethnic: { urn: 'urn:cite2:hmt:ethnicgroupindex.v1:all', type: 'ethnic', label: 'Index of text passages to occurrences of names of ethnic groups' },
 });
 export const MOM_NAME_INDEX_MODEL = 'urn:cite2:cite:datamodels.v1:namedentityindexmodel';
 
@@ -487,13 +487,13 @@ export function nameIndexRows(row, root) {
 /**
  * The relation set of one name index.
  * @param {'pers' | 'place' | 'ethnic'} kind
- * @param {string[]} rows
+ * @param {string[]} rows  `passage|name`; the `type` column is added here.
  * @param {boolean} [withModel]  Declare the index in `#!datamodels` too.
  */
 export function nameIndexBlock(kind, rows, withModel = true) {
   const x = MOM_NAME_INDEXES[kind];
   const model = withModel ? `#!datamodels\nCollection|Model|Label|Description\n${x.urn}|${MOM_NAME_INDEX_MODEL}|${x.label}|${x.label}\n\n` : '';
-  return `${model}#!citerelationset\nurn|${x.urn}\nlabel|${x.label}\npassage|${x.column}\n${rows.join('\n')}\n\n`;
+  return `${model}#!citerelationset\nurn|${x.urn}\nlabel|${x.label}\npassage|name|type\n${rows.map(r => `${r}|${x.type}`).join('\n')}\n\n`;
 }
 
 /**
