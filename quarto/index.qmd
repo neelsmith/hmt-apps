@@ -36,7 +36,3 @@ title: Homer Multitext project apps
 - **Where can I find running versions of all the apps**? Find links to [all of the apps](./apps/) hosted here.
 - **Countdown to 1.0.0**: See a github milestone with remaining issues for a [1.0 release of this repository](https://github.com/neelsmith/hmt-apps/issues?q=is%3Aopen%20milestone%3A1.0.0).
 
-
-## Info for HMT editors
-
-- **How do I validate and verify my work**? Let [HMT MOM](./editing/) coordinate these apps for you.
