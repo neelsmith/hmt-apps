@@ -1,0 +1,9 @@
+# summary.html — summary of a release
+
+Reads the current HMT release (or a saved copy that you drop on the page) and summarizes three things. Each of the three parts folds (all are open at first), as do the items within them. A filter box narrows all three at once (matches part of a URN, label, description, column or data model).
+
+1. **Cataloged texts** (`#!ctscatalog`): grouped by group and work, one row for each version: label, URN, citation scheme, language, whether it is online, and the number of passages in `#!ctsdata`. The catalog lists versions (`urn:cts:greekLit:tlg0012.tlg001.msA:`) while the data are usually in exemplars of them (`…msA.diplomatic:`, `…msA.normalized:`); passages of a version and of any exemplar of it (`version.` + name) are added up, and the exemplars are listed. Totals: works, versions, online, passages. Two lists at the foot (shown when the filter is empty): cataloged texts with no passages, and passages whose text is not in the catalog.
+2. **CITE collections**: each collection documented in `#!citecollections` (a row's `URN` that names the property of the object URNs is read as its collection), plus any found only in `#!citeproperties` or `#!citedata` (marked "not in #!citecollections"). Each shows its description, number of objects (rows of its `#!citedata` blocks, using the column of object URNs found by `HmtRelease.citeData()`), number of properties, license, labelling property, data model(s), and a table of properties (label, type, authority list).
+3. **CITE relation sets**: each `#!citerelationset` with label, number of rows, columns, data model(s), and its first three rows.
+
+Code: `src/release-summary.js` (`summarizeRelease`, with tests in `test/release-summary.test.js`), `src/apps/summary/`. Needs the line `summary.html  0.1.0` in `version.txt`, which the build requires.

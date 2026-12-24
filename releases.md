@@ -10,6 +10,7 @@ Current version:  **0.29.0**
 
 - adds new `quires.html` app
 - adds new `datamodelcheck.html` app
+- adds new `summary.html` app
 - `archive.html` recognizes new data model for named entity indexing
 
 **0.28.0**, *Dec. 23, 2026*:
