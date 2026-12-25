@@ -111,16 +111,6 @@
     return s;
   }
 
-  function showDiagram() {
-    const a = list[Number($('ms').value)];
-    const box = $('diagram');
-    box.textContent = '';
-    const q = a && a.quires.find(x => x.id === chosen);
-    if (q) box.appendChild(diagram(a, q));
-    for (const li of $('quire-list').children) li.classList.toggle('cur', /** @type {HTMLElement} */ (li).dataset.quire === chosen);
-    for (const b of $('quire-list').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.quire === chosen));
-  }
-
   /** List the quires of the chosen manuscript. */
   function showQuires() {
     const a = list[Number($('ms').value)];
@@ -128,31 +118,41 @@
     ul.textContent = '';
     $('summary').hidden = !a;
     $('warning').hidden = !a || a.problems.length === 0;
-    if (!a) { showDiagram(); return; }
+    if (!a) return;
     $('summary').textContent = `${a.manuscript}: ${plural(a.quires.length, 'quire', 'quires')}, ${plural(a.sheets, 'sheet', 'sheets')}`;
     if (a.problems.length) $('warning').textContent = `${plural(a.problems.length, 'sheet has', 'sheets have')} an ID that is not of the form QUIRE.SHEET and ${a.problems.length === 1 ? 'is' : 'are'} left out: ${a.problems.slice(0, 5).join(', ')}${a.problems.length > 5 ? ', …' : ''}.`;
     if (!a.quires.some(q => q.id === chosen)) chosen = '';
     for (const q of a.quires) {
       const li = el('li');
       li.dataset.quire = q.id;
-      const b = el('button', '', q.label);
-      b.type = 'button'; b.dataset.quire = q.id;
-      b.appendChild(el('span', 'n', plural(q.sheets.length, 'sheet', 'sheets')));
-      b.addEventListener('click', () => { chosen = q.id; showDiagram(); setQuery({ ms: a.urn, quire: q.id }, true); });
-      li.appendChild(b);
-      // the range of *Iliad* lines of the quire, a link (outside the button, which cannot hold one)
+      const d = el('details');
+      const sm = el('summary', '', q.label);
+      sm.appendChild(el('span', 'n', `(${plural(q.sheets.length, 'sheet', 'sheets')})`));
+      // the range of *Iliad* lines of the quire, a link
       const regions = regionsOn(q.sheets.flatMap(sh => Object.values(sh.pages)));
       const range = iliadRange(regions);
-      const line = el('span', 'n rg');
       if (range) {
+        const line = el('span', 'n');
         line.appendChild(el('i', '', 'Iliad'));
         line.append(' ');
         line.appendChild(appLink(el('a', 'rng', range), 'physical-text', { text: iliadRangeUrn(regions) }));
+        sm.appendChild(line);
       }
-      li.appendChild(line);
+      d.appendChild(sm);
+      // the diagram unfolds below, drawn when the quire is first opened
+      const body = el('div', 'diagram');
+      d.appendChild(body);
+      d.addEventListener('toggle', () => {
+        if (!d.open) return;
+        if (!body.firstChild) body.appendChild(diagram(a, q));
+        if (chosen !== q.id) { chosen = q.id; setQuery({ ms: a.urn, quire: q.id }, true); }
+      });
+      if (q.id === chosen) d.open = true;
+      li.appendChild(d);
       ul.appendChild(li);
     }
-    showDiagram();
+    const hit = ul.querySelector('rect.hit') ?? ul.querySelector('details[open]');
+    if (hit) hit.scrollIntoView({ block: 'center' });
   }
 
   function start(rel) {
