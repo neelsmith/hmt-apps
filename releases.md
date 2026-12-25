@@ -6,7 +6,7 @@
 
 Current version:  **0.31.0**
 
-**0.31.0**, *?*: Extensive revisions to UI options, formatting and cross-linking among apps.
+**0.31.0**, *Dec. 25, 2026*: Extensive revisions to UI options, formatting and cross-linking among apps.
 
 - adds options for formatting of diplomatic text display.
 - expands linking options in `manuscripts.html`
@@ -216,6 +216,10 @@ Current version:  **0.31.0**
 
 ### `manuscripts.html`
 
+**0.5.1**, *Dec. 25, 2026*: 
+
+- expanded linking options
+
 **0.5.0**, *Dec. 14, 2026*: 
 
 - renames app from `codices.html` to `manuscripts.html`
@@ -255,6 +259,11 @@ Current version:  **0.31.0**
 **0.1.0**, *Nov. 19, 2026*: initial release.  Browse codices, view texts on a page.
 
 ### `text-image.html`
+
+
+**0.2.1**, *Dec. 25, 2026*: 
+
+- expanded linking options
 
 **0.2.0**, *Dec. 14,2026*:
 
@@ -329,6 +338,10 @@ Current version:  **0.31.0**
 
 ### `physical-text.html`
 
+**0.5.1**, *Dec. 25, 2026*: 
+
+- improved space organization of layout
+
 **0.5.0**, *Dec. 14, 2026*: 
 
 - now supports browsing by citation of *any* text in a MS, not just *Iliad* passages
@@ -357,6 +370,9 @@ Current version:  **0.31.0**
 
 ### `all-scholia.html`
 
+**0.4.4**, *Dec. 25, 2026*: 
+
+- improved space organization of layout
 
 **0.4.3**, *Dec. 14, 2026*: 
 
@@ -382,6 +398,10 @@ Current version:  **0.31.0**
 
 ### `editorial.html`
 
+**0.3.4**, *Dec. 25, 2026*: 
+
+- improved space organization of layout
+
 **0.3.3**, *Dec. 14, 2026*: 
 
 - now supports browsing by citation of *any* text in a MS, not just *Iliad* passages
@@ -404,7 +424,12 @@ Current version:  **0.31.0**
 **0.1.0**, *Nov. 18, 2026*: Browse *Iliad* and *scholia* texts, see diplomatic transcription with interleaved normalized text.
 
 
-### `iliad-scholia-columns.html`
+### `multitext.html`
+
+
+**0.2.0**, *Dec. 25, 2026*: 
+- app renamed `multitext.html`
+- improved space organization of layout
 
 **0.1.2**, *Dec. 9, 2026*: 
 
@@ -422,6 +447,11 @@ Current version:  **0.31.0**
 
 
 ### `abstract-text.html`
+
+**0.1.1**, *Dec. 25, 2026*: 
+
+- improved space organization of layout
+
 
 **0.1.0**, *Dec. 13, 2026*: initial release. Read selected passages of text independent of context on manuscript page.
 
