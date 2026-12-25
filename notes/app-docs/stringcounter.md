@@ -9,7 +9,7 @@ Version 0.3.2. Counts the word tokens that contain a string of Greek letters, as
 - A search box and **Search** button (at least two letters); a **Texts** checklist (a folding list of the text versions, all searched by default); **diplomatic** or **normalized**.
 - A bar chart with a bar per word token, with its count; **Fold up chart** gives the passages more room. **Sort**: alphabetically or by count. **Only words occurring at least N times**. **Show as table**.
 - Clicking a bar lists the passages with that token (60 at a time); choosing one shows its page with the matches marked.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters

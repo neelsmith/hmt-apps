@@ -3,6 +3,7 @@
 // ahead of this file (see index.html).
 // Address: `?kind=<all|pers|place|ethnic>&sort=<name|count>&name=<kind:id>&form=<folded form, or ~ for none>&page=<codex or page URN>&text=<CTS URN>`.
 (function () {
+  initMarksSwitch();   // the menu of the extra diacritics (`_ ^ +`) in diplomatic texts; the tooltip reads it when it is shown
   const $ = id => document.getElementById(id);
   const n = x => x.toLocaleString('en');
   const KINDS = ['all', 'pers', 'place', 'ethnic'];
@@ -258,8 +259,9 @@
     if (t) {
       const body = document.createElement('div'); body.className = 'greek'; body.lang = 'grc';
       for (const part of partsAround(t.text, t.at)) {
-        if (part.hit) { const m = document.createElement('mark'); m.textContent = part.text; body.appendChild(m); }
-        else body.append(part.text);
+        const shown = forDisplay(part.text, t.kind);    // the form was found in the text as the release has it; only what is shown changes
+        if (part.hit) { const m = document.createElement('mark'); m.textContent = shown; body.appendChild(m); }
+        else body.append(shown);
       }
       tip.appendChild(body);
       if (!t.at && o.form !== null) {

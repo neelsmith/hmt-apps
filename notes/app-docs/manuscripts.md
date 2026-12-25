@@ -25,7 +25,7 @@ Version 0.5.0. Browses the manuscript pages of the codices in a release. Choose 
 - **Double-click** a region to open that region of the image, at full resolution, in a new tab (an image server request for the region in pixels at size `full`; the message gives its size). Double-clicking anywhere else still zooms in, and Shift-double-click zooms out.
 - **Select** (or hold Shift and drag at any time) marks regions of interest on the image. A panel lists each region as the image URN with an `@x,y,w,h` extension (fractions of the image width and height), with **Copy**, remove, **Copy all** and **Clear all**; regions can be moved and resized with Select on. Regions are kept for each image while the page is open.
 - A note under the image gives the page name, the number of indexed passages, and how many regions are on another image of the page and not shown.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters

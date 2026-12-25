@@ -11,7 +11,7 @@ Version 0.1.2. Reads a passage of the *Iliad* in one (reference) version, with t
 - A bar of checkboxes, **Columns shown**, hides or shows each version's column.
 - The columns are shown for at most 600 lines.
 - Scholia counts and the scholia of each version are shown in its column.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters

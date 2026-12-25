@@ -13,7 +13,7 @@ Version 0.5.0. Reads a passage of any text of a manuscript, in the context of th
 - The display lists the passages grouped by manuscript page (at most 2,000 lines and 40 pages), each line with a badge counting its scholia; clicking the badge unfolds them. Requested lines are marked. A note lists passages the DSE does not place on a page.
 - **Unfold all scholia** opens or folds every scholion on a page.
 - Every manuscript page has **‹ Previous page** and **Next page ›** buttons (disabled at the first and last page of a codex). They reopen the app at the neighbouring page: for the *Iliad*, its lines there (skipping pages with no indexed text; the address becomes the `?text=…` range of that page, in the version of the page, so the version may change); for any other text, the passages of the chosen text on the nearest page in that direction that has some, or a message if there is none.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks. Copied text keeps the Markdown as it is.
 
 ## Optional URL parameters

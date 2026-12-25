@@ -11,7 +11,7 @@ Version 0.3.1. Searches the lemmata of the lemmatization of the HMT texts (a lem
 - Matching lemmata appear as an accordion (at most 200 lemmata; **Expand first 30**), each with its tokens (60 at a time, **Show more**). Choosing a token shows its page.
 - A banner reports whether the lemmatization was made for the release in use or a different version, when they differ.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
-- No **Quantity marks** switch.
+- No **Diacritics** menu.
 
 ## Optional URL parameters
 

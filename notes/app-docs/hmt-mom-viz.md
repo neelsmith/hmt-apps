@@ -9,7 +9,7 @@ Version 0.1.1. A light table of the pages of a codex in the current release of t
 - A **Codex** menu, with the number of pages and of problems in each codex; **Find**, **Only pages with problems** and **Size** controls, as in `dsecheck-viz.html`.
 - The pages are shown in codex order as thumbnails of the page image (from the project's IIIF image server, so they need network access), each with the page name and a badge: the total number of problems, a check mark if the page has indexed text and no problems, or 0 if it has no indexed text (a page no DSE record names, a cover for instance, counts 0). Hovering over a cell breaks the total down: DSE inconsistencies (scholia no DSE record names; DSE records for scholia the editions lack), DSE records for an *Iliad* line the text lacks, commentary problems (scholia the index does not name; index entries for scholia the editions lack; scholia indexed to an *Iliad* passage on another page; index entries whose *Iliad* passage cannot be found) and invalid characters (in the diplomatic and normalized texts on the page; a character invalid in both counts in each). Index entries of a scholion with no DSE record cannot be placed on a page and are not counted. The total of a codex equals the sum of Character set usage, Commentary check and DSE check by book for it, as `errors-by-ms.html` shows.
 - Clicking a cell opens the page in `hmt-mom-archive.html`.
-- A summary line gives the totals. No passage text is shown, so there is no **Quantity marks** switch.
+- A summary line gives the totals. No passage text is shown, so there is no **Diacritics** menu.
 
 ## Optional URL parameters
 

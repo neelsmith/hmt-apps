@@ -12,7 +12,7 @@ Version 0.4.3. Reads a passage of the *Iliad* in a Homer Multitext edition and c
 - The lines are grouped by manuscript page (at most 2,000 lines and 40 pages), each page shown whole with the requested lines marked. Each requested line has a badge with its scholia count; clicking it unfolds the scholia, grouped under a heading for each version (“Venetus A, 2”). Under a line with scholia, a row shows how many come from each version (“Venetus A 2 · Venetus B 2 · …”).
 - Lines the DSE records do not place on a page are listed apart, as plain passages.
 - Every page has **‹ Previous page** and **Next page ›** buttons; they reopen the app at the *Iliad* lines of the neighbouring page that has indexed text, in that page's version.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters

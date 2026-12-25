@@ -13,7 +13,7 @@
 ## The token texts
 
 - The exemplar of an edition gets `-tokens`: `…tlg0012.tlg001.msA.diplomatic:` gives `…tlg0012.tlg001.msA.diplomatic-tokens:`, and `normalized` gives `normalized-tokens`. Passage references gain the token id: `1.1.t1`. A scholion (cited as `1.28.lemma`, `1.28.comment`) gives `1.28.lemma.t1`, `1.28.comment.t1`.
-- Diplomatic texts are tokenized from `raw` (the release's text), so the "Quantity marks" switch never changes the tokens.
+- Diplomatic texts are tokenized from `raw` (the release's text), so the "Diacritics" menu never changes the tokens.
 - API: `tokenizePassage(text)`, `tokenizeEdition(textIndexEntry)`, `tokenizeAll(textIndex)`, `tokenCtsData(tokenText)` (lines for a `#!ctsdata` block), `tokenTextUrn(urn)`, `isLexicalChar`, `alphaSuffix`.
 
 ## Release 2026f

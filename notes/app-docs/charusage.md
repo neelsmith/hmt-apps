@@ -13,7 +13,7 @@ Version 0.2.2. Counts every Unicode code point in the diplomatic and normalized 
 - The table has a row per code point: **Character**, **Count**, **Code point** (`U+03BD`) and **Name** (the Unicode name). The **Count** and **Code point** headings sort the table (ascending or descending; the default is code point ascending, count descending). Invalid rows have a red bar, pink background and bold red text. A combining mark is shown on a dotted circle, a control character by its control picture, and any other space or invisible character as ∅.
 - Selecting a row (click, or Tab and Enter) opens a panel listing the passages where the character occurs, 60 at a time (**Show more**), each with the kind of text (diplomatic or normalized) and, when the character occurs more than once in it, ×count. Hovering or tabbing to a passage shows its text with the character highlighted. Selecting the row again closes the panel.
 - When the address limits the count (`page` or `text`), a note says what is counted and has a button to count everything.
-- No **Quantity marks** switch: characters are counted as they are in the release.
+- No **Diacritics** menu: characters are counted as they are in the release.
 
 ## Optional URL parameters
 
