@@ -10,7 +10,7 @@ Version 0.1.2. A table of the personal, geographic and ethnic names of the index
 - A scope note when the address limits the count, and a summary line.
 - The table has a row per name (the count in bold is all its forms) and a row per form; “form not indicated” counts the index rows with no string.
 - Selecting a count opens a panel of the passages (60 at a time, **Show more**); hovering over a passage shows its text with the form marked.
-- No **Quantity marks** switch.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in the diplomatic texts in the tooltips: **Unicode** (the default), **ASCII** (as encoded) or **None**. Forms are still found in the text as the release has it, so the choice changes only what is shown.
 
 ## Optional URL parameters
 

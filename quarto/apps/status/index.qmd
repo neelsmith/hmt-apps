@@ -1,13 +1,15 @@
 ---
-title: "Evaluate status of a release"
+title: "Managing the HMT archive"
 ---
 
 
 ## HMT MOM
 
-1. Apply [HMT MOM](../../hmt-mom-archive.html) to pages in a HMT release
-1. See a visual overview of [HMT MOM results for a whole manuscript](../../hmt-mom-viz.html)
+
 1. Apply [HMT MOM to a published release](../../hmt-mom-archive.html)
+1. Apply [HMT MOM](../../hmt-mom-archive.html) to pages in a HMT release
+1. See a visual overview of [HMT MOM results for by manuscript](../../hmt-mom-viz.html)
+
 
 ## Data model declarations
 

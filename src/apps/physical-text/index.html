@@ -14,7 +14,7 @@
   <h1>Read text by MS page</h1>
   <p class="sub">Choose a manuscript and one of its texts, name a passage, and read it in the context of the manuscript page it is on. On a page, each scholion is shown with the <em>Iliad</em> line it comments on, and each line says how many scholia comment on it.</p>
 
-  <div class="card" id="loading-panel">
+  <div class="card quiet" id="loading-panel">
     <p id="status" role="status">Loading the current HMT release…</p>
     <div id="load-error" hidden></div>
     <div id="drop" hidden>
@@ -24,19 +24,21 @@
   </div>
 
   <form class="card" id="form" autocomplete="off">
-    <div class="field">
-      <label for="codex">Manuscript</label>
-      <select id="codex" disabled></select>
+    <div class="choices" id="choices">
+      <div class="field">
+        <label for="codex">Manuscript</label>
+        <select id="codex" disabled></select>
+      </div>
+      <div class="field">
+        <label for="version">Text</label>
+        <select id="version" disabled></select>
+      </div>
+      <div class="field" id="kind-field" hidden>
+        <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
+      </div>
     </div>
     <div class="field">
-      <label for="version">Text</label>
-      <select id="version" disabled></select>
-    </div>
-    <div class="field" id="kind-field" hidden>
-      <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
-    </div>
-    <div class="field">
-      <div class="row">
+      <div class="row passage-row">
         <div>
           <label for="ref">Passage</label>
           <input type="text" id="ref" value="1.1-1.10" spellcheck="false" aria-describedby="ref-hint" disabled>

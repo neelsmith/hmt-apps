@@ -15,7 +15,7 @@
   <h1>Metrical slots of tokens</h1>
   <p class="sub">Choose a manuscript and one of its texts, name a passage, and read it in the context of the manuscript page it is on, as in the text reader. In addition, hover over a word of an <em>Iliad</em> line to see its metrical position: the <code>foot.syllable</code> id of the syllable or syllables of the line\u2019s accepted scansion that it is in (<code>1.1</code> is the first syllable of the first foot). Punctuation has no position.</p>
 
-  <div class="card" id="loading-panel">
+  <div class="card quiet" id="loading-panel">
     <p id="status" role="status">Loading the current HMT release…</p>
     <div id="load-error" hidden></div>
     <div id="drop" hidden>
@@ -25,19 +25,21 @@
   </div>
 
   <form class="card" id="form" autocomplete="off">
-    <div class="field">
-      <label for="codex">Manuscript</label>
-      <select id="codex" disabled></select>
+    <div class="choices" id="choices">
+      <div class="field">
+        <label for="codex">Manuscript</label>
+        <select id="codex" disabled></select>
+      </div>
+      <div class="field">
+        <label for="version">Text</label>
+        <select id="version" disabled></select>
+      </div>
+      <div class="field" id="kind-field" hidden>
+        <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
+      </div>
     </div>
     <div class="field">
-      <label for="version">Text</label>
-      <select id="version" disabled></select>
-    </div>
-    <div class="field" id="kind-field" hidden>
-      <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
-    </div>
-    <div class="field">
-      <div class="row">
+      <div class="row passage-row">
         <div>
           <label for="ref">Passage</label>
           <input type="text" id="ref" value="1.1-1.10" spellcheck="false" aria-describedby="ref-hint" disabled>

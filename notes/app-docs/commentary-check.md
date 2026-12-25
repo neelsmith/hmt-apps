@@ -16,7 +16,7 @@ Version 0.2.1. Checks the index of scholia to the *Iliad* passages they comment 
   - **Index entries whose *Iliad* passage cannot be found**: a table of scholion, passage and problem.
 - Long lists are shown 200 at a time (**Show more**); a scoped check with few findings shows its lists open.
 - A scholion is a `book.scholion` reference in an edition of the scholia, whether or not it has text (lemma and comment are one scholion). It counts as indexed if the commentary index has an entry for it naming a passage of the *Iliad*. Scholia are assigned to the manuscript whose *Iliad* version identifier begins their own (`msAint` belongs to `msA`). A scholion is on the same page as its *Iliad* passage if the two share at least one page (a range of lines is on every page of its lines); entries are compared only where both have DSE records and the *Iliad* passage is in the same manuscript.
-- The charts are redrawn when the window is resized. No **Quantity marks** switch: the app shows no passage text.
+- The charts are redrawn when the window is resized. No **Diacritics** menu: the app shows no passage text.
 
 ## Optional URL parameters
 

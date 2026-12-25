@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease, collectionOfRowUrn } from '../src/hmt-release.js';
-import { quireAnalyses, splitSheetId, QUIRE_MODEL, iliadRange, iliadRangeUrn, folioOf, quireFolios } from '../src/quires.js';
+import { quireAnalyses, splitSheetId, QUIRE_MODEL, iliadRange, iliadRangeUrn, folioOf, quireFolios, locatePage } from '../src/quires.js';
 
 const CEX = `#!datamodels
 Collection|Model|Label|Description
@@ -119,4 +119,17 @@ test('iliadRangeUrn: the range as a CTS URN in the version of the regions', () =
   assert.equal(iliadRangeUrn([il('2.40'), il('1.600')]), 'urn:cts:greekLit:tlg0012.tlg001.msA:1.600-2.40');
   assert.equal(iliadRangeUrn([il('3.7')]), 'urn:cts:greekLit:tlg0012.tlg001.msA:3.7');
   assert.equal(iliadRangeUrn([{ passage: 'urn:cts:greekLit:tlg5026.msA.hmt:1.5' }]), '');
+});
+
+test('locatePage: a codex, or a page of one, to the manuscript and quire', () => {
+  const list = quireAnalyses(parseRelease(CEX));
+  const i = list.findIndex(a => a.urn === 'urn:cite2:hmt:vaquires.v1:');
+  assert.equal(list[i].codex, 'urn:cite2:hmt:msA.v1:');
+  assert.equal(list.find(a => a.urn === 'urn:cite2:hmt:otherquires.v1:').codex, '', 'no codex');
+  assert.deepEqual(locatePage(list, 'urn:cite2:hmt:msA.v1:'), { index: i, quire: '', page: '' });
+  assert.deepEqual(locatePage(list, 'urn:cite2:hmt:msA.v1:13v'), { index: i, quire: '1', page: 'urn:cite2:hmt:msA.v1:13v' });
+  assert.deepEqual(locatePage(list, 'urn:cite2:hmt:msA.v1:27v'), { index: i, quire: '2', page: 'urn:cite2:hmt:msA.v1:27v' });
+  assert.deepEqual(locatePage(list, 'urn:cite2:hmt:msA.v1:300r'), { index: i, quire: '', page: 'urn:cite2:hmt:msA.v1:300r' }, 'a page in no sheet: just the manuscript');
+  assert.equal(locatePage(list, 'urn:cite2:hmt:msB.v1:12r'), null);
+  assert.equal(locatePage(list, 'nonsense'), null);
 });

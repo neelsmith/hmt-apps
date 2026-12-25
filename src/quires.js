@@ -46,6 +46,7 @@ export function splitSheetId(id) {
  * @property {string} urn          Collection URN, e.g. `urn:cite2:hmt:vaquires.v1:`.
  * @property {string} description  Description of the collection, e.g. `Quire analysis of Venetus A`.
  * @property {string} manuscript   Label of the codex the sheets are made of the pages of, or the description if there is none.
+ * @property {string} codex        Collection URN of that codex (`urn:cite2:hmt:msA.v1:`); "" if the pages are not in a codex of the release.
  * @property {Quire[]} quires      In the order of the analysis.
  * @property {number} sheets       Sheets in all.
  * @property {string[]} problems   Sheets whose ID is not of the form `{QUIRE}.{SHEET}`; they are left out.
@@ -70,11 +71,12 @@ export function quireAnalyses(release) {
   const info = new Map();
   for (const c of release.collections()) { const k = collectionOfRowUrn(c.urn); info.set(k.collection, { description: c.description, property: k.property }); }
   const codexOf = new Map();
-  for (const c of codices(release)) for (const p of c.pages) codexOf.set(p.urn, c.label);
+  const codexUrnOf = new Map();
+  for (const c of codices(release)) for (const p of c.pages) { codexOf.set(p.urn, c.label); codexUrnOf.set(p.urn, c.urn); }
 
-  /** @type {Map<string, {sheets: (Sheet & {seq: number})[], codex: string, problems: string[]}>} */
+  /** @type {Map<string, {sheets: (Sheet & {seq: number})[], codex: string, codexUrn: string, problems: string[]}>} */
   const found = new Map();
-  for (const urn of wanted) found.set(urn, { sheets: [], codex: '', problems: [] });
+  for (const urn of wanted) found.set(urn, { sheets: [], codex: '', codexUrn: '', problems: [] });
   for (const block of release.citeData()) {
     // the URN of a sheet is in the column of the property the collection's `URN` names (`sheet`), else in `urn` or `sheet`
     for (const row of block.rows) {
@@ -92,7 +94,7 @@ export function quireAnalyses(release) {
       if (!parts) { entry.problems.push(urn); continue; }
       const seq = parseFloat(row.sequence ?? '');
       entry.sheets.push({ urn, id, ...parts, type: (row.gathertype ?? '').trim(), pages: Object.fromEntries(['extrecto', 'intverso', 'intrecto', 'extverso'].map(k => [k, (row[k] ?? '').trim()])), seq: Number.isFinite(seq) ? seq : entry.sheets.length });
-      if (!entry.codex) for (const v of Object.values(row)) if (codexOf.has(v.trim())) { entry.codex = codexOf.get(v.trim()); break; }
+      if (!entry.codex) for (const v of Object.values(row)) if (codexOf.has(v.trim())) { entry.codex = codexOf.get(v.trim()); entry.codexUrn = codexUrnOf.get(v.trim()) ?? ''; break; }
     }
   }
 
@@ -108,7 +110,7 @@ export function quireAnalyses(release) {
       q.sheets.push(sheet);
     }
     const description = info.get(urn)?.description || urn;
-    out.push({ urn, description, manuscript: e.codex || description, quires: [...byQuire.values()], sheets: e.sheets.length, problems: e.problems });
+    out.push({ urn, description, manuscript: e.codex || description, codex: e.codexUrn, quires: [...byQuire.values()], sheets: e.sheets.length, problems: e.problems });
   }
   return out.sort((a, b) => a.manuscript.localeCompare(b.manuscript, 'en'));
 }
@@ -216,4 +218,24 @@ export function quireFolios(quire) {
     if (top >= 0 || bottom >= 0) pairs.push({ sheet: i, top: top >= 0 ? top : bottom, bottom: top >= 0 && bottom >= 0 ? bottom : null });
   });
   return { rows, pairs };
+}
+
+/**
+ * Find what a `page` parameter names: a codex (a collection-level URN such as `urn:cite2:hmt:msA.v1:`) or a page of one
+ * (`urn:cite2:hmt:msA.v1:12r`).
+ * @param {QuireAnalysis[]} list
+ * @param {string} urn
+ * @returns {{index: number, quire: string, page: string} | null}  `index` is the manuscript's place in `list`; `quire` the ID of the quire
+ *   that has the page ("" if the URN is of a codex, or the page is in no sheet); `page` the page URN, "" if of a codex.  Null if the
+ *   URN is of no codex that has a quire analysis.
+ */
+export function locatePage(list, urn) {
+  const u = urn.trim();
+  const coll = collectionOfObject(u);
+  if (!coll) return null;
+  const index = list.findIndex(a => a.codex === coll);
+  if (index < 0) return null;
+  if (u === coll) return { index, quire: '', page: '' };
+  const q = list[index].quires.find(q => q.sheets.some(s => Object.values(s.pages).includes(u)));
+  return { index, quire: q ? q.id : '', page: u };
 }

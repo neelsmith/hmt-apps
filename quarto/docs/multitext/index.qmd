@@ -1,14 +1,14 @@
 ---
-title: "`iliad-scholia-columns`"
+title: "`multitext`"
 ---
 
 *Human-written docs not yet available.*
 
-# iliad-scholia-columns.html — *Iliad* + scholia, in columns
+A multitext view — *Iliad* + scholia, in columns
 
 ## Summary
 
-Like `iliad-scholia.html` (choose a version of the *Iliad* and a passage), but the passage is shown in parallel columns: the chosen **reference** version first, then every other version of the *Iliad* that has at least one line of the passage, with the words that differ from the reference shaded.
+Choose a version of the *Iliad* and a passage, the passage is shown in parallel columns: the chosen **reference** version first, then every other version of the *Iliad* that has at least one line of the passage, with the words that differ from the reference shaded.
 
 ## User options and display
 
@@ -24,7 +24,7 @@ Like `iliad-scholia.html` (choose a version of the *Iliad* and a passage), but t
 Query-string parameters (`?name=value`), never `#` tags.
 
 - `text` — a CTS URN: version (optionally with a text, `…msA.normalized`) and optionally a passage or range, which is shown at once, e.g. `?text=urn:cts:greekLit:tlg0012.tlg001.msA:9.1-9.20`. The address follows the passage shown.
-- `page` and `image`, which iliad-scholia also takes, are not used here.
+- `page` and `image`, which `physical-text.html` also takes, are not used here.
 
 ## Data sources
 

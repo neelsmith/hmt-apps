@@ -9,7 +9,7 @@ Version 0.4.0. Finds the passages where a personal, geographic or ethnic name of
 - **Kind of name**: *Personal names*, *Geographic names* or *Ethnic names*; **Find a name…** narrows the **Name** menu.
 - **diplomatic** or **normalized** text.
 - Passages with the chosen name are listed; choosing one shows its page, with the names of all kinds marked in colours (person, place, ethnic group; the selected name highlighted). Clicking a name in the page searches for it.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters

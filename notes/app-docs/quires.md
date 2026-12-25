@@ -17,6 +17,7 @@ Version 0.1.0. Works with the quire analyses of a release: the collections that 
 
 Query-string parameters (`?name=value`), never `#` tags.
 
+- `page` — a collection-level URN of a codex (`urn:cite2:hmt:msA.v1:`) opens the app on that manuscript; a page URN (`urn:cite2:hmt:msA.v1:12r`) also unfolds the quire that has the page and highlights the page (shaded, with an outline) and scrolls to it. A page that is in no sheet just opens the manuscript. It wins over `ms`; a URN of a codex with no quire analysis is ignored.
 - `ms` — the collection URN of a quire analysis (for example `urn:cite2:hmt:vaquires.v1:`); chooses that manuscript. The address follows the menu.
 
 ## Data sources
@@ -34,3 +35,8 @@ None; nothing is saved to a file.
 ## Links
 
 None yet. Links are relative by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The home and Docs links in the header are always absolute.
+
+## Cross-links with quires-diagram.html
+
+- The label "Quire X" of each quire is a link to `quires-diagram.html` with the same parameters: `ms`, `quire`, and `page` when the quire is the one holding the requested page.
+- `quire=<quire ID>` is now also accepted: it opens that quire (and scrolls to it) without highlighting a page.

@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.30.0"
+version: "0.31.0"
 metadata:
   date: today
   
@@ -57,11 +57,13 @@ website:
           - apps/search/index.qmd
           - "---"
           - apps/coverage/index.qmd
-          - apps/status/index.qmd
           - "---"
-          - apps/editing/index.qmd
-          - "---"
+
           - apps/utilities/index.qmd
+          - "---"
+          - apps/status/index.qmd
+          - apps/editing/index.qmd
+
 
       - title: "Docs"
         contents:

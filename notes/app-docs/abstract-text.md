@@ -15,7 +15,7 @@ Version 0.1.0. Reads a text of a manuscript by passage rather than by page. Choo
   - for an *Iliad* line, a badge with the number of scholia indexed to it; clicking the badge unfolds those scholia under the line;
   - for a scholion, the *Iliad* lines it comments on, taken from the commentary index (at most 40 lines per relation, then “… and N more lines”); a scholion the index does not place says “Not indexed to a passage of the Iliad.”
 - **‹ Previous N** and **Next N ›** (above and below the passages) show the neighbouring passages, moving by as many passages as the range last shown held (initially the number you asked for). **Unfold all scholia** / **Fold all scholia** (above, for *Iliad* texts) opens or closes every scholia panel.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
@@ -43,3 +43,7 @@ None.
 - Every reference to a passage (the passage itself, the *Iliad* lines a scholion comments on, and scholion headings under a line) links to `manuscripts.html?text=<passage URN>`, in a new tab.
 - No other app links to this one.
 - Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+
+## Layout
+
+Same layout as physical-text.html: the release status is a small muted line (no box), the choices (including the Diacritics menu) flow in one row, and the Passage box is compact with its Show button beside it.

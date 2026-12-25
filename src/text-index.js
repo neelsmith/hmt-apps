@@ -4,7 +4,7 @@
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
 import { ctsVersionOf } from './hmt-release.js';
-import { stripMarks, isDiplomaticUrn, marksShown, onMarksChange } from './text-marks.js';
+import { withMarks, isDiplomaticUrn, marksMode, onMarksChange } from './text-marks.js';
 
 /**
  * Passages of one text (a version or exemplar), in the order of the release.
@@ -13,7 +13,7 @@ import { stripMarks, isDiplomaticUrn, marksShown, onMarksChange } from './text-m
  * @property {string[]} refs                  Passage references, in order.
  * @property {string[]} texts                 Passage text, parallel to `refs`.
  * @property {Map<string, number>} pos        Reference -> position in `refs`.
- * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` leaves out `_`, `^` and `+` when the reader chose that (see `text-marks.js`).
+ * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` has `_`, `^` and `+` as the reader chose to see them: combining characters, as encoded or left out (see `text-marks.js`).
  */
 
 /** Preferred order of exemplar kinds when listing the texts of a version. */
@@ -54,8 +54,8 @@ const markedIndexes = new Set();
 /** Set the texts of a diplomatic text index to what the reader chose, in place.  @param {TextIndex} t */
 function showMarks(t) {
   if (!t.raw) return;
-  const shown = marksShown();
-  for (let i = 0; i < t.raw.length; i++) t.texts[i] = shown ? t.raw[i] : stripMarks(t.raw[i]);
+  const mode = marksMode();
+  for (let i = 0; i < t.raw.length; i++) t.texts[i] = withMarks(t.raw[i], mode);
 }
 
 onMarksChange(() => {

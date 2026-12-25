@@ -29,3 +29,7 @@ None.
 ## Links
 
 The same as `physical-text.html`.
+
+## Layout
+
+Same layout as physical-text.html: the release status is a small muted line (no box), the choices (including the Diacritics menu) flow in one row, and the Passage box is compact with its Show button beside it.

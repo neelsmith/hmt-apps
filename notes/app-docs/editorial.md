@@ -9,7 +9,7 @@ Version 0.3.3. The reader of `physical-text.html` (same page, same data), but ea
 - Choose a **Manuscript**, then a **Text** of it (any text the DSE places on its pages, as in `physical-text.html`); there is no choice of diplomatic or normalized text, because both are shown. Changing the manuscript or text clears the display and fills the passage box with the first ten passages. For a text other than the *Iliad* the page shows its passages as in `physical-text.html` (no scholia counts).
 - A legend explains the reading: for `χοώμενος (χωόμενος)`, the diplomatic word is `χοώμενος` and the normalized word `χωόμενος`; `(word)` alone is a word only the normalized text has; and `word (∅)` marks a diplomatic word that the normalized text leaves out.
 - **Passage**, **Show**, the example buttons, the lines grouped by manuscript page (at most 2,000 lines and 40 pages), the scholia counts and unfolding, **Unfold all scholia**, and the **‹ Previous page** and **Next page ›** buttons work as in `physical-text.html`; scholia are shown interwoven too.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
@@ -39,3 +39,7 @@ None.
 - **Page URN:** the page URN under each page heading links to `manuscripts.html?page=<page URN>`, in a new tab.
 - **Passage links:** each *Iliad* line number (and the number of any other text passage) and each scholion heading links to `manuscripts.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
 - Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+
+## Layout
+
+Same layout as physical-text.html: the release status is a small muted line (no box), the choices (including the Diacritics menu) flow in one row, and the Passage box is compact with its Show button beside it.

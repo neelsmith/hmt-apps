@@ -1,9 +1,9 @@
-// Browser UI for iliad-scholia-columns.html: a passage of the Iliad in a reference version, beside the same lines of
+// Browser UI for multitext.html: a passage of the Iliad in a reference version, beside the same lines of
 // every other version that has them, with the words that differ from the reference shaded and, for each line of each
 // version, the scholia indexed to that version.  Uses the shared sources inlined ahead of this file (see index.html).
 // Address: `?text=<version URN>[.kind]:<passage>`, as in physical-text.html.
 (function () {
-  initMarksSwitch();
+  initMarksSwitch(document.getElementById('choices'));
   onMarksChange(() => { if (build && !$('results').hidden) show(); });   // the text index has changed in place
   const $ = id => document.getElementById(id);
 
@@ -114,8 +114,8 @@
       if (i) span.append(' ');
       if ('text' in seg) { span.append(seg.text); return; }
       if (seg.alt) {
-        const d = el('span', 'diff', seg.alt);
-        d.title = seg.base ? `reference: ${seg.base}` : 'not in the reference';
+        const d = el('span', seg.minor ? 'diff minor' : 'diff', seg.alt);
+        d.title = seg.base ? `reference: ${seg.base}${seg.minor ? ' (differs only in accents, breathings or case)' : ''}` : 'not in the reference';
         span.append(d);
       } else {
         const g = el('span', 'gap', '‸');
@@ -207,7 +207,7 @@
     $('notes').textContent = notes.join(' ');
     $('notes').hidden = notes.length === 0;
     $('legend').textContent = r.columns.length > 1
-      ? `Shaded words differ from ${v.label}; ‸ marks a word it has that the version lacks (hover for the word). The ${kind} text is compared word by word, ignoring punctuation and case.`
+      ? `Shaded words differ from ${v.label}: strongly shaded where the word is different, lightly where it differs only in accents, breathings or case; ‸ marks a word it has that the version lacks (hover for the word). The ${kind} text is compared word by word, ignoring punctuation.`
       : `No other version has a line of this passage.`;
 
     shownColumns = r.columns;
@@ -242,7 +242,7 @@
         h.appendChild(x);
       }
       h.append(shortVersionLabel(c.label));
-      const sub = el('small', '', i === 0 ? 'reference' : c.different ? `${plural(c.different, 'line differs', 'lines differ')}` : 'same text');
+      const sub = el('small', '', i === 0 ? 'reference' : [c.different ? plural(c.different, 'line differs', 'lines differ') : '', c.minor ? `${plural(c.minor, 'line', 'lines')} with minor differences` : ''].filter(Boolean).join('; ') || 'same text');
       h.appendChild(sub);
       box.appendChild(h);
     });

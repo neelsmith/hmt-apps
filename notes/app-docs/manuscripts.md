@@ -21,11 +21,11 @@ Version 0.5.0. Browses the manuscript pages of the codices in a release. Choose 
 - Image tools: **+** and **−** (or `+`, `-`), **Fit** (or `0`), drag to pan, scroll or pinch to zoom.
 - **Hover** over a rectangle (a tap on a touch screen) to see a tooltip with the label and text of the passage or passages there (at most four, with “+ N more here”); long texts are cut.
 - **Click** a rectangle (the topmost one, where several overlap): its URN and text are copied to the clipboard, and a message confirms it. The region is also *selected*: its border is drawn thick and yellow and its fill almost disappears, so the image shows through. Passages that go with it are marked with a thick dashed pink border: for an *Iliad* passage, the scholia indexed to it; for a scholion, the *Iliad* passage it comments on (found through the commentary index, in whichever version of the *Iliad* the index names). Marked regions show even if their layer is switched off. The message says how many were marked, or that none is indexed to it on this image (they may be on another page). Clicking another region moves the selection; clicking where there is no region clears it.
-- **Option-click** (Alt-click) a region: opens its passage in a text browsing app in a new tab, with the passage URN as the app's `text` parameter. The app is chosen with the **Option-click opens** menu in the bar above the image: `physical-text.html` (the default), `all-scholia.html` or `editorial.html`; it starts as `physical-text.html`, and the choice is remembered in the browser where it allows. All three read any text of a manuscript, so the chosen app is used for every passage (a scholion, say). A dropped release is carried to the app like any other link. Nothing is copied or selected.
+- **Option-click** (Alt-click) a region: opens its passage in a text browsing app in a new tab, with the passage URN as the app's `text` parameter. The app is chosen with the **Option-click opens** menu in the bar above the image: `physical-text.html` (the default), `all-scholia.html`, `editorial.html`, `scansion.html`, `metricalslot.html`; it starts as `physical-text.html`, and the choice is remembered in the browser where it allows. All of them read any text of a manuscript, so the chosen app is used for every passage (a scholion, say). A dropped release is carried to the app like any other link. Nothing is copied or selected.
 - **Double-click** a region to open that region of the image, at full resolution, in a new tab (an image server request for the region in pixels at size `full`; the message gives its size). Double-clicking anywhere else still zooms in, and Shift-double-click zooms out.
 - **Select** (or hold Shift and drag at any time) marks regions of interest on the image. A panel lists each region as the image URN with an `@x,y,w,h` extension (fractions of the image width and height), with **Copy**, remove, **Copy all** and **Clear all**; regions can be moved and resized with Select on. Regions are kept for each image while the page is open.
 - A note under the image gives the page name, the number of indexed passages, and how many regions are on another image of the page and not shown.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters
@@ -53,12 +53,16 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 
 - Clicking a region copies the passage URN and the text (in the diplomatic or normalized edition chosen) to the clipboard.
 - The Select tool's panel copies the URN of a region (image URN plus `@x,y,w,h`), or every URN, one per line.
-- Option-click on a region opens its passage in `physical-text.html`, `all-scholia.html` or `editorial.html` (`?text=<passage URN>`).
+- Option-click on a region opens its passage in `physical-text.html`, `all-scholia.html`, `editorial.html`, `scansion.html` or `metricalslot.html` (`?text=<passage URN>`).
 - Double-click on a region opens it at full resolution in a new browser tab (the image can be saved from there).
 - Nothing is saved to a file.
 
 ## Links
 
 - **N images:** the link beside the page count goes to `images.html?images=<comma-separated image URNs>`, the other images of the page, in a new tab.
-- Linked from: `physical-text`, `editorial`, `all-scholia` and `text-image` (`page` under each page heading, `text` on line numbers and scholion headings); `iliad-scholia-columns` (`text`); `abstract-text` (`text`); `stringsearch`, `stringcounter`, `lemmatizedsearch` and `propernamesearch` (the same page-view links); `propernames` and `charusage` (`text`, “in codex”); `dse-check`, `dsecheck-paginated`, `dsecheck-books` and `dsecheck-viz` (`page`); `hmt-mom` and `hmt-mom-archive` (`page`).
+- Linked from: `physical-text`, `editorial`, `all-scholia` and `text-image` (`page` under each page heading, `text` on line numbers and scholion headings); `multitext` (`text`); `abstract-text` (`text`); `stringsearch`, `stringcounter`, `lemmatizedsearch` and `propernamesearch` (the same page-view links); `propernames` and `charusage` (`text`, “in codex”); `dse-check`, `dsecheck-paginated`, `dsecheck-books` and `dsecheck-viz` (`page`); `hmt-mom` and `hmt-mom-archive` (`page`).
 - Links are relative (`images.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+
+## Quire link
+
+When a page is open and its manuscript has a quire analysis that puts the page in a sheet, the toolbar shows "Quire N" (before the diplomatic/normalized choice), linked to a quire app with `ms`, `quire` and `page` (so the page is highlighted there). The menu beside it chooses `quires.html` (default) or `quires-diagram.html`; the choice is remembered in the browser (`hmt-apps.codices.quire-app`). Pages with no sheet, and the light-table view, show nothing.

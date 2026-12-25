@@ -13,7 +13,7 @@ Version 0.5.0. Reads a passage of any text of a manuscript, in the context of th
 - The display lists the passages grouped by manuscript page (at most 2,000 lines and 40 pages), each line with a badge counting its scholia; clicking the badge unfolds them. Requested lines are marked. A note lists passages the DSE does not place on a page.
 - **Unfold all scholia** opens or folds every scholion on a page.
 - Every manuscript page has **‹ Previous page** and **Next page ›** buttons (disabled at the first and last page of a codex). They reopen the app at the neighbouring page: for the *Iliad*, its lines there (skipping pages with no indexed text; the address becomes the `?text=…` range of that page, in the version of the page, so the version may change); for any other text, the passages of the chosen text on the nearest page in that direction that has some, or a message if there is none.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks. Copied text keeps the Markdown as it is.
 
 ## Optional URL parameters
@@ -43,3 +43,7 @@ None.
 - **Page URN:** the page URN under each page heading links to `manuscripts.html?page=<page URN>`, in a new tab.
 - **Passage links:** each *Iliad* line number (and the number of any other text passage) and each scholion heading links to `manuscripts.html?text=<passage URN>`, in a new tab. The passage lists (the buttons you choose a passage from) are not links.
 - Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+
+## Layout of the choices
+
+Manuscript, Text, Edition and Diacritics are laid out in one wrapping row (`.choices`), each as wide as it needs to be, instead of one full-width field each. The Diacritics menu sits in that row, after Edition, rather than in the header: `initMarksSwitch(host)` (in `src/text-marks.js`) puts it in `host` as a field when given an element; the other apps, including `all-scholia.html` which shares this code, still have it in the header.

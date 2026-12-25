@@ -18,7 +18,7 @@ Version 0.2.3. Summarizes the inconsistencies between the DSE records of a relea
   4. **Codex pages without DSE records**: the runs of pages, in codex order, with the page where each run begins and ends.
 - Hovering or tabbing to a passage chip shows its text in a popover; clicking or pressing Enter copies its diplomatic text (the first available text if it has none), and the popover confirms it.
 - How passages are compared: by version, so a line counts as in the DSE if any record names it in either exemplar; a scholion's lemma and comment are one passage; subreferences (`1.1@word`) are ignored. A codex page counts as covered if any record names it as its surface.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts shown in the popovers; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts shown in the popovers: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters

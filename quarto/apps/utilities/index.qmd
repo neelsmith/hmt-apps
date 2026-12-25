@@ -2,5 +2,6 @@
 title: "Miscellaneous utilities"
 ---
 
-1. [Build full CEX documentation](../collectiondocumenter.html) of a delimited-text data table.
 1. Interactively [scan the meter of Homeric lines](../hexametergrid.html)
+1. [Build full CEX documentation](../collectiondocumenter.html) of a delimited-text data table.
+

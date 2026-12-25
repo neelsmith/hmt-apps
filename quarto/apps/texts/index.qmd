@@ -7,6 +7,6 @@ title: "Browsing texts"
 1. [Abstract text reader](../../abstract-text.html): select passages of text to read independently of organization on manuscript page. 
 1. [Cross-manuscript *scholia* reader](../../all-scholia.html): select a passage of text and view the passage together with *scholia* from *all* edited versions.
 1. [Interwoven diplomatic/normalized reader](../../editorial.html): read texts in diplomatic transcription with editorial normalizations in parentheses.
-1. [Side-by-side reader](../../iliad-scholia-columns.html): read *Iliad* and *scholia* texts in parallel multitextual view across manuscripts.
+1. [Side-by-side multitext view](../../multitext.html): read *Iliad* and *scholia* texts in parallel multitextual view across manuscripts.
 1. Read texts by manuscript [with scansion of *Iliad* lines](../../scansion.html)
-1. Read a running [*Iliad* text against its metrical scansion](../metricalslot.html)
+1. Read a running [*Iliad* text against its metrical scansion](../../metricalslot.html)

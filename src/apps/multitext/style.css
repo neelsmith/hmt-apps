@@ -13,6 +13,7 @@ main { max-width: none; }
 #cols .cell.missing { color: var(--muted); }
 #cols .cell.refcol { background: var(--cur); padding-left: .5rem; }
 .diff { background: color-mix(in srgb, var(--accent) 13%, transparent); border-bottom: 1px dotted var(--accent); border-radius: 2px; }
+.diff.minor { background: color-mix(in srgb, var(--accent) 5%, transparent); border-bottom: 1px dotted color-mix(in srgb, var(--accent) 45%, transparent); }
 .gap { color: var(--accent); font-size: .75em; vertical-align: super; cursor: help; padding: 0 .05em; }
 #cols .badge { margin-top: .2rem; border: 0; border-radius: 999px; padding: 0 .6rem; background: var(--badge); color: var(--badge-fg); font-size: .8125rem; font-weight: 600; }
 #cols .badge[aria-expanded=true] { background: var(--accent); color: var(--accent-fg); }

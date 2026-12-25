@@ -16,7 +16,7 @@
 // With <body data-scholia="all"> (the all-scholia page) a line counts the scholia
 // on the same passage in any version of the Iliad, not only in the version shown.
 (function () {
-  initMarksSwitch();
+  initMarksSwitch(document.getElementById('choices'));
   onMarksChange(() => { if (!release) return; spanCache.clear(); if (!$('results').hidden) show(); });   // the text index has changed in place
   const MAX_ROWS = 2000;
   const MAX_PAGES = 40;

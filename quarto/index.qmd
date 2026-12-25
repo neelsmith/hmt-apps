@@ -32,7 +32,7 @@ title: Homer Multitext project apps
 ## More info
 
 - **What is a "two-coffee app"**? More about [the contents of this repository](./about.qmd).
-- **Where should I start**? Get started exploring [HMT archival data](./start/).
+- **Where should I start**? Get started exploring [published data from the HMT project](./start/).
 - **Where can I find running versions of all the apps**? Find links to [all of the apps](./apps/) hosted here.
 - **Countdown to 1.0.0**: See a github milestone with remaining issues for a [1.0 release of this repository](https://github.com/neelsmith/hmt-apps/issues?q=is%3Aopen%20milestone%3A1.0.0).
 

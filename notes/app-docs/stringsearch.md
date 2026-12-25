@@ -10,7 +10,7 @@ Version 0.3.2. Finds the passages of the *Iliad* and the scholia that contain a 
 - **Where to search**: *all texts*, *Iliad* or *scholia*. **Text searched and shown**: *diplomatic* or *normalized*.
 - The matching passages are listed in groups, one per word token that contains the string (a token is a word as folded for the search), each with a count; each group shows 60 passages at a time (**Show more**).
 - Choosing a passage shows its page in a pane beside the list, with the matches marked.
-- Header switch **Quantity marks** (on by default): shows or hides `_`, `^` and `+` in diplomatic texts; normalized texts are never changed. The choice is remembered in the browser.
+- Header menu **Diacritics**: how the extra diacritics `_` (macron), `^` (breve) and `+` (diaeresis) are shown in diplomatic texts: **Unicode** (the default: combining characters U+0304, U+0306, U+0308), **ASCII** (as encoded) or **None** (left out); normalized texts are never changed. The choice is remembered in the browser.
 - Text that a release marks with backticks is shown in `<code>` elements, without the backticks.
 
 ## Optional URL parameters

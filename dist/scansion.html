@@ -37,13 +37,22 @@
   .row { display: flex; gap: .5rem; align-items: end; flex-wrap: wrap; }
   .row > div { flex: 1 1 14rem; }
   .row > .shrink { flex: 0 0 auto; }
+  .passage-row { gap: .5rem 1rem; }
+  .passage-row > div { flex: 0 0 auto; }
+  .passage-row > div:first-child { flex: 0 1 14rem; }
   .field + .field { margin-top: .9rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: start; }
+  .choices + .field { margin-top: .9rem; }
+  .choices .field, .choices .field + .field { margin: 0; }
+  .choices select { width: 12rem; max-width: 100%; }
+  .choices .marksswitch select { width: auto; }
   .hint { color: var(--muted); font-size: .875rem; margin: .3rem 0 0; }
   .examples button { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 4px;
          padding: 0 .4rem; font: .875rem ui-monospace, monospace; }
   fieldset { border: 0; padding: 0; margin: 0; }
   legend { font-weight: 600; padding: 0; margin-bottom: .25rem; }
   .radios label { display: inline-block; font-weight: 400; margin-right: 1rem; }
+  .choices .radios label:last-child { margin-right: 0; }
   #status { color: var(--muted); }
   #error { color: var(--err); margin: .5rem 0 0; min-height: 1.5em; }
   #load-error { color: var(--err); }
@@ -87,6 +96,9 @@
 #loading-panel { padding: .3rem .75rem; margin-bottom: .6rem; }
 #loading-panel #status { margin: 0; }
 #loading-panel #load-error:not([hidden]), #loading-panel #drop:not([hidden]) { margin: .4rem 0 .2rem; }
+/* Quiet variant (physical-text.html): the status line reads like the hints under the form: small, muted, no box (the load error and the drop zone keep their own looks). */
+#loading-panel.quiet { border: 0; background: none; padding: 0; margin: 0 0 .5rem; }
+#loading-panel.quiet #status { font-size: .875rem; }
 </style>
 <style>
 /* The text of a manuscript page: Iliad lines, each with the scholia of the page that comment on it (see src/page-view.js).
@@ -151,7 +163,7 @@ label.plain { font-weight: 400; }
   <h1>Read scanned text by MS page</h1>
   <p class="sub">Choose a manuscript and one of its texts, name a passage, and read it in the context of the manuscript page it is on. On a page, each scholion is shown with the <em>Iliad</em> line it comments on, and each line says how many scholia comment on it. An <em>Iliad</em> line that has an accepted scansion in the release is shown scanned: the metrical value of each syllable (<b>–</b> long, <b>⏑</b> short, <b>×</b> anceps) above its text. A line with no accepted scansion is shown as plain text with a red dotted underline.</p>
 
-  <div class="card" id="loading-panel">
+  <div class="card quiet" id="loading-panel">
     <p id="status" role="status">Loading the current HMT release…</p>
     <div id="load-error" hidden></div>
     <div id="drop" hidden>
@@ -161,22 +173,24 @@ label.plain { font-weight: 400; }
   </div>
 
   <form class="card" id="form" autocomplete="off">
-    <div class="field">
-      <label for="codex">Manuscript</label>
-      <select id="codex" disabled></select>
-    </div>
-    <div class="field">
-      <label for="version">Text</label>
-      <select id="version" disabled></select>
+    <div class="choices" id="choices">
+      <div class="field">
+        <label for="codex">Manuscript</label>
+        <select id="codex" disabled></select>
+      </div>
+      <div class="field">
+        <label for="version">Text</label>
+        <select id="version" disabled></select>
+      </div>
+      <div class="field" id="kind-field" hidden>
+        <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
+      </div>
     </div>
     <div class="field">
       <label class="plain"><input type="checkbox" id="show-caes"> Show caesura markers in scanned lines (‖ main caesura, | bucolic diaeresis)</label>
     </div>
-    <div class="field" id="kind-field" hidden>
-      <fieldset class="radios"><legend>Edition</legend><span id="kinds"></span></fieldset>
-    </div>
     <div class="field">
-      <div class="row">
+      <div class="row passage-row">
         <div>
           <label for="ref">Passage</label>
           <input type="text" id="ref" value="1.1-1.10" spellcheck="false" aria-describedby="ref-hint" disabled>
@@ -676,14 +690,14 @@ async function readReleaseFile(file) {
 
 </script>
 <script>
-// @ts-check
 /**
- * Three characters that the diplomatic texts use for what Unicode cannot encode: `_` and `^` (vowel quantity: long and
- * short) and `+` (a floating diaeresis).  The reader can have them shown (the default) or left out wherever a diplomatic
- * text is displayed; the normalized texts do not have them.  The choice is made with the switch "Quantity marks" in the
- * header of an app (`initMarksSwitch`), is remembered in the browser when it lets the page keep it, and is shared by the
- * apps and tabs that can read it.  The text index (`text-index.js`) applies it to the diplomatic texts it holds, and calls
- * the functions given to `onMarksChange` when it changes, so that an app can draw what it shows again.
+ * Three characters that the diplomatic texts use for what Unicode cannot encode: `_` (an extra macron), `^` (an extra breve) and
+ * `+` (an extra diaeresis).  Wherever a diplomatic text is displayed the reader can have them shown in one of three ways:
+ * `unicode` (the default: `_` becomes the combining macron U+0304, `^` the combining breve U+0306, `+` the combining diaeresis
+ * U+0308), `ascii` (as encoded) or `none` (left out).  Normalized texts do not have them.  The choice is made with the menu
+ * "Diacritics" in the header of an app (`initMarksSwitch`), is remembered in the browser when it lets the page keep it, and is shared
+ * by the apps and tabs that can read it.  The text index (`text-index.js`) applies it to the diplomatic texts it holds, and calls the
+ * functions given to `onMarksChange` when it changes, so that an app can draw what it shows again.
  *
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
@@ -692,69 +706,104 @@ async function readReleaseFile(file) {
 const MARK_CHARS = '_^+';
 const MARKS_RE = /[_^+]/g;
 
+/** The ways to show them. */
+const MARK_MODES = /** @type {const} */ (['unicode', 'ascii', 'none']);
+/** @typedef {'unicode' | 'ascii' | 'none'} MarksMode */
+
+/** The combining character for each mark. */
+const MARK_UNICODE = /** @type {Record<string, string>} */ ({ '_': '\u0304', '^': '\u0306', '+': '\u0308' });
+
 /** A text without the marks.  @param {string} text */
 function stripMarks(text) { return text.replace(MARKS_RE, ''); }
 
+/** A text with each mark as its combining character.  @param {string} text */
+function unicodeMarks(text) { return text.replace(MARKS_RE, c => MARK_UNICODE[c]); }
+
 /**
- * A text as it is displayed: without the marks if it is a diplomatic text and the reader chose that.  For texts that an app
- * holds as the release has them (the text index does this itself).
+ * A diplomatic text as it is shown in a mode.
+ * @param {string} text
+ * @param {MarksMode} mode
+ */
+function withMarks(text, mode) { return mode === 'ascii' ? text : mode === 'none' ? stripMarks(text) : unicodeMarks(text); }
+
+/**
+ * A text as it is displayed: if it is a diplomatic text, as the reader chose to see the marks.  For texts that an app holds as
+ * the release has them (the text index does this itself).
  * @param {string} text
  * @param {string} kind  `diplomatic`, `normalized`, or the name of an exemplar.
  */
-function forDisplay(text, kind) { return kind === 'diplomatic' && !mkShown ? stripMarks(text) : text; }
+function forDisplay(text, kind) { return kind === 'diplomatic' ? withMarks(text, mkMode) : text; }
 
 /** Is this the URN of a diplomatic text (an exemplar `….diplomatic:`)?  @param {string} workUrn */
 function isDiplomaticUrn(workUrn) { return /\.diplomatic:/.test(workUrn); }
 
-const MK_KEY = 'hmt-apps.quantity-marks';
-let mkShown = true;
-/** @type {Set<(shown: boolean) => void>} */
+const MK_KEY = 'hmt-apps.marks-mode';
+/** @type {MarksMode} */
+let mkMode = 'unicode';
+/** @type {Set<(mode: MarksMode) => void>} */
 const mkListeners = new Set();
 
-/** The stored choice (true: shown), or null if there is none or the browser will not say. */
+/** @param {unknown} v @returns {v is MarksMode} */
+const isMode = v => typeof v === 'string' && /** @type {readonly string[]} */ (MARK_MODES).includes(v);
+
+/** The stored choice, or null if there is none or the browser will not say. @returns {MarksMode | null} */
 function mkStored() {
-  try { const v = localStorage.getItem(MK_KEY); return v === null ? null : v === '1'; } catch { return null; }
+  try { const v = localStorage.getItem(MK_KEY); return isMode(v) ? v : null; } catch { return null; }
 }
 
-if (typeof localStorage !== 'undefined') { const v = mkStored(); if (v !== null) mkShown = v; }
+if (typeof localStorage !== 'undefined') { const v = mkStored(); if (v !== null) mkMode = v; }
 
-/** Are the marks shown in diplomatic texts? */
-function marksShown() { return mkShown; }
+/** How the marks are shown in diplomatic texts. @returns {MarksMode} */
+function marksMode() { return mkMode; }
 
-/** Call a function when the choice changes (with the new choice).  @param {(shown: boolean) => void} fn */
+/** Call a function when the choice changes (with the new mode).  @param {(mode: MarksMode) => void} fn */
 function onMarksChange(fn) { mkListeners.add(fn); }
 
 /**
  * Make the choice.
- * @param {boolean} shown
+ * @param {MarksMode} mode
  * @param {boolean} [remember]  Keep it in the browser (default).
  */
-function setMarksShown(shown, remember = true) {
-  if (shown === mkShown) return;
-  mkShown = shown;
-  if (remember) { try { localStorage.setItem(MK_KEY, shown ? '1' : '0'); } catch { /* not kept */ } }
-  for (const fn of [...mkListeners]) fn(shown);
+function setMarksMode(mode, remember = true) {
+  if (!isMode(mode) || mode === mkMode) return;
+  mkMode = mode;
+  if (remember) { try { localStorage.setItem(MK_KEY, mode); } catch { /* not kept */ } }
+  for (const fn of [...mkListeners]) fn(mode);
 }
 
-/** Put the switch "Quantity marks" in the header of the app (`.appmeta`), before the version. */
-function initMarksSwitch() {
+/**
+ * Put the menu "Diacritics" in the header of the app (`.appmeta`), before the version; or, given `host`, as a field (a label above
+ * the menu) at the end of that element, among the choices of the app.
+ * @param {HTMLElement | null} [host]
+ */
+function initMarksSwitch(host = null) {
   const meta = typeof document !== 'undefined' ? document.querySelector('.appmeta') : null;
-  if (!meta || meta.querySelector('.marksswitch')) return;
+  if (!host && !meta) return;
+  if (document.querySelector('.marksswitch')) return;
   const st = document.createElement('style');
-  st.textContent = '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .marksswitch input { margin: 0; }';
+  st.textContent = host ? '.marksswitch select { width: auto; }' : '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; } .marksswitch select { font: inherit; }';
   document.head.appendChild(st);
-  const label = document.createElement('label');
-  label.className = 'marksswitch';
-  label.title = 'In diplomatic texts: show the characters _ and ^ (vowel quantity) and + (floating diaeresis), or leave them out.';
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.checked = mkShown;
-  box.addEventListener('change', () => setMarksShown(box.checked));
-  label.append(box, 'Quantity marks');
-  meta.insertBefore(label, meta.querySelector('.version'));
-  onMarksChange(shown => { box.checked = shown; });
+  const label = document.createElement(host ? 'div' : 'label');
+  label.className = host ? 'marksswitch field' : 'marksswitch';
+  label.title = 'In diplomatic texts, the extra diacritics encoded as _ (macron), ^ (breve) and + (diaeresis): Unicode shows them as combining characters, ASCII as encoded, None leaves them out.';
+  const menu = document.createElement('select');
+  for (const [value, text] of [['unicode', 'Unicode'], ['ascii', 'ASCII'], ['none', 'None']]) menu.appendChild(new Option(text, value));
+  menu.value = mkMode;
+  menu.addEventListener('change', () => setMarksMode(/** @type {MarksMode} */ (menu.value)));
+  if (host) {
+    const name = document.createElement('label');
+    name.textContent = 'Diacritics';
+    menu.id = 'marks-mode';
+    name.htmlFor = menu.id;
+    label.append(name, menu);
+    host.appendChild(label);
+  } else {
+    label.append('Diacritics ', menu);
+    meta?.insertBefore(label, meta.querySelector('.version'));
+  }
+  onMarksChange(mode => { menu.value = mode; });
   window.addEventListener('storage', e => {
-    if (e.key === MK_KEY && e.newValue !== null) setMarksShown(e.newValue === '1', false);
+    if (e.key === MK_KEY && isMode(e.newValue)) setMarksMode(e.newValue, false);
   });
 }
 
@@ -774,7 +823,7 @@ function initMarksSwitch() {
  * @property {string[]} refs                  Passage references, in order.
  * @property {string[]} texts                 Passage text, parallel to `refs`.
  * @property {Map<string, number>} pos        Reference -> position in `refs`.
- * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` leaves out `_`, `^` and `+` when the reader chose that (see `text-marks.js`).
+ * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` has `_`, `^` and `+` as the reader chose to see them: combining characters, as encoded or left out (see `text-marks.js`).
  */
 
 /** Preferred order of exemplar kinds when listing the texts of a version. */
@@ -815,8 +864,8 @@ const markedIndexes = new Set();
 /** Set the texts of a diplomatic text index to what the reader chose, in place.  @param {TextIndex} t */
 function showMarks(t) {
   if (!t.raw) return;
-  const shown = marksShown();
-  for (let i = 0; i < t.raw.length; i++) t.texts[i] = shown ? t.raw[i] : stripMarks(t.raw[i]);
+  const mode = marksMode();
+  for (let i = 0; i < t.raw.length; i++) t.texts[i] = withMarks(t.raw[i], mode);
 }
 
 onMarksChange(() => {
@@ -4113,7 +4162,7 @@ if (typeof document !== 'undefined') {
 // With <body data-scholia="all"> (the all-scholia page) a line counts the scholia
 // on the same passage in any version of the Iliad, not only in the version shown.
 (function () {
-  initMarksSwitch();
+  initMarksSwitch(document.getElementById('choices'));
   onMarksChange(() => { if (!release) return; spanCache.clear(); if (!$('results').hidden) show(); });   // the text index has changed in place
   const MAX_ROWS = 2000;
   const MAX_PAGES = 40;

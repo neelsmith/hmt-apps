@@ -70,6 +70,7 @@ test('columns: words that differ from the reference', () => {
   assert.deepEqual(r.columns[1].lines.get('1.2').segments, [{ text: 'οὐλομένην' }, { base: 'ἣ', alt: '' }, { text: 'μυρί' }, { base: '', alt: 'ἀχαιοῖς' }]);
   assert.equal(r.columns[1].different, 1);
   assert.equal(r.columns[2].different, 0);
+  assert.equal(r.columns[1].minor, 0);
 });
 
 test('columns: scholia go with the version they comment on', () => {
@@ -103,11 +104,18 @@ test('compareLines: punctuation is ignored, and each text keeps its own', () => 
   assert.deepEqual(compareLines('οὐλομένην, ἣ μυρί', 'οὐλομένην μυρί, ἀχαιοῖς.'),
     [{ text: 'οὐλομένην' }, { base: 'ἣ', alt: '' }, { text: 'μυρί,' }, { base: '', alt: 'ἀχαιοῖς.' }]);
   assert.deepEqual(compareLines('· ἄειδε', '· ἄειδε'), [{ text: '· ἄειδε' }], 'a word of punctuation only');
-  assert.deepEqual(compareLines('ἄειδε θεὰ', 'ἄειδε θεά'), [{ text: 'ἄειδε' }, { base: 'θεὰ', alt: 'θεά' }], 'accents still count');
+  assert.deepEqual(compareLines('ἄειδε θεὰ', 'ἄειδε θεά'), [{ text: 'ἄειδε' }, { base: 'θεὰ', alt: 'θεά', minor: true }], 'accents: a minor difference');
 });
 
-test('compareLines: case is ignored, accents are not', () => {
-  assert.deepEqual(compareLines('Μῆνιν ἄειδε Θεὰ', 'μῆνιν ἄειδε θεὰ'), [{ text: 'μῆνιν ἄειδε θεὰ' }], 'capital vs small');
-  assert.deepEqual(compareLines('ΜΗΝΙΝ αειδε', 'μηνιν αειδε'), [{ text: 'μηνιν αειδε' }], 'all capitals');
-  assert.deepEqual(compareLines('Μῆνιν', 'μηνιν'), [{ base: 'Μῆνιν', alt: 'μηνιν' }], 'accents still count');
+test('compareLines: accents, breathings and case are minor differences', () => {
+  assert.deepEqual(compareLines('Μῆνιν ἄειδε Θεὰ', 'μῆνιν ἄειδε θεὰ'),
+    [{ base: 'Μῆνιν', alt: 'μῆνιν', minor: true }, { text: 'ἄειδε' }, { base: 'Θεὰ', alt: 'θεὰ', minor: true }], 'capital vs small');
+  assert.deepEqual(compareLines('ΜΗΝΙΝ αειδε', 'μηνιν αειδε'), [{ base: 'ΜΗΝΙΝ', alt: 'μηνιν', minor: true }, { text: 'αειδε' }], 'all capitals');
+  assert.deepEqual(compareLines('Μῆνιν', 'μηνιν'), [{ base: 'Μῆνιν', alt: 'μηνιν', minor: true }], 'accents and case');
+  assert.deepEqual(compareLines('ἄειδε ἀοιδὸς', 'ἀείδε ἁοιδὸς'),
+    [{ base: 'ἄειδε', alt: 'ἀείδε', minor: true }, { base: 'ἀοιδὸς', alt: 'ἁοιδὸς', minor: true }], 'breathings');
+  assert.deepEqual(compareLines('ᾄδει', 'ἄδει'), [{ base: 'ᾄδει', alt: 'ἄδει', minor: true }], 'iota subscript');
+  assert.deepEqual(compareLines('λόγος', 'λόγοσ'), [{ base: 'λόγος', alt: 'λόγοσ', minor: true }], 'final sigma');
+  assert.deepEqual(compareLines('ἄειδε θεὰ', 'ἄειδε θεός'), [{ text: 'ἄειδε' }, { base: 'θεὰ', alt: 'θεός' }], 'a different word is significant');
+  assert.deepEqual(compareLines('Θεὰ μῆνιν', 'θεά μῆνιν,'), [{ base: 'Θεὰ', alt: 'θεά', minor: true }, { text: 'μῆνιν,' }], 'punctuation still ignored');
 });

@@ -46,7 +46,12 @@
   #diagram { margin: 1rem 0; }
   #diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
   #diagram .bracket { stroke: var(--fg); stroke-width: 3; fill: none; stroke-linecap: square; }
+  #diagram rect.hit { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1.5; }
+  #diagram a.side-hit { font-weight: 700; }
   #diagram .title { font: 600 20px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  #diagram a.qnum { cursor: pointer; }
+  #diagram a.qnum text { font: 600 28px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  #diagram a.qnum:hover text { text-decoration: underline; }
   #diagram .sub { font: italic 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
   #diagram .folio { font: 20px Georgia, "Times New Roman", serif; fill: var(--fg); }
   #diagram a.rng { cursor: pointer; fill: var(--accent); }
@@ -1224,6 +1229,7 @@ function splitSheetId(id) {
  * @property {string} urn          Collection URN, e.g. `urn:cite2:hmt:vaquires.v1:`.
  * @property {string} description  Description of the collection, e.g. `Quire analysis of Venetus A`.
  * @property {string} manuscript   Label of the codex the sheets are made of the pages of, or the description if there is none.
+ * @property {string} codex        Collection URN of that codex (`urn:cite2:hmt:msA.v1:`); "" if the pages are not in a codex of the release.
  * @property {Quire[]} quires      In the order of the analysis.
  * @property {number} sheets       Sheets in all.
  * @property {string[]} problems   Sheets whose ID is not of the form `{QUIRE}.{SHEET}`; they are left out.
@@ -1248,11 +1254,12 @@ function quireAnalyses(release) {
   const info = new Map();
   for (const c of release.collections()) { const k = collectionOfRowUrn(c.urn); info.set(k.collection, { description: c.description, property: k.property }); }
   const codexOf = new Map();
-  for (const c of codices(release)) for (const p of c.pages) codexOf.set(p.urn, c.label);
+  const codexUrnOf = new Map();
+  for (const c of codices(release)) for (const p of c.pages) { codexOf.set(p.urn, c.label); codexUrnOf.set(p.urn, c.urn); }
 
-  /** @type {Map<string, {sheets: (Sheet & {seq: number})[], codex: string, problems: string[]}>} */
+  /** @type {Map<string, {sheets: (Sheet & {seq: number})[], codex: string, codexUrn: string, problems: string[]}>} */
   const found = new Map();
-  for (const urn of wanted) found.set(urn, { sheets: [], codex: '', problems: [] });
+  for (const urn of wanted) found.set(urn, { sheets: [], codex: '', codexUrn: '', problems: [] });
   for (const block of release.citeData()) {
     // the URN of a sheet is in the column of the property the collection's `URN` names (`sheet`), else in `urn` or `sheet`
     for (const row of block.rows) {
@@ -1270,7 +1277,7 @@ function quireAnalyses(release) {
       if (!parts) { entry.problems.push(urn); continue; }
       const seq = parseFloat(row.sequence ?? '');
       entry.sheets.push({ urn, id, ...parts, type: (row.gathertype ?? '').trim(), pages: Object.fromEntries(['extrecto', 'intverso', 'intrecto', 'extverso'].map(k => [k, (row[k] ?? '').trim()])), seq: Number.isFinite(seq) ? seq : entry.sheets.length });
-      if (!entry.codex) for (const v of Object.values(row)) if (codexOf.has(v.trim())) { entry.codex = codexOf.get(v.trim()); break; }
+      if (!entry.codex) for (const v of Object.values(row)) if (codexOf.has(v.trim())) { entry.codex = codexOf.get(v.trim()); entry.codexUrn = codexUrnOf.get(v.trim()) ?? ''; break; }
     }
   }
 
@@ -1286,7 +1293,7 @@ function quireAnalyses(release) {
       q.sheets.push(sheet);
     }
     const description = info.get(urn)?.description || urn;
-    out.push({ urn, description, manuscript: e.codex || description, quires: [...byQuire.values()], sheets: e.sheets.length, problems: e.problems });
+    out.push({ urn, description, manuscript: e.codex || description, codex: e.codexUrn, quires: [...byQuire.values()], sheets: e.sheets.length, problems: e.problems });
   }
   return out.sort((a, b) => a.manuscript.localeCompare(b.manuscript, 'en'));
 }
@@ -1394,6 +1401,26 @@ function quireFolios(quire) {
     if (top >= 0 || bottom >= 0) pairs.push({ sheet: i, top: top >= 0 ? top : bottom, bottom: top >= 0 && bottom >= 0 ? bottom : null });
   });
   return { rows, pairs };
+}
+
+/**
+ * Find what a `page` parameter names: a codex (a collection-level URN such as `urn:cite2:hmt:msA.v1:`) or a page of one
+ * (`urn:cite2:hmt:msA.v1:12r`).
+ * @param {QuireAnalysis[]} list
+ * @param {string} urn
+ * @returns {{index: number, quire: string, page: string} | null}  `index` is the manuscript's place in `list`; `quire` the ID of the quire
+ *   that has the page ("" if the URN is of a codex, or the page is in no sheet); `page` the page URN, "" if of a codex.  Null if the
+ *   URN is of no codex that has a quire analysis.
+ */
+function locatePage(list, urn) {
+  const u = urn.trim();
+  const coll = collectionOfObject(u);
+  if (!coll) return null;
+  const index = list.findIndex(a => a.codex === coll);
+  if (index < 0) return null;
+  if (u === coll) return { index, quire: '', page: '' };
+  const q = list[index].quires.find(q => q.sheets.some(s => Object.values(s.pages).includes(u)));
+  return { index, quire: q ? q.id : '', page: u };
 }
 
 </script>
@@ -1662,7 +1689,8 @@ if (typeof document !== 'undefined') {
 <script>
 // Browser UI for "Quire diagrams": a menu of the manuscripts of the release that have a quire analysis, their quires, and for the
 // quire chosen a diagram of its folios with the bifolio sheets that join them.  Uses the shared sources inlined ahead of this file.
-// Address: `?ms=<collection URN of the quire analysis>&quire=<quire ID>` chooses a manuscript and a quire.
+// Address: `?ms=<collection URN of the quire analysis>&quire=<quire ID>` chooses a manuscript and a quire; `?page=<URN of a codex or of a page>`
+// chooses the manuscript of the codex and, for a page, the quire that has it, with the folio of the page highlighted.
 (function () {
   const $ = id => document.getElementById(id);
   const n = x => x.toLocaleString('en');
@@ -1673,6 +1701,7 @@ if (typeof document !== 'undefined') {
   /** @type {QuireAnalysis[]} */ let list = [];
   /** @type {Map<string, PageRegion[]>} */ let regionsOf = new Map();
   let chosen = '';   // ID of the quire shown
+  let targetPage = '';   // the page the address asked for: highlighted in its quire
 
   /** @param {string} tag @param {string} [cls] @param {string} [text] */
   function el(tag, cls, text) {
@@ -1689,7 +1718,7 @@ if (typeof document !== 'undefined') {
     return e;
   }
 
-  const ROW = 46, SPINE = 34, STUB = 230, TOP = 84, LEFT = 24;
+  const ROW = 46, SPINE = 34, STUB = 230, TOP = 84, LEFT = 24, QW = 60;   // QW: room for the quire number at the left
 
   /** DSE regions of some pages. @param {string[]} urns */
   const regionsOn = urns => urns.flatMap(u => regionsOf.get(u) ?? []);
@@ -1710,9 +1739,9 @@ if (typeof document !== 'undefined') {
   function diagram(a, q) {
     const { rows, pairs } = quireFolios(q);
     const depth = Math.max(1, pairs.length);
-    const x0 = LEFT, xLabel = LEFT + (depth - 1) * SPINE + STUB + 16;
+    const x0 = LEFT + QW, xLabel = x0 + (depth - 1) * SPINE + STUB + 16;
     const height = TOP + rows.length * ROW + 10;
-    const width = xLabel + 230;
+    const width = xLabel + 400;
     const s = svg('svg', { viewBox: `0 0 ${width} ${height}`, width, role: 'img', 'aria-label': `${a.manuscript}, ${q.label}: ${rows.map(r => r.folio).join(', ')}` });
     const title = svg('text', { class: 'title', x: x0, y: 30 });
     title.textContent = `${a.manuscript}, ${q.label}`;
@@ -1720,6 +1749,19 @@ if (typeof document !== 'undefined') {
     const sub = svg('text', { class: 'sub', x: x0, y: 54 });
     if (addRange(sub, regionsOn(q.sheets.flatMap(sh => Object.values(sh.pages))))) s.appendChild(sub);
     const yOf = i => TOP + i * ROW + ROW / 2;
+    // the number of the quire, at the left of the diagram: a link to the same quire (and page, if it is in this quire) in quires.html
+    const inQuire = !!targetPage && rows.some(r => r.recto === targetPage || r.verso === targetPage);
+    const qn = appLink(svg('a', { class: 'qnum' }), 'quires', { ms: a.urn, quire: q.id, ...(inQuire ? { page: targetPage } : {}) });
+    const qt = svg('text', { x: LEFT, y: TOP + rows.length * ROW / 2 + 8 }, q.id);
+    qn.appendChild(qt);
+    qn.appendChild(svg('title', {}, `${q.label} in quires.html`));
+    s.appendChild(qn);
+    // the folio of the page the address asked for: a band behind its row
+    rows.forEach((r, i) => {
+      if (targetPage && (r.recto === targetPage || r.verso === targetPage)) {
+        s.appendChild(svg('rect', { class: 'hit', x: LEFT - 8, y: yOf(i) - ROW / 2 + 3, width: width - LEFT, height: ROW - 6, rx: 6 }));
+      }
+    });
     // a bracket for each sheet: the outermost sheet has the spine farthest left
     for (const p of pairs) {
       const x = x0 + p.sheet * SPINE;
@@ -1737,7 +1779,21 @@ if (typeof document !== 'undefined') {
       text.textContent = r.folio;
       s.appendChild(text);
       const rt = svg('text', { class: 'range', x: xLabel + 12 + 12 * r.folio.length, y: y + 6 });
-      if (addRange(rt, regionsOn([r.recto, r.verso].filter(Boolean)))) s.appendChild(rt);
+      // (recto, verso): each side a link to that page in the manuscripts app
+      const sides = [['recto', r.recto], ['verso', r.verso]].filter(([, urn]) => urn);
+      if (sides.length) {
+        rt.append('(');
+        sides.forEach(([name, urn], k) => {
+          if (k) rt.append(', ');
+          const a = appLink(svg('a', { class: urn === targetPage ? 'rng side-hit' : 'rng' }), 'manuscripts', { page: urn });
+          a.appendChild(svg('tspan', {}, name));
+          rt.appendChild(a);
+        });
+        rt.append(')');
+      }
+      const regions = regionsOn([r.recto, r.verso].filter(Boolean));
+      if (iliadRange(regions)) { if (sides.length) rt.append('\u00a0\u00a0\u00a0'); addRange(rt, regions); }
+      if (rt.childNodes.length) s.appendChild(rt);
       const tip = svg('title', {}, `folio ${r.folio}: ${[r.recto, r.verso].filter(Boolean).map(u => u.slice(u.lastIndexOf(':') + 1)).join(', ')}`);
       text.appendChild(tip);
     });
@@ -1801,8 +1857,11 @@ if (typeof document !== 'undefined') {
     $('ms-box').hidden = list.length === 0;
     if (list.length !== 1) menu.appendChild(new Option(list.length ? 'Choose a manuscript…' : 'No manuscript', ''));
     list.forEach((a, i) => menu.appendChild(new Option(`${a.manuscript} (${plural(a.quires.length, 'quire', 'quires')})`, String(i))));
-    const params = readParams(location.search, ['ms', 'quire']);
-    const wi = list.findIndex(a => a.urn === (params.ms ?? '').trim());
+    const params = readParams(location.search, ['ms', 'quire', 'page']);
+    let wi = list.findIndex(a => a.urn === (params.ms ?? '').trim());
+    targetPage = '';
+    const found = params.page ? locatePage(list, params.page) : null;   // a codex, or a page of one, outranks `ms` and `quire`
+    if (found) { wi = found.index; targetPage = found.page; if (found.quire) params.quire = found.quire; }
     if (wi >= 0) menu.value = String(wi); else if (list.length === 1) menu.value = '0';
     chosen = (params.quire ?? '').trim();
     showQuires();
@@ -1811,6 +1870,7 @@ if (typeof document !== 'undefined') {
 
   $('ms').addEventListener('change', () => {
     chosen = '';
+    targetPage = '';
     showQuires();
     const a = list[Number($('ms').value)];
     setQuery(a ? { ms: a.urn } : {}, true);
