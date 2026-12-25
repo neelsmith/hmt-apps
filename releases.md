@@ -3,8 +3,12 @@
 ## Repository version tag
 
 
+Current version:  **0.31.1**
 
-Current version:  **0.31.0**
+**0.31.1**, *?*:
+
+- tweaks to layout in `quires-diagram.html`
+
 
 **0.31.0**, *Dec. 25, 2026*: Extensive revisions to UI options, formatting and cross-linking among apps.
 
