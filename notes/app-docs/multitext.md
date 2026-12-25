@@ -8,6 +8,7 @@ Version 0.1.2. Reads a passage of the *Iliad* in one (reference) version, with t
 
 - **Reference version of the *Iliad***, **Text** (diplomatic or normalized), **Passage** (a line, range or book; the default is `9.1-9.20`) and **Show**, with example buttons and a note on the books the text has.
 - A legend explains the shading: words that differ from the reference version are shaded, and `‸` marks a word that a version lacks.
+- Two kinds of difference, compared word by word with punctuation ignored. A *minor* difference is a word that differs from the reference's word only in accents, breathings (any combining marks, including the iota subscript), case or final sigma: a light shade (`.diff.minor`). A *significant* difference (anything else, including missing and extra words) keeps the stronger shade. `compareLines` in `src/columns.js` returns minor ones as one segment per word with `minor: true`. A column's heading counts lines with significant differences (`different`) and, separately, lines with only minor ones (`minor`).
 - A bar of checkboxes, **Columns shown**, hides or shows each version's column.
 - The columns are shown for at most 600 lines.
 - Scholia counts and the scholia of each version are shown in its column.
