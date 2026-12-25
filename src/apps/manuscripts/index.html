@@ -60,6 +60,13 @@
     <span id="viewer-title"></span>
     <span id="viewer-count"></span>
     <a id="more-images" href="#" target="_blank" rel="noopener" hidden title="Other images of this page, in the images app"></a>
+    <span class="group" id="quire-box" hidden title="The quire that has this page, in the quire app chosen here">
+      <a id="quire-link" href="#"></a>
+      <select id="quire-app" autocomplete="off" aria-label="App for the quire">
+        <option value="quires" selected>quires.html</option>
+        <option value="quires-diagram">quires-diagram.html</option>
+      </select>
+    </span>
     <span class="group" role="group" aria-label="Text shown on hover">
       <label><input type="radio" name="kind" value="diplomatic" checked>diplomatic</label>
       <label><input type="radio" name="kind" value="normalized">normalized</label>
@@ -102,6 +109,7 @@
 <!-- @inline src/illustrations.js -->
 <!-- @inline src/location.js -->
 <!-- @inline src/codices.js -->
+<!-- @inline src/quires.js -->
 <!-- @inline src/locate.js -->
 <!-- @inline src/pan-zoom.js -->
 <!-- @inline src/image-viewer.js -->

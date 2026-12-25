@@ -27,6 +27,8 @@
   /** @type {Codex[]} */ let books = [];
   /** @type {Codex | null} */ let book = null;
   /** @type {any} */ let release = null;
+  /** The quire analyses of the release, and the page whose quire is linked. @type {QuireAnalysis[]} */ let quireList = [];
+  let quirePage = '';
   /** @type {any} */ let locator = null;
   /** @type {Map<string, any>} */ let textIndex = new Map();
   /** @type {Map<string, string>} */ let titles = new Map();
@@ -59,6 +61,7 @@
     release = rel;
     commentaryLinks = null;
     textIndex = buildTextIndex(rel);
+    quireList = quireAnalyses(rel);
     titles = catalogTitles(rel);
     bySurface = indexRegionsBySurface(rel).bySurface;
     illustrations = illustrationsOf(rel);
@@ -286,6 +289,8 @@
     more.hidden = imgs.length === 0;
     if (imgs.length) { more.textContent = plural(imgs.length, 'image', 'images'); appLink(more, 'images', { images: imgs.join(',') }); }
     document.title = `${page.label || page.id} – Codices`;
+    quirePage = page.urn;
+    showQuireLink();
     const view = pageView(page, regionsOn(page), catalogImages);
     if (!viewer) { viewer = new IiifViewer($('viewer')); viewer.overlay.id = 'rois'; bindHover(); roiUi = new RoiUi(viewer, { button: $('roi-select'), panel: $('roi-panel') });
       regionSelect = new RegionSelect(viewer, {
@@ -499,6 +504,20 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
+  /** "Quire N" for the page shown, if its manuscript has a quire analysis that puts the page in a sheet: a link to the quire app chosen beside it. */
+  function showQuireLink() {
+    const box = $('quire-box');
+    const loc = quirePage ? locatePage(quireList, quirePage) : null;
+    box.hidden = !loc || !loc.quire;
+    if (box.hidden) return;
+    const q = quireList[loc.index].quires.find(x => x.id === loc.quire);
+    const link = $('quire-link');
+    link.textContent = q ? q.label : `Quire ${loc.quire}`;
+    appLink(link, $('quire-app').value, { ms: quireList[loc.index].urn, quire: loc.quire, page: loc.page });
+  }
+  const QUIRE_KEY = 'hmt-apps.codices.quire-app';
+  try { const saved = localStorage.getItem(QUIRE_KEY); if (saved && [...$('quire-app').options].some(o => o.value === saved)) $('quire-app').value = saved; } catch (e) { /* no storage */ }
+  $('quire-app').addEventListener('change', () => { try { localStorage.setItem(QUIRE_KEY, $('quire-app').value); } catch (e) { /* no storage */ } showQuireLink(); });
   const BROWSE_KEY = 'hmt-apps.codices.browse-app';
   try { const saved = localStorage.getItem(BROWSE_KEY); if (saved && [...$('browse-app').options].some(o => o.value === saved)) $('browse-app').value = saved; } catch (e) { /* no storage */ }
   $('browse-app').addEventListener('change', () => { try { localStorage.setItem(BROWSE_KEY, $('browse-app').value); } catch (e) { /* no storage */ } });

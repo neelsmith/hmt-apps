@@ -12,7 +12,7 @@ Current version:  **0.30.1**
 - expands linking options in `manuscripts.html`
 - links from `quires-diagram.html` to `manuscripts.html`
 - interlink `quires.html` and `quires-diagram.html`
-
+- linking from `manuscripts.html` to quires displays
 
 **0.30.0**, *Dec. 24, 2026*:
 
