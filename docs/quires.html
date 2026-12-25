@@ -46,6 +46,7 @@
   #quires th.gap, #quires td.gap { width: .6rem; padding: 0; background: color-mix(in srgb, var(--head) 55%, var(--panel)); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
   #quires th.sh { width: 3rem; text-align: center; }
   #quires { --thumb-w: 60px; }
+  #quires td.pg.target { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); box-shadow: inset 0 0 0 2px var(--accent); }
   #quires td.pg { text-align: center; vertical-align: top; }
   #quires .thumb { display: block; min-height: 3rem; margin: 0 auto; width: var(--thumb-w); max-width: 100%; }
   #quires a.rng { color: var(--accent); }
@@ -1226,6 +1227,7 @@ function splitSheetId(id) {
  * @property {string} urn          Collection URN, e.g. `urn:cite2:hmt:vaquires.v1:`.
  * @property {string} description  Description of the collection, e.g. `Quire analysis of Venetus A`.
  * @property {string} manuscript   Label of the codex the sheets are made of the pages of, or the description if there is none.
+ * @property {string} codex        Collection URN of that codex (`urn:cite2:hmt:msA.v1:`); "" if the pages are not in a codex of the release.
  * @property {Quire[]} quires      In the order of the analysis.
  * @property {number} sheets       Sheets in all.
  * @property {string[]} problems   Sheets whose ID is not of the form `{QUIRE}.{SHEET}`; they are left out.
@@ -1250,11 +1252,12 @@ function quireAnalyses(release) {
   const info = new Map();
   for (const c of release.collections()) { const k = collectionOfRowUrn(c.urn); info.set(k.collection, { description: c.description, property: k.property }); }
   const codexOf = new Map();
-  for (const c of codices(release)) for (const p of c.pages) codexOf.set(p.urn, c.label);
+  const codexUrnOf = new Map();
+  for (const c of codices(release)) for (const p of c.pages) { codexOf.set(p.urn, c.label); codexUrnOf.set(p.urn, c.urn); }
 
-  /** @type {Map<string, {sheets: (Sheet & {seq: number})[], codex: string, problems: string[]}>} */
+  /** @type {Map<string, {sheets: (Sheet & {seq: number})[], codex: string, codexUrn: string, problems: string[]}>} */
   const found = new Map();
-  for (const urn of wanted) found.set(urn, { sheets: [], codex: '', problems: [] });
+  for (const urn of wanted) found.set(urn, { sheets: [], codex: '', codexUrn: '', problems: [] });
   for (const block of release.citeData()) {
     // the URN of a sheet is in the column of the property the collection's `URN` names (`sheet`), else in `urn` or `sheet`
     for (const row of block.rows) {
@@ -1272,7 +1275,7 @@ function quireAnalyses(release) {
       if (!parts) { entry.problems.push(urn); continue; }
       const seq = parseFloat(row.sequence ?? '');
       entry.sheets.push({ urn, id, ...parts, type: (row.gathertype ?? '').trim(), pages: Object.fromEntries(['extrecto', 'intverso', 'intrecto', 'extverso'].map(k => [k, (row[k] ?? '').trim()])), seq: Number.isFinite(seq) ? seq : entry.sheets.length });
-      if (!entry.codex) for (const v of Object.values(row)) if (codexOf.has(v.trim())) { entry.codex = codexOf.get(v.trim()); break; }
+      if (!entry.codex) for (const v of Object.values(row)) if (codexOf.has(v.trim())) { entry.codex = codexOf.get(v.trim()); entry.codexUrn = codexUrnOf.get(v.trim()) ?? ''; break; }
     }
   }
 
@@ -1288,7 +1291,7 @@ function quireAnalyses(release) {
       q.sheets.push(sheet);
     }
     const description = info.get(urn)?.description || urn;
-    out.push({ urn, description, manuscript: e.codex || description, quires: [...byQuire.values()], sheets: e.sheets.length, problems: e.problems });
+    out.push({ urn, description, manuscript: e.codex || description, codex: e.codexUrn, quires: [...byQuire.values()], sheets: e.sheets.length, problems: e.problems });
   }
   return out.sort((a, b) => a.manuscript.localeCompare(b.manuscript, 'en'));
 }
@@ -1396,6 +1399,26 @@ function quireFolios(quire) {
     if (top >= 0 || bottom >= 0) pairs.push({ sheet: i, top: top >= 0 ? top : bottom, bottom: top >= 0 && bottom >= 0 ? bottom : null });
   });
   return { rows, pairs };
+}
+
+/**
+ * Find what a `page` parameter names: a codex (a collection-level URN such as `urn:cite2:hmt:msA.v1:`) or a page of one
+ * (`urn:cite2:hmt:msA.v1:12r`).
+ * @param {QuireAnalysis[]} list
+ * @param {string} urn
+ * @returns {{index: number, quire: string, page: string} | null}  `index` is the manuscript's place in `list`; `quire` the ID of the quire
+ *   that has the page ("" if the URN is of a codex, or the page is in no sheet); `page` the page URN, "" if of a codex.  Null if the
+ *   URN is of no codex that has a quire analysis.
+ */
+function locatePage(list, urn) {
+  const u = urn.trim();
+  const coll = collectionOfObject(u);
+  if (!coll) return null;
+  const index = list.findIndex(a => a.codex === coll);
+  if (index < 0) return null;
+  if (u === coll) return { index, quire: '', page: '' };
+  const q = list[index].quires.find(q => q.sheets.some(s => Object.values(s.pages).includes(u)));
+  return { index, quire: q ? q.id : '', page: u };
 }
 
 </script>
@@ -1664,7 +1687,8 @@ if (typeof document !== 'undefined') {
 <script>
 // Browser UI for "Quires of a manuscript": a menu of the manuscripts of the release that have a quire analysis, and the
 // quires of the one chosen.  Uses the shared sources inlined ahead of this file (see index.html).
-// Address: `?ms=<collection URN of the quire analysis>` chooses a manuscript.
+// Address: `?ms=<collection URN of the quire analysis>` chooses a manuscript; `?page=<URN of a codex or of a page>` chooses the manuscript
+// of the codex and, for a page, opens its quire and highlights it; `&quire=<quire ID>` opens that quire.
 (function () {
   const $ = id => document.getElementById(id);
   const n = x => x.toLocaleString('en');
@@ -1688,6 +1712,8 @@ if (typeof document !== 'undefined') {
   let pageOf = new Map();
   /** Page URN to its DSE regions. @type {Map<string, PageRegion[]>} */
   let regionsOf = new Map();
+  /** The page the address asked for, and its quire, to open and highlight. */
+  let target = { page: '', quire: '' };
 
   /** The page of a sheet as a short name: the object ID of its URN (`12r`). */
   const pageName = urn => urn ? urn.slice(urn.lastIndexOf(':') + 1) : '';
@@ -1714,6 +1740,7 @@ if (typeof document !== 'undefined') {
   function pageCell(urn) {
     const td = el('td', 'pg');
     if (!urn) return td;
+    if (urn === target.page) td.classList.add('target');
     const page = pageOf.get(urn);
     td.title = page && page.label ? `${page.label} (${urn})` : urn;
     const service = page && page.image ? imageService(page.image) : null;
@@ -1779,7 +1806,10 @@ if (typeof document !== 'undefined') {
     for (const q of a.quires) {
       const li = el('li');
       const d = el('details');
-      const s = el('summary', '', q.label);
+      if (q.id === target.quire) { d.open = true; d.dataset.target = '1'; }
+      const s = el('summary');
+      // the label is a link to the diagram of the quire (and the requested page, if it is in this quire)
+      s.appendChild(appLink(el('a', 'qlink', q.label), 'quires-diagram', { ms: a.urn, quire: q.id, ...(target.page && q.id === target.quire ? { page: target.page } : {}) }));
       s.appendChild(el('span', 'n', `(${plural(q.sheets.length, 'sheet', 'sheets')})`));
       const range = el('span', 'n');
       const pages = q.sheets.flatMap(sh => Object.values(sh.pages));
@@ -1790,6 +1820,8 @@ if (typeof document !== 'undefined') {
       li.appendChild(d);
       ul.appendChild(li);
     }
+    const hit = ul.querySelector('td.target') ?? ul.querySelector('details[data-target]');
+    if (hit) hit.scrollIntoView({ block: 'center' });
   }
 
   function start(rel) {
@@ -1807,8 +1839,12 @@ if (typeof document !== 'undefined') {
     $('ms-box').hidden = list.length === 0;
     if (list.length !== 1) menu.appendChild(new Option(list.length ? 'Choose a manuscript…' : 'No manuscript', ''));
     list.forEach((a, i) => menu.appendChild(new Option(`${a.manuscript} (${plural(a.quires.length, 'quire', 'quires')})`, String(i))));
-    const want = (readParams(location.search, ['ms']).ms ?? '').trim();
-    const wi = list.findIndex(a => a.urn === want);
+    const params = readParams(location.search, ['ms', 'quire', 'page']);
+    const want = (params.ms ?? '').trim();
+    let wi = list.findIndex(a => a.urn === want);
+    target = { page: '', quire: (params.quire ?? '').trim() };
+    const found = params.page ? locatePage(list, params.page) : null;   // a codex, or a page of one, outranks `ms`
+    if (found) { wi = found.index; target = { page: found.page, quire: found.quire }; }
     if (wi >= 0) menu.value = String(wi); else if (list.length === 1) menu.value = '0';
     showQuires();
     setStatus(`${rel.library.name}: ${plural(list.length, 'manuscript', 'manuscripts')} with a quire analysis`);
@@ -1817,6 +1853,7 @@ if (typeof document !== 'undefined') {
   $('thumb-size').addEventListener('input', e => { $('quires').style.setProperty('--thumb-w', e.target.value + 'px'); });
 
   $('ms').addEventListener('change', () => {
+    target = { page: '', quire: '' };
     showQuires();
     const a = list[Number($('ms').value)];
     setQuery(a ? { ms: a.urn } : {}, true);

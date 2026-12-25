@@ -12,8 +12,8 @@ Since these apps are self-contained HTML pages, you can download them and use th
 ## Explore the HMT archive
 
 - [Manuscript structure and facsimiles](./facsimiles/)
-- [Browsing images](./images/)
 - [Browsing texts](./texts/)
+- [Browsing images](./images/)
 - [Searching text contents](./texts/)
 
 
