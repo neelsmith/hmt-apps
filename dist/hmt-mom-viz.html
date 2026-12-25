@@ -631,14 +631,14 @@ async function readReleaseFile(file) {
 
 </script>
 <script>
-// @ts-check
 /**
- * Three characters that the diplomatic texts use for what Unicode cannot encode: `_` and `^` (vowel quantity: long and
- * short) and `+` (a floating diaeresis).  The reader can have them shown (the default) or left out wherever a diplomatic
- * text is displayed; the normalized texts do not have them.  The choice is made with the switch "Quantity marks" in the
- * header of an app (`initMarksSwitch`), is remembered in the browser when it lets the page keep it, and is shared by the
- * apps and tabs that can read it.  The text index (`text-index.js`) applies it to the diplomatic texts it holds, and calls
- * the functions given to `onMarksChange` when it changes, so that an app can draw what it shows again.
+ * Three characters that the diplomatic texts use for what Unicode cannot encode: `_` (an extra macron), `^` (an extra breve) and
+ * `+` (an extra diaeresis).  Wherever a diplomatic text is displayed the reader can have them shown in one of three ways:
+ * `unicode` (the default: `_` becomes the combining macron U+0304, `^` the combining breve U+0306, `+` the combining diaeresis
+ * U+0308), `ascii` (as encoded) or `none` (left out).  Normalized texts do not have them.  The choice is made with the menu
+ * "Diacritics" in the header of an app (`initMarksSwitch`), is remembered in the browser when it lets the page keep it, and is shared
+ * by the apps and tabs that can read it.  The text index (`text-index.js`) applies it to the diplomatic texts it holds, and calls the
+ * functions given to `onMarksChange` when it changes, so that an app can draw what it shows again.
  *
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
@@ -647,69 +647,90 @@ async function readReleaseFile(file) {
 const MARK_CHARS = '_^+';
 const MARKS_RE = /[_^+]/g;
 
+/** The ways to show them. */
+const MARK_MODES = /** @type {const} */ (['unicode', 'ascii', 'none']);
+/** @typedef {'unicode' | 'ascii' | 'none'} MarksMode */
+
+/** The combining character for each mark. */
+const MARK_UNICODE = /** @type {Record<string, string>} */ ({ '_': '\u0304', '^': '\u0306', '+': '\u0308' });
+
 /** A text without the marks.  @param {string} text */
 function stripMarks(text) { return text.replace(MARKS_RE, ''); }
 
+/** A text with each mark as its combining character.  @param {string} text */
+function unicodeMarks(text) { return text.replace(MARKS_RE, c => MARK_UNICODE[c]); }
+
 /**
- * A text as it is displayed: without the marks if it is a diplomatic text and the reader chose that.  For texts that an app
- * holds as the release has them (the text index does this itself).
+ * A diplomatic text as it is shown in a mode.
+ * @param {string} text
+ * @param {MarksMode} mode
+ */
+function withMarks(text, mode) { return mode === 'ascii' ? text : mode === 'none' ? stripMarks(text) : unicodeMarks(text); }
+
+/**
+ * A text as it is displayed: if it is a diplomatic text, as the reader chose to see the marks.  For texts that an app holds as
+ * the release has them (the text index does this itself).
  * @param {string} text
  * @param {string} kind  `diplomatic`, `normalized`, or the name of an exemplar.
  */
-function forDisplay(text, kind) { return kind === 'diplomatic' && !mkShown ? stripMarks(text) : text; }
+function forDisplay(text, kind) { return kind === 'diplomatic' ? withMarks(text, mkMode) : text; }
 
 /** Is this the URN of a diplomatic text (an exemplar `….diplomatic:`)?  @param {string} workUrn */
 function isDiplomaticUrn(workUrn) { return /\.diplomatic:/.test(workUrn); }
 
-const MK_KEY = 'hmt-apps.quantity-marks';
-let mkShown = true;
-/** @type {Set<(shown: boolean) => void>} */
+const MK_KEY = 'hmt-apps.marks-mode';
+/** @type {MarksMode} */
+let mkMode = 'unicode';
+/** @type {Set<(mode: MarksMode) => void>} */
 const mkListeners = new Set();
 
-/** The stored choice (true: shown), or null if there is none or the browser will not say. */
+/** @param {unknown} v @returns {v is MarksMode} */
+const isMode = v => typeof v === 'string' && /** @type {readonly string[]} */ (MARK_MODES).includes(v);
+
+/** The stored choice, or null if there is none or the browser will not say. @returns {MarksMode | null} */
 function mkStored() {
-  try { const v = localStorage.getItem(MK_KEY); return v === null ? null : v === '1'; } catch { return null; }
+  try { const v = localStorage.getItem(MK_KEY); return isMode(v) ? v : null; } catch { return null; }
 }
 
-if (typeof localStorage !== 'undefined') { const v = mkStored(); if (v !== null) mkShown = v; }
+if (typeof localStorage !== 'undefined') { const v = mkStored(); if (v !== null) mkMode = v; }
 
-/** Are the marks shown in diplomatic texts? */
-function marksShown() { return mkShown; }
+/** How the marks are shown in diplomatic texts. @returns {MarksMode} */
+function marksMode() { return mkMode; }
 
-/** Call a function when the choice changes (with the new choice).  @param {(shown: boolean) => void} fn */
+/** Call a function when the choice changes (with the new mode).  @param {(mode: MarksMode) => void} fn */
 function onMarksChange(fn) { mkListeners.add(fn); }
 
 /**
  * Make the choice.
- * @param {boolean} shown
+ * @param {MarksMode} mode
  * @param {boolean} [remember]  Keep it in the browser (default).
  */
-function setMarksShown(shown, remember = true) {
-  if (shown === mkShown) return;
-  mkShown = shown;
-  if (remember) { try { localStorage.setItem(MK_KEY, shown ? '1' : '0'); } catch { /* not kept */ } }
-  for (const fn of [...mkListeners]) fn(shown);
+function setMarksMode(mode, remember = true) {
+  if (!isMode(mode) || mode === mkMode) return;
+  mkMode = mode;
+  if (remember) { try { localStorage.setItem(MK_KEY, mode); } catch { /* not kept */ } }
+  for (const fn of [...mkListeners]) fn(mode);
 }
 
-/** Put the switch "Quantity marks" in the header of the app (`.appmeta`), before the version. */
+/** Put the menu "Diacritics" in the header of the app (`.appmeta`), before the version. */
 function initMarksSwitch() {
   const meta = typeof document !== 'undefined' ? document.querySelector('.appmeta') : null;
   if (!meta || meta.querySelector('.marksswitch')) return;
   const st = document.createElement('style');
-  st.textContent = '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; } .marksswitch input { margin: 0; }';
+  st.textContent = '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; } .marksswitch select { font: inherit; }';
   document.head.appendChild(st);
   const label = document.createElement('label');
   label.className = 'marksswitch';
-  label.title = 'In diplomatic texts: show the characters _ and ^ (vowel quantity) and + (floating diaeresis), or leave them out.';
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.checked = mkShown;
-  box.addEventListener('change', () => setMarksShown(box.checked));
-  label.append(box, 'Quantity marks');
+  label.title = 'In diplomatic texts, the extra diacritics encoded as _ (macron), ^ (breve) and + (diaeresis): Unicode shows them as combining characters, ASCII as encoded, None leaves them out.';
+  const menu = document.createElement('select');
+  for (const [value, text] of [['unicode', 'Unicode'], ['ascii', 'ASCII'], ['none', 'None']]) menu.appendChild(new Option(text, value));
+  menu.value = mkMode;
+  menu.addEventListener('change', () => setMarksMode(/** @type {MarksMode} */ (menu.value)));
+  label.append('Diacritics ', menu);
   meta.insertBefore(label, meta.querySelector('.version'));
-  onMarksChange(shown => { box.checked = shown; });
+  onMarksChange(mode => { menu.value = mode; });
   window.addEventListener('storage', e => {
-    if (e.key === MK_KEY && e.newValue !== null) setMarksShown(e.newValue === '1', false);
+    if (e.key === MK_KEY && isMode(e.newValue)) setMarksMode(e.newValue, false);
   });
 }
 
@@ -729,7 +750,7 @@ function initMarksSwitch() {
  * @property {string[]} refs                  Passage references, in order.
  * @property {string[]} texts                 Passage text, parallel to `refs`.
  * @property {Map<string, number>} pos        Reference -> position in `refs`.
- * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` leaves out `_`, `^` and `+` when the reader chose that (see `text-marks.js`).
+ * @property {string[]} [raw]                 Diplomatic texts only: the texts as the release has them; `texts` has `_`, `^` and `+` as the reader chose to see them: combining characters, as encoded or left out (see `text-marks.js`).
  */
 
 /** Preferred order of exemplar kinds when listing the texts of a version. */
@@ -770,8 +791,8 @@ const markedIndexes = new Set();
 /** Set the texts of a diplomatic text index to what the reader chose, in place.  @param {TextIndex} t */
 function showMarks(t) {
   if (!t.raw) return;
-  const shown = marksShown();
-  for (let i = 0; i < t.raw.length; i++) t.texts[i] = shown ? t.raw[i] : stripMarks(t.raw[i]);
+  const mode = marksMode();
+  for (let i = 0; i < t.raw.length; i++) t.texts[i] = withMarks(t.raw[i], mode);
 }
 
 onMarksChange(() => {
