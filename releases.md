@@ -14,6 +14,8 @@ Current version:  **0.31.0**
 - interlink `quires.html` and `quires-diagram.html`
 - linking from `manuscripts.html` to quires displays
 - renames `iliad-scholia-columns.html` to `multitext.html`
+- `multitext.html` visually distinguishes minor differences from significant differences
+
 
 **0.30.0**, *Dec. 24, 2026*:
 
