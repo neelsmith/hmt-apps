@@ -9,6 +9,10 @@ Current version:  **0.30.1**
 **0.30.1**, *?*:
 
 - adds options for formatting of diplomatic text display.
+- expands linking options in `manuscripts.html`
+- links from `quires-diagram.html` to `manuscripts.html`
+- interlink `quires.html` and `quires-diagram.html`
+
 
 **0.30.0**, *Dec. 24, 2026*:
 

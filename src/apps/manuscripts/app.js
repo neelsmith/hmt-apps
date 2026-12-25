@@ -506,7 +506,7 @@
 
   /**
    * Option-click: open the passage of the topmost rectangle under the pointer in the text browsing app chosen in the menu,
-   * with the passage URN as its `text` parameter.  All three apps read any text of a manuscript.
+   * with the passage URN as its `text` parameter.  All the apps in the menu read any text of a manuscript.
    */
   function openAt(clientX, clientY) {
     const el = document.elementsFromPoint(clientX, clientY).find(e => e.classList && e.classList.contains('roi'));

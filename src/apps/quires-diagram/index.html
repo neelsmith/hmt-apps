@@ -46,7 +46,12 @@
   #diagram { margin: 1rem 0; }
   #diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
   #diagram .bracket { stroke: var(--fg); stroke-width: 3; fill: none; stroke-linecap: square; }
+  #diagram rect.hit { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1.5; }
+  #diagram a.side-hit { font-weight: 700; }
   #diagram .title { font: 600 20px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  #diagram a.qnum { cursor: pointer; }
+  #diagram a.qnum text { font: 600 28px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  #diagram a.qnum:hover text { text-decoration: underline; }
   #diagram .sub { font: italic 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
   #diagram .folio { font: 20px Georgia, "Times New Roman", serif; fill: var(--fg); }
   #diagram a.rng { cursor: pointer; fill: var(--accent); }

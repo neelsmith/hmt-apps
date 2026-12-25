@@ -1,6 +1,7 @@
 // Browser UI for "Quires of a manuscript": a menu of the manuscripts of the release that have a quire analysis, and the
 // quires of the one chosen.  Uses the shared sources inlined ahead of this file (see index.html).
-// Address: `?ms=<collection URN of the quire analysis>` chooses a manuscript.
+// Address: `?ms=<collection URN of the quire analysis>` chooses a manuscript; `?page=<URN of a codex or of a page>` chooses the manuscript
+// of the codex and, for a page, opens its quire and highlights it; `&quire=<quire ID>` opens that quire.
 (function () {
   const $ = id => document.getElementById(id);
   const n = x => x.toLocaleString('en');
@@ -24,6 +25,8 @@
   let pageOf = new Map();
   /** Page URN to its DSE regions. @type {Map<string, PageRegion[]>} */
   let regionsOf = new Map();
+  /** The page the address asked for, and its quire, to open and highlight. */
+  let target = { page: '', quire: '' };
 
   /** The page of a sheet as a short name: the object ID of its URN (`12r`). */
   const pageName = urn => urn ? urn.slice(urn.lastIndexOf(':') + 1) : '';
@@ -50,6 +53,7 @@
   function pageCell(urn) {
     const td = el('td', 'pg');
     if (!urn) return td;
+    if (urn === target.page) td.classList.add('target');
     const page = pageOf.get(urn);
     td.title = page && page.label ? `${page.label} (${urn})` : urn;
     const service = page && page.image ? imageService(page.image) : null;
@@ -115,7 +119,10 @@
     for (const q of a.quires) {
       const li = el('li');
       const d = el('details');
-      const s = el('summary', '', q.label);
+      if (q.id === target.quire) { d.open = true; d.dataset.target = '1'; }
+      const s = el('summary');
+      // the label is a link to the diagram of the quire (and the requested page, if it is in this quire)
+      s.appendChild(appLink(el('a', 'qlink', q.label), 'quires-diagram', { ms: a.urn, quire: q.id, ...(target.page && q.id === target.quire ? { page: target.page } : {}) }));
       s.appendChild(el('span', 'n', `(${plural(q.sheets.length, 'sheet', 'sheets')})`));
       const range = el('span', 'n');
       const pages = q.sheets.flatMap(sh => Object.values(sh.pages));
@@ -126,6 +133,8 @@
       li.appendChild(d);
       ul.appendChild(li);
     }
+    const hit = ul.querySelector('td.target') ?? ul.querySelector('details[data-target]');
+    if (hit) hit.scrollIntoView({ block: 'center' });
   }
 
   function start(rel) {
@@ -143,8 +152,12 @@
     $('ms-box').hidden = list.length === 0;
     if (list.length !== 1) menu.appendChild(new Option(list.length ? 'Choose a manuscript…' : 'No manuscript', ''));
     list.forEach((a, i) => menu.appendChild(new Option(`${a.manuscript} (${plural(a.quires.length, 'quire', 'quires')})`, String(i))));
-    const want = (readParams(location.search, ['ms']).ms ?? '').trim();
-    const wi = list.findIndex(a => a.urn === want);
+    const params = readParams(location.search, ['ms', 'quire', 'page']);
+    const want = (params.ms ?? '').trim();
+    let wi = list.findIndex(a => a.urn === want);
+    target = { page: '', quire: (params.quire ?? '').trim() };
+    const found = params.page ? locatePage(list, params.page) : null;   // a codex, or a page of one, outranks `ms`
+    if (found) { wi = found.index; target = { page: found.page, quire: found.quire }; }
     if (wi >= 0) menu.value = String(wi); else if (list.length === 1) menu.value = '0';
     showQuires();
     setStatus(`${rel.library.name}: ${plural(list.length, 'manuscript', 'manuscripts')} with a quire analysis`);
@@ -153,6 +166,7 @@
   $('thumb-size').addEventListener('input', e => { $('quires').style.setProperty('--thumb-w', e.target.value + 'px'); });
 
   $('ms').addEventListener('change', () => {
+    target = { page: '', quire: '' };
     showQuires();
     const a = list[Number($('ms').value)];
     setQuery(a ? { ms: a.urn } : {}, true);

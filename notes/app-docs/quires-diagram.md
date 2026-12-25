@@ -6,6 +6,7 @@ Like `quires.html`, it offers a menu of the manuscripts that have a quire analys
 
 - **Manuscript** menu (chosen already when the release has one) and a button for each quire, with its number of sheets and, under them, the range of *Iliad* lines on its pages (the line numbers link to `physical-text.html`, as in `quires.html`).
 - Choosing a quire draws its diagram: the folios one under another in the order they lie in the codex, the number of each folio at the right, each followed by the range of *Iliad* lines indexed on its two sides (`Iliad 1.1–1.50`) if there is one. Each bifolio sheet is a bracket joining its two folios; the outermost sheet's bracket is leftmost and encloses the others, as in a quire diagram of a codicological description. The title has the manuscript, the quire and the range of *Iliad* lines of the whole quire.
+- After each folio number come **(recto, verso)**, the two words links to those pages in `manuscripts.html` (`?page=` the page URN); a side the data lacks is left out.
 - The line numbers of the ranges (of the folios and of the quire) are links to `physical-text.html`, which shows those lines (`?text=` the range as a CTS URN such as `urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.50`).
 - Hovering over a bracket names the sheet; over a folio, the pages it has in the data.
 
@@ -15,8 +16,12 @@ In a sheet the exterior recto is the first folio and the exterior verso the seco
 
 ## URL parameters
 
-`ms` (collection URN of the quire analysis) and `quire` (quire ID, e.g. `3`) choose a manuscript and a quire; the address follows the choices.
+`ms` (collection URN of the quire analysis) and `quire` (quire ID, e.g. `3`) choose a manuscript and a quire; the address follows the choices. `page` — a collection-level URN of a codex (`urn:cite2:hmt:msA.v1:`) opens the app on that manuscript; a page URN (`urn:cite2:hmt:msA.v1:12r`) also draws the quire that has the page, with a shaded band behind the folio of the page and the word for its side (recto or verso) in bold. It wins over `ms` and `quire`; a page in no sheet just opens the manuscript.
 
 ## Data sources
 
 As for `quires.html` (`#!datamodels`, `#!citecollections`, `#!citedata` of the quire collections and the codices, and the DSE records for the *Iliad* ranges).
+
+## Cross-links with quires.html
+
+The quire number is drawn to the left of the diagram, linked to `quires.html` with the same parameters (`ms`, `quire`, and `page` when the requested page is in the quire shown).

@@ -1,6 +1,7 @@
 // Browser UI for "Quire diagrams": a menu of the manuscripts of the release that have a quire analysis, their quires, and for the
 // quire chosen a diagram of its folios with the bifolio sheets that join them.  Uses the shared sources inlined ahead of this file.
-// Address: `?ms=<collection URN of the quire analysis>&quire=<quire ID>` chooses a manuscript and a quire.
+// Address: `?ms=<collection URN of the quire analysis>&quire=<quire ID>` chooses a manuscript and a quire; `?page=<URN of a codex or of a page>`
+// chooses the manuscript of the codex and, for a page, the quire that has it, with the folio of the page highlighted.
 (function () {
   const $ = id => document.getElementById(id);
   const n = x => x.toLocaleString('en');
@@ -11,6 +12,7 @@
   /** @type {QuireAnalysis[]} */ let list = [];
   /** @type {Map<string, PageRegion[]>} */ let regionsOf = new Map();
   let chosen = '';   // ID of the quire shown
+  let targetPage = '';   // the page the address asked for: highlighted in its quire
 
   /** @param {string} tag @param {string} [cls] @param {string} [text] */
   function el(tag, cls, text) {
@@ -27,7 +29,7 @@
     return e;
   }
 
-  const ROW = 46, SPINE = 34, STUB = 230, TOP = 84, LEFT = 24;
+  const ROW = 46, SPINE = 34, STUB = 230, TOP = 84, LEFT = 24, QW = 60;   // QW: room for the quire number at the left
 
   /** DSE regions of some pages. @param {string[]} urns */
   const regionsOn = urns => urns.flatMap(u => regionsOf.get(u) ?? []);
@@ -48,9 +50,9 @@
   function diagram(a, q) {
     const { rows, pairs } = quireFolios(q);
     const depth = Math.max(1, pairs.length);
-    const x0 = LEFT, xLabel = LEFT + (depth - 1) * SPINE + STUB + 16;
+    const x0 = LEFT + QW, xLabel = x0 + (depth - 1) * SPINE + STUB + 16;
     const height = TOP + rows.length * ROW + 10;
-    const width = xLabel + 230;
+    const width = xLabel + 400;
     const s = svg('svg', { viewBox: `0 0 ${width} ${height}`, width, role: 'img', 'aria-label': `${a.manuscript}, ${q.label}: ${rows.map(r => r.folio).join(', ')}` });
     const title = svg('text', { class: 'title', x: x0, y: 30 });
     title.textContent = `${a.manuscript}, ${q.label}`;
@@ -58,6 +60,19 @@
     const sub = svg('text', { class: 'sub', x: x0, y: 54 });
     if (addRange(sub, regionsOn(q.sheets.flatMap(sh => Object.values(sh.pages))))) s.appendChild(sub);
     const yOf = i => TOP + i * ROW + ROW / 2;
+    // the number of the quire, at the left of the diagram: a link to the same quire (and page, if it is in this quire) in quires.html
+    const inQuire = !!targetPage && rows.some(r => r.recto === targetPage || r.verso === targetPage);
+    const qn = appLink(svg('a', { class: 'qnum' }), 'quires', { ms: a.urn, quire: q.id, ...(inQuire ? { page: targetPage } : {}) });
+    const qt = svg('text', { x: LEFT, y: TOP + rows.length * ROW / 2 + 8 }, q.id);
+    qn.appendChild(qt);
+    qn.appendChild(svg('title', {}, `${q.label} in quires.html`));
+    s.appendChild(qn);
+    // the folio of the page the address asked for: a band behind its row
+    rows.forEach((r, i) => {
+      if (targetPage && (r.recto === targetPage || r.verso === targetPage)) {
+        s.appendChild(svg('rect', { class: 'hit', x: LEFT - 8, y: yOf(i) - ROW / 2 + 3, width: width - LEFT, height: ROW - 6, rx: 6 }));
+      }
+    });
     // a bracket for each sheet: the outermost sheet has the spine farthest left
     for (const p of pairs) {
       const x = x0 + p.sheet * SPINE;
@@ -75,7 +90,21 @@
       text.textContent = r.folio;
       s.appendChild(text);
       const rt = svg('text', { class: 'range', x: xLabel + 12 + 12 * r.folio.length, y: y + 6 });
-      if (addRange(rt, regionsOn([r.recto, r.verso].filter(Boolean)))) s.appendChild(rt);
+      // (recto, verso): each side a link to that page in the manuscripts app
+      const sides = [['recto', r.recto], ['verso', r.verso]].filter(([, urn]) => urn);
+      if (sides.length) {
+        rt.append('(');
+        sides.forEach(([name, urn], k) => {
+          if (k) rt.append(', ');
+          const a = appLink(svg('a', { class: urn === targetPage ? 'rng side-hit' : 'rng' }), 'manuscripts', { page: urn });
+          a.appendChild(svg('tspan', {}, name));
+          rt.appendChild(a);
+        });
+        rt.append(')');
+      }
+      const regions = regionsOn([r.recto, r.verso].filter(Boolean));
+      if (iliadRange(regions)) { if (sides.length) rt.append('\u00a0\u00a0\u00a0'); addRange(rt, regions); }
+      if (rt.childNodes.length) s.appendChild(rt);
       const tip = svg('title', {}, `folio ${r.folio}: ${[r.recto, r.verso].filter(Boolean).map(u => u.slice(u.lastIndexOf(':') + 1)).join(', ')}`);
       text.appendChild(tip);
     });
@@ -139,8 +168,11 @@
     $('ms-box').hidden = list.length === 0;
     if (list.length !== 1) menu.appendChild(new Option(list.length ? 'Choose a manuscript…' : 'No manuscript', ''));
     list.forEach((a, i) => menu.appendChild(new Option(`${a.manuscript} (${plural(a.quires.length, 'quire', 'quires')})`, String(i))));
-    const params = readParams(location.search, ['ms', 'quire']);
-    const wi = list.findIndex(a => a.urn === (params.ms ?? '').trim());
+    const params = readParams(location.search, ['ms', 'quire', 'page']);
+    let wi = list.findIndex(a => a.urn === (params.ms ?? '').trim());
+    targetPage = '';
+    const found = params.page ? locatePage(list, params.page) : null;   // a codex, or a page of one, outranks `ms` and `quire`
+    if (found) { wi = found.index; targetPage = found.page; if (found.quire) params.quire = found.quire; }
     if (wi >= 0) menu.value = String(wi); else if (list.length === 1) menu.value = '0';
     chosen = (params.quire ?? '').trim();
     showQuires();
@@ -149,6 +181,7 @@
 
   $('ms').addEventListener('change', () => {
     chosen = '';
+    targetPage = '';
     showQuires();
     const a = list[Number($('ms').value)];
     setQuery(a ? { ms: a.urn } : {}, true);
