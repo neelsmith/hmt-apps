@@ -1,7 +1,7 @@
 // Browser UI for the abstract-text app: the texts of a manuscript read by passage, not by page.  Uses the shared parser, the
 // text index, the Iliad-scholia logic and `abstract-text.js`, which the build inlines ahead of this file.
 (function () {
-  initMarksSwitch();
+  initMarksSwitch(document.getElementById('choices'));
   const MAX_UNITS = 1000;          // passages shown at once
   const MAX_TARGET_LINES = 40;     // Iliad lines shown under one scholion for one commentary relation
   const $ = id => document.getElementById(id);

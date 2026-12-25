@@ -16,7 +16,7 @@ Groups are those of `version.txt`. Only three are shown:
 
 - **Facsimiles:** `manuscripts`, `text-image`.
 - **Image browsing** (`// images` in `version.txt`): `images`.
-- **Text browsing:** `physical-text`, `editorial`, `all-scholia`, `iliad-scholia-columns`, `abstract-text`.
+- **Text browsing:** `physical-text`, `editorial`, `all-scholia`, `multitext`, `abstract-text`.
 
 The groups "text searching" (`propernamesearch`, `propernames`, `stringsearch`, `stringcounter`, `lemmatizedsearch`) and "editorial status" (`dse-check`, `coverage`, `commentary-check`, `dsecheck-paginated`, `dsecheck-books`, `dsecheck-viz`) are left out, with their links, as is the `hmt-mom` app, which opens `charusage`, `manuscripts`, `text-image` and `propernames` with `page` (see its note).
 
@@ -33,7 +33,7 @@ flowchart LR
     phys["physical-text"]
     edit["editorial"]
     allsch["all-scholia"]
-    cols["iliad-scholia-columns"]
+    cols["multitext"]
     abst["abstract-text"]
   end
   style FAC fill:#fff7e8,stroke:#d69e2e,stroke-width:2px
@@ -63,7 +63,7 @@ flowchart LR
 |---|---|---|---|
 | physical-text, editorial, all-scholia, text-image | manuscripts | `page` | page URN under each page heading |
 | the same four apps | manuscripts | `text` | *Iliad* line numbers, other passage numbers and scholion headings in the page view |
-| iliad-scholia-columns | manuscripts | `text` | line numbers and scholion headings (no page headings here) |
+| multitext | manuscripts | `text` | line numbers and scholion headings (no page headings here) |
 | text-image | images | `image` | each region picture (`<image URN>@x,y,w,h`) |
 | manuscripts | images | `images` | "N images" link beside the page count |
 

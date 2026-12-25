@@ -713,22 +713,36 @@ function setMarksMode(mode, remember = true) {
   for (const fn of [...mkListeners]) fn(mode);
 }
 
-/** Put the menu "Diacritics" in the header of the app (`.appmeta`), before the version. */
-function initMarksSwitch() {
+/**
+ * Put the menu "Diacritics" in the header of the app (`.appmeta`), before the version; or, given `host`, as a field (a label above
+ * the menu) at the end of that element, among the choices of the app.
+ * @param {HTMLElement | null} [host]
+ */
+function initMarksSwitch(host = null) {
   const meta = typeof document !== 'undefined' ? document.querySelector('.appmeta') : null;
-  if (!meta || meta.querySelector('.marksswitch')) return;
+  if (!host && !meta) return;
+  if (document.querySelector('.marksswitch')) return;
   const st = document.createElement('style');
-  st.textContent = '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; } .marksswitch select { font: inherit; }';
+  st.textContent = host ? '.marksswitch select { width: auto; }' : '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; } .marksswitch select { font: inherit; }';
   document.head.appendChild(st);
-  const label = document.createElement('label');
-  label.className = 'marksswitch';
+  const label = document.createElement(host ? 'div' : 'label');
+  label.className = host ? 'marksswitch field' : 'marksswitch';
   label.title = 'In diplomatic texts, the extra diacritics encoded as _ (macron), ^ (breve) and + (diaeresis): Unicode shows them as combining characters, ASCII as encoded, None leaves them out.';
   const menu = document.createElement('select');
   for (const [value, text] of [['unicode', 'Unicode'], ['ascii', 'ASCII'], ['none', 'None']]) menu.appendChild(new Option(text, value));
   menu.value = mkMode;
   menu.addEventListener('change', () => setMarksMode(/** @type {MarksMode} */ (menu.value)));
-  label.append('Diacritics ', menu);
-  meta.insertBefore(label, meta.querySelector('.version'));
+  if (host) {
+    const name = document.createElement('label');
+    name.textContent = 'Diacritics';
+    menu.id = 'marks-mode';
+    name.htmlFor = menu.id;
+    label.append(name, menu);
+    host.appendChild(label);
+  } else {
+    label.append('Diacritics ', menu);
+    meta?.insertBefore(label, meta.querySelector('.version'));
+  }
   onMarksChange(mode => { menu.value = mode; });
   window.addEventListener('storage', e => {
     if (e.key === MK_KEY && isMode(e.newValue)) setMarksMode(e.newValue, false);

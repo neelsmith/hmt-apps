@@ -37,13 +37,22 @@
   .row { display: flex; gap: .5rem; align-items: end; flex-wrap: wrap; }
   .row > div { flex: 1 1 14rem; }
   .row > .shrink { flex: 0 0 auto; }
+  .passage-row { gap: .5rem 1rem; }
+  .passage-row > div { flex: 0 0 auto; }
+  .passage-row > div:first-child { flex: 0 1 14rem; }
   .field + .field { margin-top: .9rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: start; }
+  .choices + .field { margin-top: .9rem; }
+  .choices .field, .choices .field + .field { margin: 0; }
+  .choices select { width: 12rem; max-width: 100%; }
+  .choices .marksswitch select { width: auto; }
   .hint { color: var(--muted); font-size: .875rem; margin: .3rem 0 0; }
   .examples button { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 4px;
          padding: 0 .4rem; font: .875rem ui-monospace, monospace; }
   fieldset { border: 0; padding: 0; margin: 0; }
   legend { font-weight: 600; padding: 0; margin-bottom: .25rem; }
   .radios label { display: inline-block; font-weight: 400; margin-right: 1rem; }
+  .choices .radios label:last-child { margin-right: 0; }
   #status { color: var(--muted); }
   #error { color: var(--err); margin: .5rem 0 0; min-height: 1.5em; }
   #load-error { color: var(--err); }
@@ -87,6 +96,9 @@
 #loading-panel { padding: .3rem .75rem; margin-bottom: .6rem; }
 #loading-panel #status { margin: 0; }
 #loading-panel #load-error:not([hidden]), #loading-panel #drop:not([hidden]) { margin: .4rem 0 .2rem; }
+/* Quiet variant (physical-text.html): the status line reads like the hints under the form: small, muted, no box (the load error and the drop zone keep their own looks). */
+#loading-panel.quiet { border: 0; background: none; padding: 0; margin: 0 0 .5rem; }
+#loading-panel.quiet #status { font-size: .875rem; }
 </style>
 <style>
 /* Parallel columns of the versions of the Iliad (the base styles are src/apps/physical-text/style.css, inlined before this). */
@@ -129,7 +141,7 @@ a.plink { color: inherit; text-decoration-color: var(--line); }
   <h1><em>Iliad</em> + <em>scholia</em>, in columns</h1>
   <p class="sub">Read a passage of the <em>Iliad</em> in one version, with the same lines of every other version that has them in columns beside it. Words that differ from the chosen (reference) version are shaded. The scholia of each version are shown with that version.</p>
 
-  <div class="card" id="loading-panel">
+  <div class="card quiet" id="loading-panel">
     <p id="status" role="status">Loading the current HMT release…</p>
     <div id="load-error" hidden></div>
     <div id="drop" hidden>
@@ -139,19 +151,17 @@ a.plink { color: inherit; text-decoration-color: var(--line); }
   </div>
 
   <form class="card" id="form" autocomplete="off">
-    <div class="field">
-      <div class="row">
-        <div>
-          <label for="version">Reference version of the <em>Iliad</em></label>
-          <select id="version" disabled></select>
-        </div>
-        <div class="shrink" id="kind-field" hidden>
-          <fieldset class="radios"><legend>Text</legend><span id="kinds"></span></fieldset>
-        </div>
+    <div class="choices" id="choices">
+      <div class="field">
+        <label for="version">Reference version of the <em>Iliad</em></label>
+        <select id="version" disabled></select>
+      </div>
+      <div class="field" id="kind-field" hidden>
+        <fieldset class="radios"><legend>Text</legend><span id="kinds"></span></fieldset>
       </div>
     </div>
     <div class="field">
-      <div class="row">
+      <div class="row passage-row">
         <div>
           <label for="ref">Passage</label>
           <input type="text" id="ref" value="9.1-9.20" spellcheck="false" aria-describedby="ref-hint" disabled>
@@ -734,22 +744,36 @@ function setMarksMode(mode, remember = true) {
   for (const fn of [...mkListeners]) fn(mode);
 }
 
-/** Put the menu "Diacritics" in the header of the app (`.appmeta`), before the version. */
-function initMarksSwitch() {
+/**
+ * Put the menu "Diacritics" in the header of the app (`.appmeta`), before the version; or, given `host`, as a field (a label above
+ * the menu) at the end of that element, among the choices of the app.
+ * @param {HTMLElement | null} [host]
+ */
+function initMarksSwitch(host = null) {
   const meta = typeof document !== 'undefined' ? document.querySelector('.appmeta') : null;
-  if (!meta || meta.querySelector('.marksswitch')) return;
+  if (!host && !meta) return;
+  if (document.querySelector('.marksswitch')) return;
   const st = document.createElement('style');
-  st.textContent = '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; } .marksswitch select { font: inherit; }';
+  st.textContent = host ? '.marksswitch select { width: auto; }' : '.marksswitch { display: inline-flex; gap: .3rem; align-items: center; } .marksswitch select { font: inherit; }';
   document.head.appendChild(st);
-  const label = document.createElement('label');
-  label.className = 'marksswitch';
+  const label = document.createElement(host ? 'div' : 'label');
+  label.className = host ? 'marksswitch field' : 'marksswitch';
   label.title = 'In diplomatic texts, the extra diacritics encoded as _ (macron), ^ (breve) and + (diaeresis): Unicode shows them as combining characters, ASCII as encoded, None leaves them out.';
   const menu = document.createElement('select');
   for (const [value, text] of [['unicode', 'Unicode'], ['ascii', 'ASCII'], ['none', 'None']]) menu.appendChild(new Option(text, value));
   menu.value = mkMode;
   menu.addEventListener('change', () => setMarksMode(/** @type {MarksMode} */ (menu.value)));
-  label.append('Diacritics ', menu);
-  meta.insertBefore(label, meta.querySelector('.version'));
+  if (host) {
+    const name = document.createElement('label');
+    name.textContent = 'Diacritics';
+    menu.id = 'marks-mode';
+    name.htmlFor = menu.id;
+    label.append(name, menu);
+    host.appendChild(label);
+  } else {
+    label.append('Diacritics ', menu);
+    meta?.insertBefore(label, meta.querySelector('.version'));
+  }
   onMarksChange(mode => { menu.value = mode; });
   window.addEventListener('storage', e => {
     if (e.key === MK_KEY && isMode(e.newValue)) setMarksMode(e.newValue, false);
@@ -3338,7 +3362,7 @@ if (typeof document !== 'undefined') {
 // version, the scholia indexed to that version.  Uses the shared sources inlined ahead of this file (see index.html).
 // Address: `?text=<version URN>[.kind]:<passage>`, as in physical-text.html.
 (function () {
-  initMarksSwitch();
+  initMarksSwitch(document.getElementById('choices'));
   onMarksChange(() => { if (build && !$('results').hidden) show(); });   // the text index has changed in place
   const $ = id => document.getElementById(id);
 

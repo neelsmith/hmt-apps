@@ -1,10 +1,10 @@
 ---
-title: "`iliad-scholia-columns`"
+title: "`multitext`"
 ---
 
 *Human-written docs not yet available.*
 
-# iliad-scholia-columns.html — *Iliad* + scholia, in columns
+A multitext view — *Iliad* + scholia, in columns
 
 ## Summary
 

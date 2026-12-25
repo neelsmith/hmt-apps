@@ -60,7 +60,7 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 ## Links
 
 - **N images:** the link beside the page count goes to `images.html?images=<comma-separated image URNs>`, the other images of the page, in a new tab.
-- Linked from: `physical-text`, `editorial`, `all-scholia` and `text-image` (`page` under each page heading, `text` on line numbers and scholion headings); `iliad-scholia-columns` (`text`); `abstract-text` (`text`); `stringsearch`, `stringcounter`, `lemmatizedsearch` and `propernamesearch` (the same page-view links); `propernames` and `charusage` (`text`, “in codex”); `dse-check`, `dsecheck-paginated`, `dsecheck-books` and `dsecheck-viz` (`page`); `hmt-mom` and `hmt-mom-archive` (`page`).
+- Linked from: `physical-text`, `editorial`, `all-scholia` and `text-image` (`page` under each page heading, `text` on line numbers and scholion headings); `multitext` (`text`); `abstract-text` (`text`); `stringsearch`, `stringcounter`, `lemmatizedsearch` and `propernamesearch` (the same page-view links); `propernames` and `charusage` (`text`, “in codex”); `dse-check`, `dsecheck-paginated`, `dsecheck-books` and `dsecheck-viz` (`page`); `hmt-mom` and `hmt-mom-archive` (`page`).
 - Links are relative (`images.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
 
 ## Quire link

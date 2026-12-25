@@ -43,3 +43,7 @@ None.
 - **Passage links:** each line number (and the number of any other passage) and each scholion heading in the page view link to `manuscripts.html?text=<passage URN>`, in a new tab. The buttons you choose a passage from are not links.
 - No other app links to this one.
 - Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+
+## Layout
+
+Same layout as physical-text.html: the release status is a small muted line (no box), the choices (including the Diacritics menu) flow in one row, and the Passage box is compact with its Show button beside it.

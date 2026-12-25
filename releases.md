@@ -4,9 +4,9 @@
 
 
 
-Current version:  **0.30.1**
+Current version:  **0.31.0**
 
-**0.30.1**, *?*:
+**0.31.0**, *?*: Extensive revisions to UI options, formatting and cross-linking among apps.
 
 - adds options for formatting of diplomatic text display.
 - expands linking options in `manuscripts.html`

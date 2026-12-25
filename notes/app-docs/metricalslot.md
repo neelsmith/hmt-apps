@@ -33,3 +33,7 @@ The same as `physical-text.html`.
 ## Code
 
 `src/tokenize.js` (tokens, with their offsets in the passage), `src/metrical-slots.js` (`syllableSlots`, `alignTokens`, `slotLabel`, `lineSlots`; tests in `test/metrical-slots.test.js`: in release 2026f every token of every line of the Venetus A that the rules scan has a position, in both editions), `src/scansion-data.js` (`scansionRecords`, `recordReading`) and the SLOTS parts of `src/apps/physical-text/app.js` (`<body data-slots="true">`).
+
+## Layout
+
+Same layout as physical-text.html: the release status is a small muted line (no box), the choices (including the Diacritics menu) flow in one row, and the Passage box is compact with its Show button beside it.

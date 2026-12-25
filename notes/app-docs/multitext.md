@@ -1,4 +1,4 @@
-# iliad-scholia-columns.html — *Iliad* + *scholia*, in columns
+# multitext.html — *Iliad* multitext (with scholia)
 
 ## Summary
 
@@ -36,3 +36,7 @@ None.
 
 - Each *Iliad* line number, and each scholion heading, links to `manuscripts.html?text=<passage URN>`, in a new tab.
 - Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+
+## Layout
+
+Same layout as physical-text.html: the release status is a small muted line (no box), the choices (including the Diacritics menu) flow in one row, and the Passage box is compact with its Show button beside it.

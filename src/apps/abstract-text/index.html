@@ -14,7 +14,7 @@
   <h1>Abstract text reader</h1>
   <p class="sub">Read a text of a manuscript by passage, not by page: choose a manuscript and one of its texts, name a passage, and move forward or back by that many passages. A scholion is shown with the <em>Iliad</em> lines it comments on; a line of the <em>Iliad</em> with the number of scholia on it.</p>
 
-  <div class="card" id="loading-panel">
+  <div class="card quiet" id="loading-panel">
     <p id="status" role="status">Loading the current HMT release…</p>
     <div id="load-error" hidden></div>
     <div id="drop" hidden>
@@ -24,29 +24,27 @@
   </div>
 
   <form class="card" id="form" autocomplete="off">
-    <div class="field">
-      <div class="row">
-        <div>
-          <label for="codex">Manuscript</label>
-          <select id="codex" disabled></select>
-        </div>
-        <div>
-          <label for="text">Text</label>
-          <select id="text" disabled></select>
-        </div>
-        <div class="shrink">
-          <fieldset class="radios" id="kind-field">
-            <legend>Edition</legend>
-            <span id="kinds">
-              <label><input type="radio" name="kind" value="normalized" checked disabled> normalized</label>
-              <label><input type="radio" name="kind" value="diplomatic" disabled> diplomatic</label>
-            </span>
-          </fieldset>
-        </div>
+    <div class="choices" id="choices">
+      <div class="field">
+        <label for="codex">Manuscript</label>
+        <select id="codex" disabled></select>
+      </div>
+      <div class="field">
+        <label for="text">Text</label>
+        <select id="text" disabled></select>
+      </div>
+      <div class="field">
+        <fieldset class="radios" id="kind-field">
+          <legend>Edition</legend>
+          <span id="kinds">
+            <label><input type="radio" name="kind" value="normalized" checked disabled> normalized</label>
+            <label><input type="radio" name="kind" value="diplomatic" disabled> diplomatic</label>
+          </span>
+        </fieldset>
       </div>
     </div>
     <div class="field" id="passage-field" hidden>
-      <div class="row">
+      <div class="row passage-row">
         <div>
           <label for="ref">Passage</label>
           <input type="text" id="ref" spellcheck="false" aria-describedby="ref-hint">

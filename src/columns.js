@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The parallel columns of `iliad-scholia-columns.html`: a passage of the *Iliad* in a reference version, with the same
+ * The parallel columns of `multitext.html`: a passage of the *Iliad* in a reference version, with the same
  * lines of every other version of the *Iliad* that has them, the words that differ from the reference marked (punctuation and case ignored), and for
  * each line of each version the scholia indexed to that version.  No DOM access.
  *

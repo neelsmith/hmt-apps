@@ -25,7 +25,7 @@
   <p class="sub">Read a passage of the <em>Iliad</em> in a Homer Multitext edition and see how many scholia comment on each line, in the context of the manuscript page it is on.
     The text is the diplomatic edition; where the normalized edition differs, it follows in colored parentheses.</p>
 
-  <div class="card" id="loading-panel">
+  <div class="card quiet" id="loading-panel">
     <p id="status" role="status">Loading the current HMT release…</p>
     <div id="load-error" hidden></div>
     <div id="drop" hidden>
@@ -35,16 +35,18 @@
   </div>
 
   <form class="card" id="form" autocomplete="off">
-    <div class="field">
-      <label for="codex">Manuscript</label>
-      <select id="codex" disabled></select>
+    <div class="choices" id="choices">
+      <div class="field">
+        <label for="codex">Manuscript</label>
+        <select id="codex" disabled></select>
+      </div>
+      <div class="field">
+        <label for="version">Text</label>
+        <select id="version" disabled></select>
+      </div>
     </div>
     <div class="field">
-      <label for="version">Text</label>
-      <select id="version" disabled></select>
-    </div>
-    <div class="field">
-      <div class="row">
+      <div class="row passage-row">
         <div>
           <label for="ref">Passage</label>
           <input type="text" id="ref" value="1.1-1.10" spellcheck="false" aria-describedby="ref-hint" disabled>
