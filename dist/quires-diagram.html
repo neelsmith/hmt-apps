@@ -35,28 +35,27 @@
   .note { color: var(--muted); font-size: .875rem; margin: .5rem 0; }
   .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; margin: .5rem 0 1rem; }
   select { font: inherit; max-width: 100%; }
-  #quire-list { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: .5rem 0; padding: 0; }
-  #quire-list li { display: flex; flex-direction: column; align-items: center; min-width: 4.5rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); line-height: 1.25; }
+  #quire-list { list-style: none; margin: .5rem 0; padding: 0; }
+  #quire-list li { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: .25rem .7rem; margin: .3rem 0; }
   #quire-list li:hover { border-color: var(--accent); }
-  #quire-list li.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-  #quire-list button { display: flex; flex-direction: column; align-items: center; border: 0; padding: 0; background: none; color: var(--fg); line-height: 1.25; }
-  #quire-list .n { font-size: .75rem; color: var(--muted); }
-  #quire-list .rg { min-height: 1rem; }
+  #quire-list summary { cursor: pointer; }
+  #quire-list .diagram { overflow-x: auto; }
+  #quire-list .n { color: var(--muted); font-size: .8125rem; margin-left: .4rem; }
   #quire-list a.rng { color: var(--accent); }
-  #diagram { margin: 1rem 0; }
-  #diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
-  #diagram .bracket { stroke: var(--fg); stroke-width: 3; fill: none; stroke-linecap: square; }
-  #diagram rect.hit { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1.5; }
-  #diagram a.side-hit { font-weight: 700; }
-  #diagram .title { font: 600 20px Georgia, "Times New Roman", serif; fill: var(--accent); }
-  #diagram a.qnum { cursor: pointer; }
-  #diagram a.qnum text { font: 600 28px Georgia, "Times New Roman", serif; fill: var(--accent); }
-  #diagram a.qnum:hover text { text-decoration: underline; }
-  #diagram .sub { font: italic 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
-  #diagram .folio { font: 20px Georgia, "Times New Roman", serif; fill: var(--fg); }
-  #diagram a.rng { cursor: pointer; fill: var(--accent); }
-  #diagram a.rng:hover { text-decoration: underline; }
-  #diagram .range { font: 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
+  .diagram { margin: 1rem 0; }
+  .diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  .diagram .bracket { stroke: var(--fg); stroke-width: 3; fill: none; stroke-linecap: square; }
+  .diagram rect.hit { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1.5; }
+  .diagram a.side-hit { font-weight: 700; }
+  .diagram .title { font: 600 20px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  .diagram a.qnum { cursor: pointer; }
+  .diagram a.qnum text { font: 600 28px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  .diagram a.qnum:hover text { text-decoration: underline; }
+  .diagram .sub { font: italic 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
+  .diagram .folio { font: 20px Georgia, "Times New Roman", serif; fill: var(--fg); }
+  .diagram a.rng { cursor: pointer; fill: var(--accent); }
+  .diagram a.rng:hover { text-decoration: underline; }
+  .diagram .range { font: 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
   .chip[tabindex] { cursor: copy; }
   .chips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 0; }
   .chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; font: .8125rem ui-monospace, Menlo, monospace; background: var(--panel); }
@@ -101,7 +100,6 @@
   <p class="note" id="warning" hidden></p>
   <h2 id="summary" hidden></h2>
   <ul id="quire-list" aria-label="Quires"></ul>
-  <div id="diagram" aria-live="polite"></div>
   <footer>
     Choose a quire to see its folios in the order they lie in the codex. Each bifolio sheet joins two folios, the first (the exterior recto) and the second (the exterior verso);
     the outermost sheet joins the first and last folios of the quire and each sheet inside it is bracketed by the sheets outside it. The <i>Iliad</i> lines after a folio are the first and last indexed on its two sides.
@@ -1800,16 +1798,6 @@ if (typeof document !== 'undefined') {
     return s;
   }
 
-  function showDiagram() {
-    const a = list[Number($('ms').value)];
-    const box = $('diagram');
-    box.textContent = '';
-    const q = a && a.quires.find(x => x.id === chosen);
-    if (q) box.appendChild(diagram(a, q));
-    for (const li of $('quire-list').children) li.classList.toggle('cur', /** @type {HTMLElement} */ (li).dataset.quire === chosen);
-    for (const b of $('quire-list').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.quire === chosen));
-  }
-
   /** List the quires of the chosen manuscript. */
   function showQuires() {
     const a = list[Number($('ms').value)];
@@ -1817,31 +1805,41 @@ if (typeof document !== 'undefined') {
     ul.textContent = '';
     $('summary').hidden = !a;
     $('warning').hidden = !a || a.problems.length === 0;
-    if (!a) { showDiagram(); return; }
+    if (!a) return;
     $('summary').textContent = `${a.manuscript}: ${plural(a.quires.length, 'quire', 'quires')}, ${plural(a.sheets, 'sheet', 'sheets')}`;
     if (a.problems.length) $('warning').textContent = `${plural(a.problems.length, 'sheet has', 'sheets have')} an ID that is not of the form QUIRE.SHEET and ${a.problems.length === 1 ? 'is' : 'are'} left out: ${a.problems.slice(0, 5).join(', ')}${a.problems.length > 5 ? ', …' : ''}.`;
     if (!a.quires.some(q => q.id === chosen)) chosen = '';
     for (const q of a.quires) {
       const li = el('li');
       li.dataset.quire = q.id;
-      const b = el('button', '', q.label);
-      b.type = 'button'; b.dataset.quire = q.id;
-      b.appendChild(el('span', 'n', plural(q.sheets.length, 'sheet', 'sheets')));
-      b.addEventListener('click', () => { chosen = q.id; showDiagram(); setQuery({ ms: a.urn, quire: q.id }, true); });
-      li.appendChild(b);
-      // the range of *Iliad* lines of the quire, a link (outside the button, which cannot hold one)
+      const d = el('details');
+      const sm = el('summary', '', q.label);
+      sm.appendChild(el('span', 'n', `(${plural(q.sheets.length, 'sheet', 'sheets')})`));
+      // the range of *Iliad* lines of the quire, a link
       const regions = regionsOn(q.sheets.flatMap(sh => Object.values(sh.pages)));
       const range = iliadRange(regions);
-      const line = el('span', 'n rg');
       if (range) {
+        const line = el('span', 'n');
         line.appendChild(el('i', '', 'Iliad'));
         line.append(' ');
         line.appendChild(appLink(el('a', 'rng', range), 'physical-text', { text: iliadRangeUrn(regions) }));
+        sm.appendChild(line);
       }
-      li.appendChild(line);
+      d.appendChild(sm);
+      // the diagram unfolds below, drawn when the quire is first opened
+      const body = el('div', 'diagram');
+      d.appendChild(body);
+      d.addEventListener('toggle', () => {
+        if (!d.open) return;
+        if (!body.firstChild) body.appendChild(diagram(a, q));
+        if (chosen !== q.id) { chosen = q.id; setQuery({ ms: a.urn, quire: q.id }, true); }
+      });
+      if (q.id === chosen) d.open = true;
+      li.appendChild(d);
       ul.appendChild(li);
     }
-    showDiagram();
+    const hit = ul.querySelector('rect.hit') ?? ul.querySelector('details[open]');
+    if (hit) hit.scrollIntoView({ block: 'center' });
   }
 
   function start(rel) {

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>String for meter</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --cur: #f3ecdc;
+    --hit: #ffe27a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --cur: #2c2822;
+            --hit: #7a5f00; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  a { color: var(--accent); }
+  button, select, input { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: .25rem .65rem; }
+  .btn:hover { border-color: var(--accent); }
+  select, input[type=search] { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); padding: .3rem .5rem; min-width: 0; }
+
+  #controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  .group { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+  #q { width: 10rem; max-width: 100%; font-size: 1.1rem; }
+  .row .meter { font-size: 1rem; color: var(--fg); white-space: normal; overflow: visible; word-spacing: .1em; line-height: 1.5; }
+  .row .meter .hit { padding: 0 .1em; }
+  .sc-syl.hit { background: var(--hit); border-radius: 3px; }
+  .row .ref .slots { font-weight: 700; color: var(--fg); }
+  .row .nometer { font-size: .8125rem; color: var(--muted); }
+  .hit { background: var(--hit); border-radius: 3px; color: inherit; padding: 0 .05em; }
+  .row .snip .hit { color: var(--fg); }
+  .go { font-weight: 600; }
+  #about { flex: 1 1 100%; color: var(--muted); font-size: .875rem; margin: 0; }
+
+
+
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  @media (max-width: 48rem) {
+    header, #controls { padding-left: .75rem; padding-right: .75rem; }
+    #q { width: 100%; }
+    .group.query { flex: 1 1 100%; }
+    .group.menu { flex: 1 1 100%; }
+  }
+  details.tok { border-bottom: 1px solid var(--line); }
+  details.tok > summary { cursor: pointer; padding: .45rem .25rem; }
+  details.tok > summary .lm { font-size: 1.0625rem; }
+  details.tok > summary .n { font-size: .8125rem; color: var(--muted); }
+  .toktools { display: flex; gap: .4rem; padding: .25rem 0 .4rem; }
+  #passages .vh { font-size: 1.0625rem; color: var(--fg); position: sticky; top: 0; background: var(--bg); padding: .25rem 0; margin-top: .5rem; }
+  #passages .vh .n { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+</style>
+<!-- @inline-style src/page-view.css -->
+<!-- @inline-style src/page-text.css -->
+<!-- @inline-style src/scan-view.css -->
+</head>
+<body>
+<header>
+  <h1>String for meter</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/stringformeter/">Docs</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
+</div>
+
+<form id="controls" autocomplete="off">
+  <span class="group query">
+    <input type="search" id="q" placeholder="3.2 or 3.2-5.2" aria-label="Metrical position or range" spellcheck="false" disabled>
+    <button type="submit" class="btn go" id="go" disabled>Search</button>
+  </span>
+  <span class="group" role="radiogroup" aria-label="How a single position matches">
+    <label><input type="radio" name="mode" value="begins" checked> begins with</label>
+    <label><input type="radio" name="mode" value="ends"> ends with</label>
+    <label><input type="radio" name="mode" value="follows"> follows</label>
+    <label><input type="radio" name="mode" value="precedes"> precedes</label>
+  </span>
+  <label class="group">Manuscript <select id="ms" disabled aria-label="Manuscript to search"></select></label>
+  <label class="group">Sort words <select id="sort" aria-label="Order of the words"><option value="alpha" selected>alphabetically</option><option value="count">by count</option></select></label>
+  <label class="group"><input type="checkbox" id="show-caes"> Show caesura markers in scanned lines (‖ main caesura, | bucolic diaeresis)</label>
+  <p id="about">Enter a metrical position (foot.syllable, such as 3.2) or a range (3.2-5.2) to list the words of the <em>Iliad</em> that lie there, in one manuscript at a time (chosen from those that have at least one scanned line). For a single position choose whether the word <b>begins with</b> that syllable, <b>ends with</b> it, <b>follows</b> it (begins with the next syllable) or <b>precedes</b> it (ends with the syllable before). A range matches the words that begin and end at its two positions.</p>
+</form>
+
+<div id="main">
+  <section id="passages" aria-label="Matching passages"><p class="hint">Enter a position to search for.</p></section>
+  <section id="page" aria-label="Page"><p class="hint">Choose a passage to see its page.</p></section>
+</div>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/text-marks.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/iliad-scholia.js -->
+<!-- @inline src/propernames.js -->
+<!-- @inline src/page-view.js -->
+<!-- @inline src/stringsearch.js -->
+<!-- @inline src/hexameter.js -->
+<!-- @inline src/scansion-data.js -->
+<!-- @inline src/tokenize.js -->
+<!-- @inline src/metrical-slots.js -->
+<!-- @inline src/meter-for-string.js -->
+<!-- @inline src/string-for-meter.js -->
+<!-- @inline src/scan-view.js -->
+<!-- @inline src/code-spans.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/stringformeter/app.js -->
+</body>
+</html>

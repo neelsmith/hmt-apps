@@ -52,6 +52,11 @@
     .group.query { flex: 1 1 100%; }
     .group.menu { flex: 1 1 100%; }
   }
+  details.tok { border-bottom: 1px solid var(--line); }
+  details.tok > summary { cursor: pointer; padding: .45rem .25rem; }
+  details.tok > summary .lm { font-size: 1.0625rem; }
+  details.tok > summary .n { font-size: .8125rem; color: var(--muted); }
+  .toktools { display: flex; gap: .4rem; padding: .25rem 0 .4rem; }
   #passages .vh { font-size: 1.0625rem; color: var(--fg); position: sticky; top: 0; background: var(--bg); padding: .25rem 0; margin-top: .5rem; }
   #passages .vh .n { font-size: .8125rem; font-weight: 400; color: var(--muted); }
 </style>
@@ -2599,6 +2604,30 @@ function parseQuery(input) {
   return fold(input).trim();
 }
 
+/**
+ * The Blackwell category of a result for a query: 1 an exact match, 2 a longer string that begins with the query, 3 a string that
+ * contains the query but does not begin with it.  Both are folded (no case, accents or breathings: see `fold`).
+ * @param {string} folded  The result, folded.
+ * @param {string} query   The query, folded (see `parseQuery`).
+ * @returns {1 | 2 | 3}
+ */
+const blackwellCategory = (folded, query) => (folded === query ? 1 : folded.startsWith(query) ? 2 : 3);
+
+/**
+ * The comparison function of the Blackwell sort: by category (exact matches, then strings that begin with the query, then strings that
+ * contain it), and alphabetically within each category.
+ * @template T
+ * @param {string} query  Folded.
+ * @param {(item: T) => string} [key]  The folded text of an item (the item itself by default).
+ * @returns {(a: T, b: T) => number}
+ */
+function blackwellCompare(query, key = /** @type {(item: any) => string} */ (x => x)) {
+  return (a, b) => {
+    const x = key(a), y = key(b);
+    return blackwellCategory(x, query) - blackwellCategory(y, query) || (x < y ? -1 : x > y ? 1 : 0);
+  };
+}
+
 /** Fewest letters a query may have. */
 const MIN_QUERY = 2;
 
@@ -2737,8 +2766,8 @@ const entryTokens = (entry, query) =>
   [...new Set(entry.parts.flatMap(p => tokenMatches(p.text, query).map(t => t.token)))];
 
 /**
- * Group matching passages under the word tokens that match, alphabetically by token
- * ignoring accents and breathings.  A passage with several different tokens is listed
+ * Group matching passages under the word tokens that match, in the Blackwell order (`blackwellCompare`: the token that is the query,
+ * then tokens that begin with it, then tokens that contain it; alphabetical, ignoring accents and breathings, within each).  A passage with several different tokens is listed
  * under each.  `form` is the commonest written form of the token (lower-cased).
  * @param {SearchIndex} index
  * @param {string[]} keys matching passage keys, in the order wanted within a group
@@ -2760,7 +2789,7 @@ function groupByToken(index, keys, query) {
       if (!seen.has(t.token)) { seen.add(t.token); g.keys.push(k); }
     }
   }
-  return [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([token, g]) => ({
+  return [...groups].sort(blackwellCompare(query, /** @type {(g: [string, any]) => string} */ (g => g[0]))).map(([token, g]) => ({
     token, keys: g.keys,
     form: [...g.forms].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0][0],
   }));
@@ -3223,6 +3252,7 @@ if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
   const LIMIT = 60;                // passages listed at once, per text
   const DEBOUNCE = 250;
+  const EXPAND_LIMIT = 30;         // "Expand all" opens this many at most
 
   /** @type {any} */ let release = null;
   /** @type {Map<string, any>} */ let textIndex = new Map();
@@ -3357,33 +3387,59 @@ if (typeof document !== 'undefined') {
     return groupByToken(searchIndex(), ordered, query);
   }
 
+  /** Matching passages grouped under their word tokens, as folding blocks (closed, but for the one with the chosen passage, or the only one). */
   function renderList() {
     const box = $('passages');
     box.textContent = '';
     if (!results.length) { box.appendChild(el('p', 'hint', 'No matches. Try fewer letters, or search all texts.')); return; }
-    const ix = searchIndex();
-    for (const g of tokenGroups()) {
-      const h = el('div', 'vh');
-      h.lang = 'grc';
-      h.appendChild(document.createTextNode(g.form));
-      h.appendChild(el('span', 'n', ` (${g.keys.length.toLocaleString('en')})`));
-      box.appendChild(h);
-      const rows = el('div');
-      box.appendChild(rows);
-      let shown = 0;
-      const more = el('button', 'btn more');
-      more.type = 'button';
-      const step = upTo => {
-        const end = Math.min(g.keys.length, upTo ?? shown + LIMIT);
-        for (; shown < end; shown++) rows.appendChild(rowFor(g.keys[shown], ix, g.token));
-        more.hidden = shown >= g.keys.length;
-        more.textContent = `Show more (${g.keys.length - shown} left)`;
-      };
-      more.addEventListener('click', () => step());
-      box.appendChild(more);
-      const at = selPassage ? g.keys.indexOf(selPassage) : -1;     // the chosen passage must be listed, however far down
-      step(at >= 0 ? Math.max(LIMIT, at + 1) : undefined);
+    const groups = tokenGroups();
+    const tools = el('div', 'toktools');
+    const open = el('button', 'btn', groups.length > EXPAND_LIMIT ? `Expand first ${EXPAND_LIMIT}` : 'Expand all');
+    const shut = el('button', 'btn', 'Collapse all');
+    open.type = shut.type = 'button';
+    open.addEventListener('click', () => { for (const d of [...box.querySelectorAll('details.tok')].slice(0, EXPAND_LIMIT)) d.open = true; });
+    shut.addEventListener('click', () => { for (const d of box.querySelectorAll('details.tok')) d.open = false; });
+    tools.append(open, shut);
+    box.appendChild(tools);
+    for (const g of groups) {
+      const d = tokenBlock(g);
+      box.appendChild(d);
+      if (groups.length === 1 || (selPassage && g.keys.includes(selPassage))) { fillToken(d, g); d.open = true; }
     }
+  }
+
+  /** A folding block for one word token; its passages are listed when it is first opened. */
+  function tokenBlock(g) {
+    const d = /** @type {HTMLDetailsElement} */ (el('details', 'tok'));
+    d.dataset.token = g.token;
+    const sum = el('summary');
+    const lm = el('span', 'lm', g.form);
+    lm.lang = 'grc';
+    sum.append(lm, el('span', 'n', ` (${g.keys.length.toLocaleString('en')})`));
+    d.appendChild(sum);
+    d.addEventListener('toggle', () => { if (d.open) fillToken(d, g); });
+    return d;
+  }
+
+  function fillToken(d, g) {
+    if (d.dataset.built) return;
+    d.dataset.built = '1';
+    const ix = searchIndex();
+    const rows = el('div');
+    d.appendChild(rows);
+    let shown = 0;
+    const more = el('button', 'btn more');
+    more.type = 'button';
+    const step = upTo => {
+      const end = Math.min(g.keys.length, upTo ?? shown + LIMIT);
+      for (; shown < end; shown++) rows.appendChild(rowFor(g.keys[shown], ix, g.token));
+      more.hidden = shown >= g.keys.length;
+      more.textContent = `Show more (${g.keys.length - shown} left)`;
+    };
+    more.addEventListener('click', () => step());
+    d.appendChild(more);
+    const at = selPassage ? g.keys.indexOf(selPassage) : -1;     // the chosen passage must be listed, however far down
+    step(at >= 0 ? Math.max(LIMIT, at + 1) : undefined);
   }
 
   function rowFor(pk, ix, token) {

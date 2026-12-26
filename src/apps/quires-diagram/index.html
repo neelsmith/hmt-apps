@@ -35,28 +35,27 @@
   .note { color: var(--muted); font-size: .875rem; margin: .5rem 0; }
   .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; margin: .5rem 0 1rem; }
   select { font: inherit; max-width: 100%; }
-  #quire-list { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: .5rem 0; padding: 0; }
-  #quire-list li { display: flex; flex-direction: column; align-items: center; min-width: 4.5rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); line-height: 1.25; }
+  #quire-list { list-style: none; margin: .5rem 0; padding: 0; }
+  #quire-list li { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: .25rem .7rem; margin: .3rem 0; }
   #quire-list li:hover { border-color: var(--accent); }
-  #quire-list li.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-  #quire-list button { display: flex; flex-direction: column; align-items: center; border: 0; padding: 0; background: none; color: var(--fg); line-height: 1.25; }
-  #quire-list .n { font-size: .75rem; color: var(--muted); }
-  #quire-list .rg { min-height: 1rem; }
+  #quire-list summary { cursor: pointer; }
+  #quire-list .diagram { overflow-x: auto; }
+  #quire-list .n { color: var(--muted); font-size: .8125rem; margin-left: .4rem; }
   #quire-list a.rng { color: var(--accent); }
-  #diagram { margin: 1rem 0; }
-  #diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
-  #diagram .bracket { stroke: var(--fg); stroke-width: 3; fill: none; stroke-linecap: square; }
-  #diagram rect.hit { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1.5; }
-  #diagram a.side-hit { font-weight: 700; }
-  #diagram .title { font: 600 20px Georgia, "Times New Roman", serif; fill: var(--accent); }
-  #diagram a.qnum { cursor: pointer; }
-  #diagram a.qnum text { font: 600 28px Georgia, "Times New Roman", serif; fill: var(--accent); }
-  #diagram a.qnum:hover text { text-decoration: underline; }
-  #diagram .sub { font: italic 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
-  #diagram .folio { font: 20px Georgia, "Times New Roman", serif; fill: var(--fg); }
-  #diagram a.rng { cursor: pointer; fill: var(--accent); }
-  #diagram a.rng:hover { text-decoration: underline; }
-  #diagram .range { font: 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
+  .diagram { margin: 1rem 0; }
+  .diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  .diagram .bracket { stroke: var(--fg); stroke-width: 3; fill: none; stroke-linecap: square; }
+  .diagram rect.hit { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1.5; }
+  .diagram a.side-hit { font-weight: 700; }
+  .diagram .title { font: 600 20px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  .diagram a.qnum { cursor: pointer; }
+  .diagram a.qnum text { font: 600 28px Georgia, "Times New Roman", serif; fill: var(--accent); }
+  .diagram a.qnum:hover text { text-decoration: underline; }
+  .diagram .sub { font: italic 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
+  .diagram .folio { font: 20px Georgia, "Times New Roman", serif; fill: var(--fg); }
+  .diagram a.rng { cursor: pointer; fill: var(--accent); }
+  .diagram a.rng:hover { text-decoration: underline; }
+  .diagram .range { font: 15px Georgia, "Times New Roman", serif; fill: var(--muted); }
   .chip[tabindex] { cursor: copy; }
   .chips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 0; }
   .chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; font: .8125rem ui-monospace, Menlo, monospace; background: var(--panel); }
@@ -101,7 +100,6 @@
   <p class="note" id="warning" hidden></p>
   <h2 id="summary" hidden></h2>
   <ul id="quire-list" aria-label="Quires"></ul>
-  <div id="diagram" aria-live="polite"></div>
   <footer>
     Choose a quire to see its folios in the order they lie in the codex. Each bifolio sheet joins two folios, the first (the exterior recto) and the second (the exterior verso);
     the outermost sheet joins the first and last folios of the quire and each sheet inside it is bracketed by the sheets outside it. The <i>Iliad</i> lines after a folio are the first and last indexed on its two sides.

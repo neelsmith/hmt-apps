@@ -4,7 +4,7 @@ Like `quires.html`, it offers a menu of the manuscripts that have a quire analys
 
 ## Display
 
-- **Manuscript** menu (chosen already when the release has one) and a button for each quire, with its number of sheets and, under them, the range of *Iliad* lines on its pages (the line numbers link to `physical-text.html`, as in `quires.html`).
+- **Manuscript** menu (chosen already when the release has one) and a row for each quire (see Unfolding quires below), with its number of sheets and the range of *Iliad* lines on its pages (the line numbers link to `physical-text.html`, as in `quires.html`).
 - Choosing a quire draws its diagram: the folios one under another in the order they lie in the codex, the number of each folio at the right, each followed by the range of *Iliad* lines indexed on its two sides (`Iliad 1.1–1.50`) if there is one. Each bifolio sheet is a bracket joining its two folios; the outermost sheet's bracket is leftmost and encloses the others, as in a quire diagram of a codicological description. The title has the manuscript, the quire and the range of *Iliad* lines of the whole quire.
 - After each folio number come **(recto, verso)**, the two words links to those pages in `manuscripts.html` (`?page=` the page URN); a side the data lacks is left out.
 - The line numbers of the ranges (of the folios and of the quire) are links to `physical-text.html`, which shows those lines (`?text=` the range as a CTS URN such as `urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.50`).
@@ -25,3 +25,7 @@ As for `quires.html` (`#!datamodels`, `#!citecollections`, `#!citedata` of the q
 ## Cross-links with quires.html
 
 The quire number is drawn to the left of the diagram, linked to `quires.html` with the same parameters (`ms`, `quire`, and `page` when the requested page is in the quire shown).
+
+## Unfolding quires
+
+The quires are listed as in `quires.html`: one row for each (label, number of sheets, *Iliad* range), and clicking a row unfolds its diagram in place (`<details>`; the diagram is drawn when first opened). Several can be open at once. The address (`quire`, or the quire of `page`) opens that quire and scrolls to it (to the highlighted folio, for a page); opening a quire sets `quire` in the address. The diagram styles are under the class `.diagram`.

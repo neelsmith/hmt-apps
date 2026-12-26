@@ -87,6 +87,12 @@ test('tokens without a .tN part', () => {
   assert.equal(o.key, 'urn:cts:greekLit:tlg0012.tlg001.msA:1.5');
 });
 
+test('searchLemmata: the Blackwell order', () => {
+  const d = parseLemmata(`a|${V}1.1.t1|lexical|ἀμῆνις|x\nb|${V}1.1.t2|lexical|μῆνις|x\nc|${V}1.1.t3|lexical|μῆνιν|x\nd|${V}1.1.t4|lexical|μηνιάω|x\ne|${V}1.1.t5|lexical|ἔμμηνις|x\n`);
+  assert.deepEqual(searchLemmata(d, parseQuery('μηνις')).map(e => e.lemma), ['μῆνις', 'ἀμῆνις', 'ἔμμηνις']);
+  assert.deepEqual(searchLemmata(d, parseQuery('μηνι')).map(e => e.lemma), ['μηνιάω', 'μῆνιν', 'μῆνις', 'ἀμῆνις', 'ἔμμηνις']);
+});
+
 test('searchLemmata: substring of the folded lemma, minimum length', () => {
   const d = parseLemmata(SAMPLE);
   assert.deepEqual(searchLemmata(d, parseQuery('μηνι')).map(e => e.lemma), ['μῆνιν', 'μῆνις']);

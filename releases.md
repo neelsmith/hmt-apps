@@ -3,8 +3,16 @@
 ## Repository version tag
 
 
+Current version:  **0.32.0**
 
-Current version:  **0.31.0**
+**0.32.0**, *?*:
+
+
+- new apps `meterforstring.html`, `stringformeter.html` and `metercounts.html`
+- tweaks to layout in `quires-diagram.html`
+- tweaks to UI in `stringsearch.html`
+- implement Blackwell Sort algorithm on string search results
+
 
 **0.31.0**, *Dec. 25, 2026*: Extensive revisions to UI options, formatting and cross-linking among apps.
 
@@ -456,26 +464,6 @@ Current version:  **0.31.0**
 **0.1.0**, *Dec. 13, 2026*: initial release. Read selected passages of text independent of context on manuscript page.
 
 
-### `scansion.html`
-
-**0.1.1**, *Dec. 19, 2026*:
-
-- adds display of caesurae and bucolic diaeresis.
-
-**0.1.0**, *Dec. 17, 2026*: initial release. Read selected passages with metrical scansion of *Iliad*.
-
-
-
-
-### `metricalslot.html`
-
-**0.1.1**, *Dec. 19, 2026*:
-
-- adds display of caesurae and bucolic diaeresis.
-
-**0.1.0**, *Dec. 19, 2026*: initial release. Read selected passages of *Iliad* with metrical feet indicated; hover shows metrical position of tokens.
-
-
 
 
 
@@ -577,6 +565,46 @@ Current version:  **0.31.0**
 
 
 
+
+
+## Meter
+
+
+
+### `scansion.html`
+
+**0.1.1**, *Dec. 19, 2026*:
+
+- adds display of caesurae and bucolic diaeresis.
+
+**0.1.0**, *Dec. 17, 2026*: initial release. Read selected passages with metrical scansion of *Iliad*.
+
+
+
+### `metricalslot.html`
+
+**0.1.1**, *Dec. 19, 2026*:
+
+- adds display of caesurae and bucolic diaeresis.
+
+**0.1.0**, *Dec. 19, 2026*: initial release. Read selected passages of *Iliad* with metrical feet indicated; hover shows metrical position of tokens.
+
+
+### `meterforstring.html`
+
+**0.1.0**, *Dec. 26, 2026*: initial release.
+
+
+
+
+### `stringformeter.html`
+
+**0.1.0**, *Dec. 26, 2026*: initial release.
+
+
+### `metercounts.html`
+
+**0.1.0**, *Dec. 26, 2026*: initial release.
 
 
 ## Editorial status
