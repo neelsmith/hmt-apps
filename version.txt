@@ -26,6 +26,7 @@ lemmatizedsearch.html   0.3.1
 scansion.html   0.1.1
 metricalslot.html  0.1.1
 meterforstring  0.1.0
+stringformeter  0.1.0
 
 
 // editorial status of a release
