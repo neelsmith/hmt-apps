@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease } from '../src/hmt-release.js';
 import { buildTextIndex } from '../src/text-index.js';
 import {
-  fold, foldWithMap, parseQuery, findMatches, buildSearchIndex, searchPassages, entryMatches, snippet, tokenMatches, groupByToken,
+  blackwellCategory, blackwellCompare, fold, foldWithMap, parseQuery, findMatches, buildSearchIndex, searchPassages, entryMatches, snippet, tokenMatches, groupByToken,
   formatSearchHash, parseSearchHash, MIN_QUERY,
 } from '../src/stringsearch.js';
 
@@ -157,4 +157,24 @@ test('tokenMatches / groupByToken: matches widen to word tokens, groups sorted i
   for (const g of groups) assert.equal(new Set(g.keys).size, g.keys.length, 'a passage once per token');
   assert.ok(groups.some(g => g.token === 'μηνιν' && g.form === 'μῆνιν'));
   assert.equal(snippet(d.byKey.get(groups[0].keys[0]), q, 36, groups[0].token) !== null, true);
+});
+
+test('the Blackwell sort: exact matches, then strings that begin with the query, then strings that contain it; alphabetical within each', () => {
+  const q = parseQuery('Μῆνι');
+  assert.equal(blackwellCategory('μηνι', q), 1);
+  assert.equal(blackwellCategory('μηνιν', q), 2);
+  assert.equal(blackwellCategory('αμηνιν', q), 3);
+  const words = ['ἀμήνιτος', 'μῆνις', 'μῆνιν', 'ἔμμηνιν', 'μῆνι', 'ἄμηνιν', 'μηνίω'].map(fold);
+  assert.deepEqual(words.sort(blackwellCompare(q)), ['μηνι', 'μηνιν', 'μηνισ', 'μηνιω', 'αμηνιν', 'αμηνιτοσ', 'εμμηνιν']);
+  const rows = [{ k: 'βαα' }, { k: 'αβα' }, { k: 'α' }, { k: 'αα' }];
+  assert.deepEqual(rows.sort(blackwellCompare('α', r => r.k)).map(r => r.k), ['α', 'αα', 'αβα', 'βαα'], 'with a key function');
+});
+
+test('groupByToken lists the tokens in the Blackwell order', () => {
+  const d = idx('diplomatic');
+  const q = parseQuery('μηνι');
+  const toks = groupByToken(d, searchPassages(d, q, 'all'), q).map(g => g.token);
+  const cats = toks.map(t => blackwellCategory(t, q));
+  assert.deepEqual(cats, [...cats].sort(), 'categories in order 1, 2, 3');
+  for (const c of [1, 2, 3]) { const part = toks.filter(t => blackwellCategory(t, q) === c); assert.deepEqual(part, [...part].sort(), `alphabetical in category ${c}`); }
 });

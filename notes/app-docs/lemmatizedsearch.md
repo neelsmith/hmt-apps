@@ -34,3 +34,7 @@ None.
 
 - The page view links to `manuscripts.html` (`page=`, `text=`).
 - Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+
+## Order of results (Blackwell sort)
+
+The word forms (lemmata, in `lemmatizedsearch.html`) are listed in three categories: 1) the form that is the search string (ignoring case, accents and breathings), 2) forms that begin with it, 3) forms that contain it but do not begin with it; alphabetical (ignoring accents and breathings) within each. `blackwellCategory` and `blackwellCompare` in `src/stringsearch.js`, used by `groupByToken` and `searchLemmata`.

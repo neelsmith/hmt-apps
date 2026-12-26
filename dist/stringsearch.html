@@ -2604,6 +2604,30 @@ function parseQuery(input) {
   return fold(input).trim();
 }
 
+/**
+ * The Blackwell category of a result for a query: 1 an exact match, 2 a longer string that begins with the query, 3 a string that
+ * contains the query but does not begin with it.  Both are folded (no case, accents or breathings: see `fold`).
+ * @param {string} folded  The result, folded.
+ * @param {string} query   The query, folded (see `parseQuery`).
+ * @returns {1 | 2 | 3}
+ */
+const blackwellCategory = (folded, query) => (folded === query ? 1 : folded.startsWith(query) ? 2 : 3);
+
+/**
+ * The comparison function of the Blackwell sort: by category (exact matches, then strings that begin with the query, then strings that
+ * contain it), and alphabetically within each category.
+ * @template T
+ * @param {string} query  Folded.
+ * @param {(item: T) => string} [key]  The folded text of an item (the item itself by default).
+ * @returns {(a: T, b: T) => number}
+ */
+function blackwellCompare(query, key = /** @type {(item: any) => string} */ (x => x)) {
+  return (a, b) => {
+    const x = key(a), y = key(b);
+    return blackwellCategory(x, query) - blackwellCategory(y, query) || (x < y ? -1 : x > y ? 1 : 0);
+  };
+}
+
 /** Fewest letters a query may have. */
 const MIN_QUERY = 2;
 
@@ -2742,8 +2766,8 @@ const entryTokens = (entry, query) =>
   [...new Set(entry.parts.flatMap(p => tokenMatches(p.text, query).map(t => t.token)))];
 
 /**
- * Group matching passages under the word tokens that match, alphabetically by token
- * ignoring accents and breathings.  A passage with several different tokens is listed
+ * Group matching passages under the word tokens that match, in the Blackwell order (`blackwellCompare`: the token that is the query,
+ * then tokens that begin with it, then tokens that contain it; alphabetical, ignoring accents and breathings, within each).  A passage with several different tokens is listed
  * under each.  `form` is the commonest written form of the token (lower-cased).
  * @param {SearchIndex} index
  * @param {string[]} keys matching passage keys, in the order wanted within a group
@@ -2765,7 +2789,7 @@ function groupByToken(index, keys, query) {
       if (!seen.has(t.token)) { seen.add(t.token); g.keys.push(k); }
     }
   }
-  return [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([token, g]) => ({
+  return [...groups].sort(blackwellCompare(query, /** @type {(g: [string, any]) => string} */ (g => g[0]))).map(([token, g]) => ({
     token, keys: g.keys,
     form: [...g.forms].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0][0],
   }));

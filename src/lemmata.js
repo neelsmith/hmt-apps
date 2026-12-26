@@ -9,7 +9,7 @@
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
 import { ctsVersionOf } from './hmt-release.js';
-import { fold, MIN_QUERY } from './stringsearch.js';
+import { fold, MIN_QUERY, blackwellCompare } from './stringsearch.js';
 import { passageKey, sectionOf } from './propernames.js';
 
 /** Where the lemmatization data and its metadata are published. */
@@ -202,14 +202,15 @@ export async function readLemmata(stream, opt = {}) {
 }
 
 /**
- * Lemmata that contain the query (given as typed: it is folded here), alphabetical.
+ * Lemmata that contain the query, in the Blackwell order (the lemma that is the query, then lemmata that begin with it, then lemmata that
+ * contain it; alphabetical within each).
  * @param {LemmaData} d
  * @param {string} query folded query
  * @returns {LemmaEntry[]}
  */
 export function searchLemmata(d, query) {
   if (query.length < MIN_QUERY) return [];
-  return d.list.filter(e => e.folded.includes(query));
+  return d.list.filter(e => e.folded.includes(query)).sort(blackwellCompare(query, e => e.folded));
 }
 
 /**

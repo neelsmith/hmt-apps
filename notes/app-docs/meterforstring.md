@@ -19,3 +19,7 @@ Version 0.1.0. Searches the *Iliad* (only; the normalized text of each version, 
 - The word-form groups in the left column fold, as the lemmata do in `lemmatizedsearch.html`: closed to start with (open if there is only one, or it holds the chosen passage), "Expand all" / "Collapse all", and the rows of a group are listed when it is first opened. `stringsearch.html` folds in the same way.
 
 - A menu offers the manuscripts (versions of the *Iliad*) that have at least one accepted scansion (`scannedVersions`, from `scansionRecords`); one is searched at a time, the Venetus A to start with. The hash has `&m=<version URN>`. A release with no scansions has nothing to search (the status line says so).
+
+## Order of results (Blackwell sort)
+
+The word forms (lemmata, in `lemmatizedsearch.html`) are listed in three categories: 1) the form that is the search string (ignoring case, accents and breathings), 2) forms that begin with it, 3) forms that contain it but do not begin with it; alphabetical (ignoring accents and breathings) within each. `blackwellCategory` and `blackwellCompare` in `src/stringsearch.js`, used by `groupByToken` and `searchLemmata`.
