@@ -54,7 +54,10 @@ website:
           - apps/facsimiles/index.qmd
           - apps/images/index.qmd
           - apps/texts/index.qmd
+          - "---"          
           - apps/search/index.qmd
+          - "---"
+          - apps/meter/index.qmd
           - "---"
           - apps/coverage/index.qmd
           - "---"

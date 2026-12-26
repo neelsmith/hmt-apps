@@ -1,9 +1,9 @@
 ---
-title: "Coverage of the current release"
+title: "Coverage of the release"
 ---
 
 
 
-1. See [summary of all content](../../summary.html) in a release.
+1. See a [summary of all content](../../summary.html) in a release.
 1. See [summaries of editorial work](../../coverage.html) in texts of each manuscript.
-1. Summarize [named-entity tagging](../../propernames.html) (proper names)
+1. See [summaries of named-entity tagging](../../propernames.html) (proper names).

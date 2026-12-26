@@ -1,0 +1,6 @@
+---
+title: "Meter"
+---
+
+1. Read texts by manuscript [with scansion of *Iliad* lines](../../scansion.html)
+1. Read a running [*Iliad* text against its metrical scansion](../../metricalslot.html)
