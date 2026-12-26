@@ -1,0 +1,21 @@
+# meterforstring.html — meter for a string
+
+Version 0.1.0. Searches the *Iliad* (only; the normalized text of each version, the text that was scanned) for a Greek string and shows each result line as a hexameter template with the word that has the string written in at its metrical position.
+
+## Behaviour
+
+- Search as in `stringsearch.html` (`src/stringsearch.js`): accents, breathings, case and punctuation are ignored; at least two letters. No choice of text or scope.
+- Results are in the left column grouped under the word forms that match, as in the string search; each row has the reference, the version and page, and the meter instead of a snippet. Choosing a row shows the page on the right exactly as the string search does (`src/page-view.js`, normalized text).
+- The template is `¯ ⏔ | ¯ ⏔ | ¯ ⏔ | ¯ ⏔ | ¯ ⏔ | ¯ ×`. In a foot that holds a matching word, the word's text takes the slots of its syllables and every other slot of that foot shows its quantity in this line (`¯` long, `⏑` short, `×` anceps); a foot with no matching word stays as in the template. A word that goes on into the next foot is cut at the bar, tight: `ἄ|ναξ`. Examples: `¯ ⏔ | ¯ ⏑ ἄ|ναξ ¯ | ¯ ⏔ | ¯ ⏔ | ¯ ×` (1.7), `¯ ⏔ | ¯ ⏔ | ¯ ⏔ | ¯ ἀπο|μηνί|σαντος` (9.426).
+- The words are the lexical tokens (`src/tokenize.js`) that a match touches; their positions come from the accepted scansion of the line (`src/scansion-data.js`, `src/metrical-slots.js` `lineSlots`). Logic: `meterForMatches`, `feetText`, `feetJoint` in `src/meter-for-string.js`; tests `test/meter-for-string.test.js`.
+- A line with no usable scansion (none accepted, or of a different text, e.g. a version other than Venetus A in rc10) is shown as the string search shows it (snippet with the match marked), with a note why there is no meter.
+- Location hash `#q=…[&p=<passage>]`.
+
+- Each row starts with the metrical range of the match in bold, then the passage (a link) in parentheses, e.g. **4.2–6.2** `(9.426)` (`label` from `meterForMatches`, an en dash as in metricalslot.html). Rows with no meter have none.
+
+## Page display and folding results
+
+- The page on the right is shown as `scansion.html` shows it: an *Iliad* line with an accepted scansion of its text is drawn syllable by syllable (metrical value above the text, `src/scan-view.js`); the syllables of the matching word(s) are shaded like a match in `stringsearch.html` (`matchedSyllables` in `src/meter-for-string.js`). A checkbox shows the caesura markers. Lines with no scansion, and scholia, are shown as in the string search.
+- The word-form groups in the left column fold, as the lemmata do in `lemmatizedsearch.html`: closed to start with (open if there is only one, or it holds the chosen passage), "Expand all" / "Collapse all", and the rows of a group are listed when it is first opened. `stringsearch.html` folds in the same way.
+
+- A menu offers the manuscripts (versions of the *Iliad*) that have at least one accepted scansion (`scannedVersions`, from `scansionRecords`); one is searched at a time, the Venetus A to start with. The hash has `&m=<version URN>`. A release with no scansions has nothing to search (the status line says so).

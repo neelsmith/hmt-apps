@@ -13,8 +13,7 @@ abstract-text.html  0.1.1
 all-scholia.html    0.4.4
 editorial.html  0.3.4
 multitext.html  0.2.0
-scansion.html   0.1.1
-metricalslot.html  0.1.1
+
 
 // text searching
 propernamesearch.html    0.4.0
@@ -22,6 +21,12 @@ propernames.html    0.1.2
 stringsearch.html   0.3.2
 stringcounter.html   0.3.2
 lemmatizedsearch.html   0.3.1
+
+// metrical analysis
+scansion.html   0.1.1
+metricalslot.html  0.1.1
+meterforstring  0.1.0
+
 
 // editorial status of a release
 errors-by-ms.html   0.1.1
@@ -51,3 +56,4 @@ hexametergrid.html  0.1.1
 
 // analyses
 mep.html    0.1.0
+

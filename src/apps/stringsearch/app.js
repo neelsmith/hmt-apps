@@ -16,6 +16,7 @@
   const $ = id => document.getElementById(id);
   const LIMIT = 60;                // passages listed at once, per text
   const DEBOUNCE = 250;
+  const EXPAND_LIMIT = 30;         // "Expand all" opens this many at most
 
   /** @type {any} */ let release = null;
   /** @type {Map<string, any>} */ let textIndex = new Map();
@@ -150,33 +151,59 @@
     return groupByToken(searchIndex(), ordered, query);
   }
 
+  /** Matching passages grouped under their word tokens, as folding blocks (closed, but for the one with the chosen passage, or the only one). */
   function renderList() {
     const box = $('passages');
     box.textContent = '';
     if (!results.length) { box.appendChild(el('p', 'hint', 'No matches. Try fewer letters, or search all texts.')); return; }
-    const ix = searchIndex();
-    for (const g of tokenGroups()) {
-      const h = el('div', 'vh');
-      h.lang = 'grc';
-      h.appendChild(document.createTextNode(g.form));
-      h.appendChild(el('span', 'n', ` (${g.keys.length.toLocaleString('en')})`));
-      box.appendChild(h);
-      const rows = el('div');
-      box.appendChild(rows);
-      let shown = 0;
-      const more = el('button', 'btn more');
-      more.type = 'button';
-      const step = upTo => {
-        const end = Math.min(g.keys.length, upTo ?? shown + LIMIT);
-        for (; shown < end; shown++) rows.appendChild(rowFor(g.keys[shown], ix, g.token));
-        more.hidden = shown >= g.keys.length;
-        more.textContent = `Show more (${g.keys.length - shown} left)`;
-      };
-      more.addEventListener('click', () => step());
-      box.appendChild(more);
-      const at = selPassage ? g.keys.indexOf(selPassage) : -1;     // the chosen passage must be listed, however far down
-      step(at >= 0 ? Math.max(LIMIT, at + 1) : undefined);
+    const groups = tokenGroups();
+    const tools = el('div', 'toktools');
+    const open = el('button', 'btn', groups.length > EXPAND_LIMIT ? `Expand first ${EXPAND_LIMIT}` : 'Expand all');
+    const shut = el('button', 'btn', 'Collapse all');
+    open.type = shut.type = 'button';
+    open.addEventListener('click', () => { for (const d of [...box.querySelectorAll('details.tok')].slice(0, EXPAND_LIMIT)) d.open = true; });
+    shut.addEventListener('click', () => { for (const d of box.querySelectorAll('details.tok')) d.open = false; });
+    tools.append(open, shut);
+    box.appendChild(tools);
+    for (const g of groups) {
+      const d = tokenBlock(g);
+      box.appendChild(d);
+      if (groups.length === 1 || (selPassage && g.keys.includes(selPassage))) { fillToken(d, g); d.open = true; }
     }
+  }
+
+  /** A folding block for one word token; its passages are listed when it is first opened. */
+  function tokenBlock(g) {
+    const d = /** @type {HTMLDetailsElement} */ (el('details', 'tok'));
+    d.dataset.token = g.token;
+    const sum = el('summary');
+    const lm = el('span', 'lm', g.form);
+    lm.lang = 'grc';
+    sum.append(lm, el('span', 'n', ` (${g.keys.length.toLocaleString('en')})`));
+    d.appendChild(sum);
+    d.addEventListener('toggle', () => { if (d.open) fillToken(d, g); });
+    return d;
+  }
+
+  function fillToken(d, g) {
+    if (d.dataset.built) return;
+    d.dataset.built = '1';
+    const ix = searchIndex();
+    const rows = el('div');
+    d.appendChild(rows);
+    let shown = 0;
+    const more = el('button', 'btn more');
+    more.type = 'button';
+    const step = upTo => {
+      const end = Math.min(g.keys.length, upTo ?? shown + LIMIT);
+      for (; shown < end; shown++) rows.appendChild(rowFor(g.keys[shown], ix, g.token));
+      more.hidden = shown >= g.keys.length;
+      more.textContent = `Show more (${g.keys.length - shown} left)`;
+    };
+    more.addEventListener('click', () => step());
+    d.appendChild(more);
+    const at = selPassage ? g.keys.indexOf(selPassage) : -1;     // the chosen passage must be listed, however far down
+    step(at >= 0 ? Math.max(LIMIT, at + 1) : undefined);
   }
 
   function rowFor(pk, ix, token) {

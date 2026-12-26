@@ -35,3 +35,7 @@ None.
 
 - The page view links the page and its passages to `manuscripts.html` (`page=` and `text=`), as the readers do.
 - Links are relative (`manuscripts.html?…`) by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The choice is remembered where the browser allows. The home and Docs links in the header are always absolute.
+
+## Folding results
+
+The word-form groups of the results fold like the lemmata of `lemmatizedsearch.html`: closed to start with (open if there is only one group, or it holds the chosen passage), with "Expand all" / "Collapse all" (at most 30 opened at once); the passages of a group are listed when it is first opened.
