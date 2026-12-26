@@ -5,7 +5,7 @@
 
 Current version:  **0.32.0**
 
-**0.32.0**, *?*:
+**0.32.0**, *Dec. 26, 2026*:
 
 
 - new apps `meterforstring.html`, `stringformeter.html` and `metercounts.html`
