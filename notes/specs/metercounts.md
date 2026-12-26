@@ -1,3 +1,1 @@
-# metercounts.html (spec)
-
-Requested 2026-12-26: functions like stringcounter.html except that it searches by metrical slot like stringformeter.html; counts the results for each token, plots them in a bar chart, and when a bar is clicked lists the passages formatted like the results in stringformeter.html. See notes/app-docs/metercounts.md.
+I want a new app `metercounts.html` that functions like `stringcounter.html` except that instead of searching for a string, it searches by metrical slot like `stringformeter.html`. It counts results of each resulting token, plots them in a bar chart, and when the user clicks on a bar lists the passages, formatted like the results in `stringformeter.html`.
