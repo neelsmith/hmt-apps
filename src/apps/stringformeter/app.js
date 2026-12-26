@@ -25,6 +25,7 @@
   let groups = [];                 // {token, form, keys}
   let typed = '';
   let selPassage = '';
+  let selGroup = '';               // folded token of the group the chosen passage was chosen under: the word marked on its page
   let ownHash = null;
   let timer = 0;
   let serial = 0;                  // each search has one: a slower one that is overtaken is dropped
@@ -138,7 +139,9 @@
     if (!t || i === undefined) return false;
     const raw = (t.raw || t.texts)[i];
     const ok = (scanIdx.get(version + m[2]) || []).filter(r => recordScansText(r, raw));
-    const matches = (hitsByKey.get(pk) ?? []).map(h => ({ start: h.start, end: h.end }));
+    // only the word the chosen row is for is marked, not every word of the line (or of the page) at that position
+    const tok = pk === selPassage ? occ.get(selGroup)?.get(pk) : null;
+    const matches = tok ? [{ start: tok.start, end: tok.end }] : [];
     let done = false;
     for (const r of ok) {
       const reading = recordReading(r);
@@ -168,7 +171,7 @@
     });
   }
 
-  const isHit = pk => hitsByKey.has(pk);
+  const isHit = pk => pk === selPassage;
 
   // --- searching ---------------------------------------------------------------------
 
@@ -181,7 +184,7 @@
     const mine = ++serial;
     typed = $('q').value.trim();
     selPassage = '';
-    current = null; groups = []; occ = new Map(); hitsByKey = new Map();
+    current = null; groups = []; occ = new Map(); hitsByKey = new Map(); selGroup = '';
     const modeFixed = document.querySelectorAll('input[name=mode]');
     const parsed = parseSlotQuery(typed);
     if (!typed || 'error' in parsed) {
@@ -290,6 +293,7 @@
     const tok = /** @type {LineToken} */ (occ.get(token)?.get(pk));
     const b = pvRowEl();
     b.dataset.passage = pk;
+    b.dataset.token = token;
     if (pk === selPassage) b.classList.add('on');
     const ref = el('span', 'ref');
     ref.append(el('strong', 'slots', tok.label), ' (', pvPassageLink(pk, refOf(pk)), ')');
@@ -313,8 +317,10 @@
     return hit ? hit.line.text : '';
   }
 
-  function showPassage(pk) {
+  /** @param {string} pk @param {string} [token] The word (folded) of the group the row is in; the first group with the passage if not given. */
+  function showPassage(pk, token) {
     selPassage = pk;
+    selGroup = token ?? groups.find(g => g.keys.includes(pk))?.token ?? '';
     for (const r of $('passages').querySelectorAll('.row')) r.classList.toggle('on', r.dataset.passage === pk);
     pageView.show($('page'), pk, { textKind, fillText, isHit, hitLabel: `“${typed}”`, hitNoun: 'match' });
   }
@@ -327,7 +333,7 @@
     if (current) {
       const p = new URLSearchParams({ q: typed, mode: current.mode, m: $('ms').value });
       if (sortOrder() !== 'alpha') p.set('sort', sortOrder());
-      if (selPassage) p.set('p', selPassage);
+      if (selPassage) { p.set('p', selPassage); if (selGroup) p.set('tok', selGroup); }
       hash = `#${p.toString()}`;
     }
     ownHash = hash || '#';
@@ -351,7 +357,7 @@
     if (sel && hitsByKey.has(sel)) {
       selPassage = sel;
       renderList();
-      showPassage(sel);
+      showPassage(sel, p.get('tok') ?? undefined);
     }
   }
 
@@ -366,11 +372,11 @@
   for (const r of document.querySelectorAll('input[name=mode]')) r.addEventListener('change', () => { if (release) search('push'); });
   $('controls').addEventListener('submit', e => { e.preventDefault(); search('push'); });
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => search('replace'), DEBOUNCE); });
-  $('show-caes').addEventListener('change', () => { if (selPassage) showPassage(selPassage); });
+  $('show-caes').addEventListener('change', () => { if (selPassage) showPassage(selPassage, selGroup); });
   $('passages').addEventListener('click', e => {
     const row = e.target.closest('.row');
     if (!row || e.target.closest('a.plink')) return;   // a passage link is the link's own click
-    showPassage(row.dataset.passage);
+    showPassage(row.dataset.passage, row.dataset.token);
     go('push');
   });
   window.addEventListener('hashchange', () => {

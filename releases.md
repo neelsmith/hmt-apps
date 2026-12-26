@@ -8,7 +8,7 @@ Current version:  **0.32.0**
 **0.32.0**, *?*:
 
 
-- new apps `meterforstring.html` and `stringformeter.html`
+- new apps `meterforstring.html`, `stringformeter.html` and `metercounts.html`
 - tweaks to layout in `quires-diagram.html`
 - tweaks to UI in `stringsearch.html`
 
