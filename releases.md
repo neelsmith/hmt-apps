@@ -566,6 +566,34 @@ Current version:  **0.32.0**
 
 
 
+## Meter
+
+
+
+### `scansion.html`
+
+**0.1.1**, *Dec. 19, 2026*:
+
+- adds display of caesurae and bucolic diaeresis.
+
+**0.1.0**, *Dec. 17, 2026*: initial release. Read selected passages with metrical scansion of *Iliad*.
+
+
+
+### `metricalslot.html`
+
+**0.1.1**, *Dec. 19, 2026*:
+
+- adds display of caesurae and bucolic diaeresis.
+
+**0.1.0**, *Dec. 19, 2026*: initial release. Read selected passages of *Iliad* with metrical feet indicated; hover shows metrical position of tokens.
+
+
+### `meterforstring.html`
+
+**0.1.0**, *Dec. 26, 2026*: initial release.
+
+
 ## Editorial status
 
 
@@ -831,32 +859,3 @@ Current version:  **0.32.0**
 ### `mep.html`
 
 **0.1.0**, *Dec. 23, 2026*: initial release.
-
-
-## Meter
-
-
-
-### `scansion.html`
-
-**0.1.1**, *Dec. 19, 2026*:
-
-- adds display of caesurae and bucolic diaeresis.
-
-**0.1.0**, *Dec. 17, 2026*: initial release. Read selected passages with metrical scansion of *Iliad*.
-
-
-
-
-### `metricalslot.html`
-
-**0.1.1**, *Dec. 19, 2026*:
-
-- adds display of caesurae and bucolic diaeresis.
-
-**0.1.0**, *Dec. 19, 2026*: initial release. Read selected passages of *Iliad* with metrical feet indicated; hover shows metrical position of tokens.
-
-
-### `meterforstring.html`
-
-**0.1.0**, *Dec. 26, 2026*: initial release.
