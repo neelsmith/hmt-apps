@@ -5,7 +5,7 @@
 
 Current version:  **0.34.0**
 
-**0.34.0**, *?*:
+**0.34.0**, *Dec. 27, 2026*:
 
 
 - new app `metersurvey.html`
