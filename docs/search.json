@@ -1797,7 +1797,7 @@
     "href": "apps/meter/index.html",
     "title": "Meter",
     "section": "",
-    "text": "Read texts by manuscript with scansion of Iliad lines\nRead a running Iliad text against its metrical scansion",
+    "text": "Read texts by manuscript with scansion of Iliad lines\nRead a running Iliad text against its metrical scansion\nFind tokens for metrical location\nFind metrical location for tokens\nFind counts of strings for metrical location",
     "crumbs": [
       "The apps",
       "Meter"
