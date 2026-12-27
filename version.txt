@@ -28,6 +28,7 @@ metricalslot.html  0.1.1
 meterforstring.html  0.1.0
 stringformeter.html  0.1.0
 metercounts.html    0.1.0
+stringforlemma.html 0.1.0
 
 
 // editorial status of a release

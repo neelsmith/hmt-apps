@@ -1,0 +1,2 @@
+I want a new app `meterforlemma.md`. 
+Users enter a lemma form, like `lemmatizedsearch.html`. For each lemma, the app results list distinct forms; each form can be unfolded to show a list of results like the left hand column of `meterforstring.md`. When a passage is selected, the right hand dispay is like the display in `meterforstring.md`.
