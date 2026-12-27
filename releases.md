@@ -3,7 +3,11 @@
 ## Repository version tag
 
 
-Current version:  **0.32.0**
+Current version:  **0.33.0**
+
+**0.33.0**, *Dec. 27, 2026*:
+
+- new app `meterforlemma.html`
 
 **0.32.0**, *Dec. 26, 2026*:
 
@@ -594,6 +598,9 @@ Current version:  **0.32.0**
 **0.1.0**, *Dec. 26, 2026*: initial release.
 
 
+### `meterforlemma.html`
+
+**0.1.0**, *Dec. 27, 2026*: initial release.
 
 
 ### `stringformeter.html`
