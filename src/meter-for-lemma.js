@@ -7,6 +7,7 @@
  */
 import { ctsVersionOf } from './hmt-release.js';
 import { sectionOf } from './propernames.js';
+import { groupForms } from './stringsearch.js';
 
 /**
  * The indexes in `d.versions` (token-level version URNs) of the *Iliad* text of one manuscript.
@@ -36,19 +37,14 @@ export function tokensInVersions(e, versionIx) {
 }
 
 /**
- * The distinct written forms among some tokens of a lemma, most frequent first (then alphabetical), each with the indexes of its tokens.
+ * The distinct forms among some tokens of a lemma, most frequent first, each with the indexes of its tokens.  Accents, breathings and case are
+ * ignored (`groupForms`); a form is named by its most frequent spelling.
  * @param {{t: string[]}} e  A `LemmaEntry`.
  * @param {number[]} indexes  Indexes of tokens of `e`.
  * @returns {{form: string, indexes: number[]}[]}
  */
 export function formsOfTokens(e, indexes) {
-  /** @type {Map<string, number[]>} */ const m = new Map();
-  for (const i of indexes) {
-    const list = m.get(e.t[i]);
-    if (list) list.push(i); else m.set(e.t[i], [i]);
-  }
-  return [...m].map(([form, list]) => ({ form, indexes: list }))
-    .sort((a, b) => b.indexes.length - a.indexes.length || (a.form < b.form ? -1 : a.form > b.form ? 1 : 0));
+  return groupForms(indexes, i => e.t[i]).map(g => ({ form: g.form, indexes: g.items }));
 }
 
 /**

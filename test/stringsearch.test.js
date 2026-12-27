@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease } from '../src/hmt-release.js';
 import { buildTextIndex } from '../src/text-index.js';
 import {
-  blackwellCategory, blackwellCompare, fold, foldWithMap, parseQuery, findMatches, buildSearchIndex, searchPassages, entryMatches, snippet, tokenMatches, groupByToken,
+  blackwellCategory, blackwellCompare, groupForms, fold, foldWithMap, parseQuery, findMatches, buildSearchIndex, searchPassages, entryMatches, snippet, tokenMatches, groupByToken,
   formatSearchHash, parseSearchHash, MIN_QUERY,
 } from '../src/stringsearch.js';
 
@@ -177,4 +177,13 @@ test('groupByToken lists the tokens in the Blackwell order', () => {
   const cats = toks.map(t => blackwellCategory(t, q));
   assert.deepEqual(cats, [...cats].sort(), 'categories in order 1, 2, 3');
   for (const c of [1, 2, 3]) { const part = toks.filter(t => blackwellCategory(t, q) === c); assert.deepEqual(part, [...part].sort(), `alphabetical in category ${c}`); }
+});
+
+test('groupForms ignores accents, breathings and case, and names a group by its commonest spelling', () => {
+  const g = groupForms(['Μῆνιν', 'μῆνιν', 'μηνιν', 'μῆνιν', 'ἄναξ', 'ἀναξ', 'ἄναξ', 'θεά'], t => t);
+  assert.deepEqual(g.map(x => [x.form, x.items.length]), [['μῆνιν', 4], ['ἄναξ', 3], ['θεά', 1]]);
+  // equally common: a lower-case spelling first
+  assert.equal(groupForms(['Θεά', 'θεά'], t => t)[0].form, 'θεά');
+  assert.deepEqual(groupForms([], t => t), []);
+  assert.equal(groupForms(['—'], t => t)[0].form, '—');       // nothing left after folding: the text itself
 });

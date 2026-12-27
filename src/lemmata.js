@@ -9,7 +9,7 @@
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
 import { ctsVersionOf } from './hmt-release.js';
-import { fold, MIN_QUERY, blackwellCompare } from './stringsearch.js';
+import { fold, MIN_QUERY, blackwellCompare, groupForms } from './stringsearch.js';
 import { passageKey, sectionOf } from './propernames.js';
 
 /** Where the lemmatization data and its metadata are published. */
@@ -259,14 +259,13 @@ export function orderOccurrences(d, e, versionOrder) {
 }
 
 /**
- * The distinct written forms of a lemma's tokens, most frequent first.
+ * The distinct forms of a lemma's tokens, most frequent first.  Accents, breathings and case are ignored (`groupForms`): each form is
+ * named by its most frequent spelling.
  * @param {LemmaEntry} e
  * @returns {{form: string, count: number}[]}
  */
 export function lemmaForms(e) {
-  const m = new Map();
-  for (const t of e.t) m.set(t, (m.get(t) ?? 0) + 1);
-  return [...m].map(([form, count]) => ({ form, count })).sort((a, b) => b.count - a.count || (a.form < b.form ? -1 : 1));
+  return groupForms(e.t, t => t).map(g => ({ form: g.form, count: g.items.length }));
 }
 
 // ---------------------------------------------------------------------------

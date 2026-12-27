@@ -843,6 +843,41 @@
     ]
   },
   {
+    "objectID": "docs/metersurvey/index.html",
+    "href": "docs/metersurvey/index.html",
+    "title": "metersurvey",
+    "section": "",
+    "text": "No docs yet."
+  },
+  {
+    "objectID": "docs/datamodelcheck/index.html",
+    "href": "docs/datamodelcheck/index.html",
+    "title": "datamodelcheck.html",
+    "section": "",
+    "text": "No docs yet."
+  },
+  {
+    "objectID": "research/index.html",
+    "href": "research/index.html",
+    "title": "Apps for specific research problems",
+    "section": "",
+    "text": "The apps listed here are not two-coffee apps. While the two-coffee apps listed here apply across the contents of the HMT archive, these apps offer functionality tailored to highly specific research problems."
+  },
+  {
+    "objectID": "research/index.html#the-visual-design-of-the-venetus-a-manuscript",
+    "href": "research/index.html#the-visual-design-of-the-venetus-a-manuscript",
+    "title": "Apps for specific research problems",
+    "section": "The visual design of the Venetus A manuscript",
+    "text": "The visual design of the Venetus A manuscript\n\nManuscript layout\nHow did scribes design the page’s layout (mise en page) and manage the placement of scholia on a page? Explore two competing theories with the “mise en page” app.\n\n\nHighlighting special content\nThe Venetus A includes a set of special marginal highlights indexing epic similes, and another for each entry in the Catalog of Ships. How did the scribe plan and manage this highlighting? Automated coordination of marginal highlighting with quire analysis of the manuscript helps us answer this question."
+  },
+  {
+    "objectID": "start/index.html",
+    "href": "start/index.html",
+    "title": "Where should I start?",
+    "section": "",
+    "text": "The HMT archive is large and complex. Rather than try to produce a single, comprehensive HMT app, I am experimenting with numerous small, focused apps. The list of currently running apps has grown to the point it might not be obvious how to get started. Here are some suggestions.\n\nif you want to read editions of the Iliad and scholia, try physical-text.html\nif you want to browse manuscript fascimiles, use manuscripts.html open to our most completely edited manuscript, the Venetus A.\nif you want to browse the HMT project’s collection of manuscript images (including manuscripts we have not edited), try images.html"
+  },
+  {
     "objectID": "docs/manuscripts/index.html",
     "href": "docs/manuscripts/index.html",
     "title": "manuscripts",
@@ -918,34 +953,6 @@
       "Docs",
       "`manuscripts`"
     ]
-  },
-  {
-    "objectID": "start/index.html",
-    "href": "start/index.html",
-    "title": "Where should I start?",
-    "section": "",
-    "text": "The HMT archive is large and complex. Rather than try to produce a single, comprehensive HMT app, I am experimenting with numerous small, focused apps. The list of currently running apps has grown to the point it might not be obvious how to get started. Here are some suggestions.\n\nif you want to read editions of the Iliad and scholia, try physical-text.html\nif you want to browse manuscript fascimiles, use manuscripts.html open to our most completely edited manuscript, the Venetus A.\nif you want to browse the HMT project’s collection of manuscript images (including manuscripts we have not edited), try images.html"
-  },
-  {
-    "objectID": "research/index.html",
-    "href": "research/index.html",
-    "title": "Apps for specific research problems",
-    "section": "",
-    "text": "The apps listed here are not two-coffee apps. While the two-coffee apps listed here apply across the contents of the HMT archive, these apps offer functionality tailored to highly specific research problems."
-  },
-  {
-    "objectID": "research/index.html#the-visual-design-of-the-venetus-a-manuscript",
-    "href": "research/index.html#the-visual-design-of-the-venetus-a-manuscript",
-    "title": "Apps for specific research problems",
-    "section": "The visual design of the Venetus A manuscript",
-    "text": "The visual design of the Venetus A manuscript\n\nManuscript layout\nHow did scribes design the page’s layout (mise en page) and manage the placement of scholia on a page? Explore two competing theories with the “mise en page” app.\n\n\nHighlighting special content\nThe Venetus A includes a set of special marginal highlights indexing epic similes, and another for each entry in the Catalog of Ships. How did the scribe plan and manage this highlighting? Automated coordination of marginal highlighting with quire analysis of the manuscript helps us answer this question."
-  },
-  {
-    "objectID": "docs/datamodelcheck/index.html",
-    "href": "docs/datamodelcheck/index.html",
-    "title": "datamodelcheck.html",
-    "section": "",
-    "text": "No docs yet."
   },
   {
     "objectID": "docs/iliad-scholia-image/index.html",
@@ -1825,7 +1832,7 @@
     "href": "apps/meter/index.html",
     "title": "Meter",
     "section": "",
-    "text": "Read texts by manuscript with scansion of Iliad lines\nRead a running Iliad text against its metrical scansion\nFind tokens for metrical location\nFind metrical location for tokens\nFind counts of strings for metrical location\nFind metrical location for lemma",
+    "text": "Read texts by manuscript with scansion of Iliad lines\nRead a running Iliad text against its metrical scansion\nSurvey metrical location of word-beginning points in an Iliad\nFind tokens for metrical location\nFind metrical location for tokens\nFind counts of strings for metrical location\nFind metrical location for lemma",
     "crumbs": [
       "The apps",
       "Meter"

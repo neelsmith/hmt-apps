@@ -348,7 +348,7 @@
       fd.appendChild(sum);
       fd.addEventListener('toggle', () => { if (fd.open) fillForm(fd, entry, f.indexes); });
       forms.appendChild(fd);
-      if (all.length === 1 || f.form === wantForm) { fillForm(fd, entry, f.indexes); fd.open = true; }
+      if (all.length === 1 || (wantForm && fold(f.form) === fold(wantForm))) { fillForm(fd, entry, f.indexes); fd.open = true; }
     }
   }
 
@@ -566,12 +566,12 @@
     if (w.token && !wantForm) wantForm = found[at].t[(inMs.get(found[at]) ?? []).find(i => occurrenceOf(/** @type {LemmaData} */ (lemmata), found[at], i).tokenUrn === w.token) ?? -1] ?? '';
     fillLemma(d, found[at], wantForm);
     d.open = true;
-    const fd = [...d.querySelectorAll('details.tok')].find(x => /** @type {HTMLElement} */ (x).dataset.form === wantForm);
+    const fd = [...d.querySelectorAll('details.tok')].find(x => /** @type {HTMLElement} */ (x).dataset.form !== undefined && fold(/** @type {HTMLElement} */ (x).dataset.form) === fold(wantForm));
     if (!fd) return;
     if (w.token) {
       delete /** @type {HTMLElement} */ (fd).dataset.built;
       fd.querySelector('.rows')?.remove(); fd.querySelector('.more')?.remove();
-      fillForm(/** @type {HTMLDetailsElement} */ (fd), found[at], /** @type {number[]} */ (formsOfTokens(found[at], inMs.get(found[at]) ?? []).find(f => f.form === wantForm)?.indexes), w.token);
+      fillForm(/** @type {HTMLDetailsElement} */ (fd), found[at], /** @type {number[]} */ (formsOfTokens(found[at], inMs.get(found[at]) ?? []).find(f => fold(f.form) === fold(wantForm))?.indexes), w.token);
     }
     /** @type {HTMLDetailsElement} */ (fd).open = true;
     if (w.token) {

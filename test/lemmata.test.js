@@ -56,7 +56,8 @@ test('parseLemmata: lexical tokens only, grouped by lemma, interned', () => {
   assert.deepEqual(d.refs, ['1.1', '1.1.comment']);
   const e = d.lemmas.get('μῆνις');
   assert.equal(e.t.length, 3);
-  assert.deepEqual(lemmaForms(e), [{ form: 'μήνιδος', count: 1 }, { form: 'μῆνιν', count: 1 }, { form: 'Μῆνιν', count: 1 }].sort((a, b) => b.count - a.count || (a.form < b.form ? -1 : 1)));
+  // accents, breathings and case are ignored: Μῆνιν and μῆνιν are one form
+  assert.deepEqual(lemmaForms(e), [{ form: 'μῆνιν', count: 2 }, { form: 'μήνιδος', count: 1 }]);
 });
 
 test('alphabetical order ignores accents', () => {
