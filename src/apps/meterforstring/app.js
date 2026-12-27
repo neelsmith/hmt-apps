@@ -168,27 +168,56 @@
       return;
     }
     results = searchPassages(searchIndex(), query, scope()).filter(pk => versionOf(pk) === $('ms').value);
-    const groups = tokenGroups();
+    meterCache = new Map();
+    groups = slotGroups();
+    const placed = groups.filter(g => g.label);
     setAbout(results.length
-      ? `${plural(results.length, 'line', 'lines')} of the Iliad contain “${typed}”, in ${plural(groups.length, 'different word form', 'different word forms')}.`
+      ? `${plural(results.length, 'line', 'lines')} of the Iliad contain “${typed}”, at ${plural(placed.length, 'different metrical position', 'different metrical positions')}${groups.length > placed.length ? ', and some with no usable scansion' : ''}.`
       : `No line of the Iliad contains “${typed}”.`);
     renderList();
     $('page').replaceChildren(el('p', 'hint', results.length ? 'Choose a passage to see its page.' : ''));
     go(how);
   }
 
-  /** Matching passages (Iliad first, then scholia, in text order) grouped under their word tokens. */
-  function tokenGroups() {
+  /** @type {{label: string, items: {pk: string, token: string}[]}[]} */ let groups = [];
+  /** The meter of a line for a token, by passage and token (made once per search). @type {Map<string, ReturnType<typeof meterOf>>} */ let meterCache = new Map();
+
+  /** The numbers in a metrical range (`4.2–5.3`), for ordering: foot and syllable of each slot named. */
+  const slotNumbers = label => (label.match(/\d+/g) ?? []).map(Number);
+  const compareLabels = (a, b) => {
+    const x = slotNumbers(a), y = slotNumbers(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? -1) !== (y[i] ?? -1)) return (x[i] ?? -1) - (y[i] ?? -1);
+    return a < b ? -1 : a > b ? 1 : 0;
+  };
+
+  /**
+   * Matching lines grouped by the metrical range of the matching word (`4.2–5.3`), whatever the form: in metrical order, the lines with no usable scansion
+   * (label '') last.  A line with matching words at different positions is listed under each.
+   */
+  function slotGroups() {
     const ordered = groupByVersion(textIndex, results, [...versionLabels.keys()]).flatMap(g => g.list);
-    return groupByToken(searchIndex(), ordered, query);
+    const ix = searchIndex();
+    /** @type {Map<string, {pk: string, token: string}[]>} */ const by = new Map();
+    for (const pk of ordered) {
+      const entry = ix.byKey.get(pk);
+      if (!entry) continue;
+      const seen = new Set();
+      for (const p of entry.parts) for (const t of tokenMatches(p.text, query)) {
+        if (seen.has(t.token)) continue;
+        seen.add(t.token);
+        const label = meterOf(pk, t.token).meter?.label ?? '';
+        const list = by.get(label);
+        if (list) list.push({ pk, token: t.token }); else by.set(label, [{ pk, token: t.token }]);
+      }
+    }
+    return [...by].map(([label, items]) => ({ label, items })).sort((a, b) => (a.label === '') - (b.label === '') || compareLabels(a.label, b.label));
   }
 
-  /** Matching passages grouped under their word tokens, as folding blocks (closed, but for the one with the chosen passage, or the only one). */
+  /** Matching passages grouped by metrical range, as folding blocks (closed, but for the one with the chosen passage, or the only one). */
   function renderList() {
     const box = $('passages');
     box.textContent = '';
     if (!results.length) { box.appendChild(el('p', 'hint', 'No matches. Try fewer letters.')); return; }
-    const groups = tokenGroups();
     const tools = el('div', 'toktools');
     const open = el('button', 'btn', groups.length > EXPAND_LIMIT ? `Expand first ${EXPAND_LIMIT}` : 'Expand all');
     const shut = el('button', 'btn', 'Collapse all');
@@ -200,18 +229,16 @@
     for (const g of groups) {
       const d = tokenBlock(g);
       box.appendChild(d);
-      if (groups.length === 1 || (selPassage && g.keys.includes(selPassage))) { fillToken(d, g); d.open = true; }
+      if (groups.length === 1 || (selPassage && g.items.some(i => i.pk === selPassage))) { fillToken(d, g); d.open = true; }
     }
   }
 
-  /** A folding block for one word token; its passages are listed when it is first opened. */
+  /** A folding block for one metrical range; its passages are listed when it is first opened. */
   function tokenBlock(g) {
     const d = /** @type {HTMLDetailsElement} */ (el('details', 'tok'));
-    d.dataset.token = g.token;
+    d.dataset.label = g.label;
     const sum = el('summary');
-    const lm = el('span', 'lm', g.form);
-    lm.lang = 'grc';
-    sum.append(lm, el('span', 'n', ` (${g.keys.length.toLocaleString('en')})`));
+    sum.append(el('span', 'lm', g.label || 'No metrical position'), el('span', 'n', ` (${g.items.length.toLocaleString('en')})`));
     d.appendChild(sum);
     d.addEventListener('toggle', () => { if (d.open) fillToken(d, g); });
     return d;
@@ -227,14 +254,14 @@
     const more = el('button', 'btn more');
     more.type = 'button';
     const step = upTo => {
-      const end = Math.min(g.keys.length, upTo ?? shown + LIMIT);
-      for (; shown < end; shown++) rows.appendChild(rowFor(g.keys[shown], ix, g.token));
-      more.hidden = shown >= g.keys.length;
-      more.textContent = `Show more (${g.keys.length - shown} left)`;
+      const end = Math.min(g.items.length, upTo ?? shown + LIMIT);
+      for (; shown < end; shown++) rows.appendChild(rowFor(g.items[shown].pk, ix, g.items[shown].token));
+      more.hidden = shown >= g.items.length;
+      more.textContent = `Show more (${g.items.length - shown} left)`;
     };
     more.addEventListener('click', () => step());
     d.appendChild(more);
-    const at = selPassage ? g.keys.indexOf(selPassage) : -1;     // the chosen passage must be listed, however far down
+    const at = selPassage ? g.items.findIndex(i => i.pk === selPassage) : -1;     // the chosen passage must be listed, however far down
     step(at >= 0 ? Math.max(LIMIT, at + 1) : undefined);
   }
 
@@ -243,6 +270,13 @@
    * @returns {{meter: ReturnType<typeof meterForMatches>, reason: string}}
    */
   function meterOf(pk, token) {
+    const ck = `${pk}|${token ?? ''}`;
+    let m = meterCache.get(ck);
+    if (!m) meterCache.set(ck, m = computeMeter(pk, token));
+    return m;
+  }
+
+  function computeMeter(pk, token) {
     const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(pk);
     const version = m && ctsVersionOf(m[1]);
     if (!m || !version) return { meter: null, reason: '' };
