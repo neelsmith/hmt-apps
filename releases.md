@@ -3,7 +3,13 @@
 ## Repository version tag
 
 
-Current version:  **0.33.0**
+Current version:  **0.34.0**
+
+**0.34.0**, *?*:
+
+
+- new app `metersurvey.html`
+
 
 **0.33.0**, *Dec. 27, 2026*:
 

@@ -2632,6 +2632,31 @@ function foldWithMap(text) {
 const fold = text => foldWithMap(text).folded.trim();
 
 /**
+ * Items grouped under their forms, ignoring accents, breathings, case and punctuation (see `fold`): "Μῆνιν", "μῆνιν" and "μηνιν" are one form.
+ * Each group is named by its most frequent written spelling (a lower-case one, then the alphabetically first, if equally frequent).  Groups
+ * are in order of size, then alphabetical by folded form.
+ * @template T
+ * @param {T[]} items
+ * @param {(item: T) => string} textOf  The written form of an item.
+ * @returns {{form: string, folded: string, items: T[]}[]}
+ */
+function groupForms(items, textOf) {
+  /** @type {Map<string, {spellings: Map<string, number>, items: T[]}>} */ const m = new Map();
+  for (const it of items) {
+    const text = textOf(it);
+    const key = fold(text) || text;
+    let g = m.get(key);
+    if (!g) m.set(key, g = { spellings: new Map(), items: [] });
+    g.items.push(it);
+    g.spellings.set(text, (g.spellings.get(text) ?? 0) + 1);
+  }
+  return [...m].map(([folded, g]) => ({
+    form: [...g.spellings].sort((a, b) => b[1] - a[1] || Number(a[0] !== a[0].toLowerCase()) - Number(b[0] !== b[0].toLowerCase()) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))[0][0],
+    folded, items: g.items,
+  })).sort((a, b) => b.items.length - a.items.length || (a.folded < b.folded ? -1 : a.folded > b.folded ? 1 : 0));
+}
+
+/**
  * The query as it is compared: folded, trimmed.
  * @param {string} input
  */
@@ -4288,14 +4313,13 @@ function orderOccurrences(d, e, versionOrder) {
 }
 
 /**
- * The distinct written forms of a lemma's tokens, most frequent first.
+ * The distinct forms of a lemma's tokens, most frequent first.  Accents, breathings and case are ignored (`groupForms`): each form is
+ * named by its most frequent spelling.
  * @param {LemmaEntry} e
  * @returns {{form: string, count: number}[]}
  */
 function lemmaForms(e) {
-  const m = new Map();
-  for (const t of e.t) m.set(t, (m.get(t) ?? 0) + 1);
-  return [...m].map(([form, count]) => ({ form, count })).sort((a, b) => b.count - a.count || (a.form < b.form ? -1 : 1));
+  return groupForms(e.t, t => t).map(g => ({ form: g.form, count: g.items.length }));
 }
 
 // ---------------------------------------------------------------------------
@@ -4409,6 +4433,7 @@ function parseLemmaHash(hash) {
  */
 
 
+
 /**
  * The indexes in `d.versions` (token-level version URNs) of the *Iliad* text of one manuscript.
  * @param {{versions: string[]}} d  Lemmatization data (`LemmaData`).
@@ -4437,19 +4462,14 @@ function tokensInVersions(e, versionIx) {
 }
 
 /**
- * The distinct written forms among some tokens of a lemma, most frequent first (then alphabetical), each with the indexes of its tokens.
+ * The distinct forms among some tokens of a lemma, most frequent first, each with the indexes of its tokens.  Accents, breathings and case are
+ * ignored (`groupForms`); a form is named by its most frequent spelling.
  * @param {{t: string[]}} e  A `LemmaEntry`.
  * @param {number[]} indexes  Indexes of tokens of `e`.
  * @returns {{form: string, indexes: number[]}[]}
  */
 function formsOfTokens(e, indexes) {
-  /** @type {Map<string, number[]>} */ const m = new Map();
-  for (const i of indexes) {
-    const list = m.get(e.t[i]);
-    if (list) list.push(i); else m.set(e.t[i], [i]);
-  }
-  return [...m].map(([form, list]) => ({ form, indexes: list }))
-    .sort((a, b) => b.indexes.length - a.indexes.length || (a.form < b.form ? -1 : a.form > b.form ? 1 : 0));
+  return groupForms(indexes, i => e.t[i]).map(g => ({ form: g.form, indexes: g.items }));
 }
 
 /**
@@ -5243,7 +5263,7 @@ if (typeof document !== 'undefined') {
       fd.appendChild(sum);
       fd.addEventListener('toggle', () => { if (fd.open) fillForm(fd, entry, f.indexes); });
       forms.appendChild(fd);
-      if (all.length === 1 || f.form === wantForm) { fillForm(fd, entry, f.indexes); fd.open = true; }
+      if (all.length === 1 || (wantForm && fold(f.form) === fold(wantForm))) { fillForm(fd, entry, f.indexes); fd.open = true; }
     }
   }
 
@@ -5461,12 +5481,12 @@ if (typeof document !== 'undefined') {
     if (w.token && !wantForm) wantForm = found[at].t[(inMs.get(found[at]) ?? []).find(i => occurrenceOf(/** @type {LemmaData} */ (lemmata), found[at], i).tokenUrn === w.token) ?? -1] ?? '';
     fillLemma(d, found[at], wantForm);
     d.open = true;
-    const fd = [...d.querySelectorAll('details.tok')].find(x => /** @type {HTMLElement} */ (x).dataset.form === wantForm);
+    const fd = [...d.querySelectorAll('details.tok')].find(x => /** @type {HTMLElement} */ (x).dataset.form !== undefined && fold(/** @type {HTMLElement} */ (x).dataset.form) === fold(wantForm));
     if (!fd) return;
     if (w.token) {
       delete /** @type {HTMLElement} */ (fd).dataset.built;
       fd.querySelector('.rows')?.remove(); fd.querySelector('.more')?.remove();
-      fillForm(/** @type {HTMLDetailsElement} */ (fd), found[at], /** @type {number[]} */ (formsOfTokens(found[at], inMs.get(found[at]) ?? []).find(f => f.form === wantForm)?.indexes), w.token);
+      fillForm(/** @type {HTMLDetailsElement} */ (fd), found[at], /** @type {number[]} */ (formsOfTokens(found[at], inMs.get(found[at]) ?? []).find(f => fold(f.form) === fold(wantForm))?.indexes), w.token);
     }
     /** @type {HTMLDetailsElement} */ (fd).open = true;
     if (w.token) {

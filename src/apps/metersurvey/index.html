@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Meter survey</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --cur: #f3ecdc;
+    --hit: #ffe27a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --cur: #2c2822;
+            --hit: #7a5f00; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  a { color: var(--accent); }
+  button, select, input { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: .25rem .65rem; }
+  .btn:hover { border-color: var(--accent); }
+  select, input[type=search] { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); padding: .3rem .5rem; min-width: 0; }
+
+  #controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  .group { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+  #q { width: 10rem; max-width: 100%; font-size: 1.1rem; }
+  .hit { background: var(--hit); border-radius: 3px; color: inherit; padding: 0 .05em; }
+  .row .snip .hit { color: var(--fg); }
+  .go { font-weight: 600; }
+  #about { flex: 1 1 100%; color: var(--muted); font-size: .875rem; margin: 0; }
+
+
+
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  @media (max-width: 48rem) {
+    header, #controls { padding-left: .75rem; padding-right: .75rem; }
+    #q { width: 100%; }
+    .group.query { flex: 1 1 100%; }
+    .group.menu { flex: 1 1 100%; }
+  }
+  #passages .vh { font-size: 1.0625rem; color: var(--fg); position: sticky; top: 0; background: var(--bg); padding: .25rem 0; margin-top: .5rem; }
+  #passages .vh .n { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+  .chartsec { border-bottom: 1px solid var(--line); padding: .5rem 1rem .25rem; }
+  .chartsec h2 { font-size: 1rem; margin: 0 0 .15rem; }
+  .chartsec .note { color: var(--muted); font-size: .875rem; margin: 0 0 .25rem; }
+  .chartsec .note label { white-space: nowrap; }
+  #topn { width: 4.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); padding: .2rem .4rem; }
+  .chart { overflow-x: auto; padding-bottom: .25rem; }
+  .chart svg { display: block; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .axis text, .chart .val { fill: var(--muted); font-size: 11px; font-family: system-ui, sans-serif; }
+  .chart .tick { fill: var(--fg); font-size: 12px; font-family: system-ui, sans-serif; }
+  .chart .tick.grc { font-family: "Times New Roman", "Noto Serif", serif; }
+  .chart .bar { fill: var(--accent); opacity: .55; }
+  .chart .barg.pick { cursor: pointer; }
+  .chart .barg.pick:hover .bar { opacity: .8; }
+  .chart .barg:focus-visible { outline: none; }
+  .chart .barg:focus-visible .bar { stroke: var(--focus); stroke-width: 2; opacity: .8; }
+  .chart .barg.on .bar { opacity: 1; stroke: var(--fg); stroke-width: 1.5; }
+  .chart .barg.on .tick { font-weight: 700; }
+  .chart .lemma-bar { fill: var(--focus); }
+  body { display: block; height: auto; }
+  html { height: auto; }
+  #main { height: 85vh; min-height: 24rem; border-top: 1px solid var(--line); }
+  .row .snip.fulltext { white-space: normal; overflow: visible; text-overflow: clip; font-size: 1rem; color: var(--fg); line-height: 1.5; }
+  .row .meter { font-size: 1rem; color: var(--fg); white-space: normal; overflow: visible; word-spacing: .1em; line-height: 1.5; }
+  .row .meter .hit { padding: 0 .05em; }
+  .sc-syl.hit { background: var(--hit); border-radius: 3px; }
+  .hit { background: var(--hit); border-radius: 3px; color: inherit; padding: 0 .05em; }
+  .row .snip .hit { color: var(--fg); }
+  .row .ref .slots { font-weight: 700; color: var(--fg); }
+  .row .nometer { font-size: .8125rem; color: var(--muted); }
+  details.tok { border-bottom: 1px solid var(--line); }
+  details.tok > summary { cursor: pointer; padding: .4rem .25rem; }
+  details.tok > summary .lm { font-size: 1.0625rem; }
+  details.tok > summary .n { font-size: .8125rem; color: var(--muted); }
+  #passages .vh { font-size: 1.0625rem; color: var(--fg); padding: .25rem 0; }
+  #passages .vh .n { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+  .show-caes { font-size: .875rem; }
+  #loadlem { padding: .4rem 1rem; font-size: .875rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+  #loadlem progress { width: 12rem; vertical-align: middle; accent-color: var(--accent); }
+  #loadlem.fail { color: var(--err); }
+</style>
+<!-- @inline-style src/page-view.css -->
+<!-- @inline-style src/page-text.css -->
+<!-- @inline-style src/scan-view.css -->
+</head>
+<body>
+<header>
+  <h1>Meter survey</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/metersurvey/">Docs</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load a saved copy of the release (<code>hmt-current.cex</code>) or of the lemmatization data (<code>lemmata-current.cex</code>) instead: drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain" multiple>.</p>
+</div>
+
+<form id="controls" autocomplete="off">
+  <label class="group">Manuscript <select id="ms" disabled aria-label="Manuscript to survey"></select></label>
+  <label class="group show-caes"><input type="checkbox" id="show-caes"> Show caesura markers in scanned lines (‖ main caesura, | bucolic diaeresis)</label>
+  <p id="about">How often do words begin at each metrical slot of the scanned lines of the <em>Iliad</em>, in one manuscript at a time (chosen from those that have at least one scanned line)? Click a bar to see the lemmata of the words that begin at that slot, and a lemma to see its words.</p>
+</form>
+
+<div id="loadlem" hidden></div>
+
+<section class="chartsec" id="wordsec" aria-label="Words beginning at each metrical slot" hidden>
+  <h2>Words beginning at each metrical slot</h2>
+  <p class="note" id="wordnote"></p>
+  <div class="chart" id="wordchart" role="group" aria-label="Bar chart: metrical slots and how many words begin at each"></div>
+</section>
+
+<section class="chartsec" id="lemsec" aria-label="Lemmata of the words beginning at the chosen slot" hidden>
+  <h2 id="lemhead"></h2>
+  <p class="note" id="lemnote"></p>
+  <div class="chart" id="lemchart" role="group" aria-label="Bar chart: lemmata and how many words begin at the slot"></div>
+</section>
+
+<div id="main" hidden>
+  <section id="passages" aria-label="Words of the chosen lemma"><p class="hint">Click a lemma to list its words.</p></section>
+  <section id="page" aria-label="Page"><p class="hint">Choose a passage to see its page.</p></section>
+</div>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/text-marks.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/images.js -->
+<!-- @inline src/codices.js -->
+<!-- @inline src/iliad-scholia.js -->
+<!-- @inline src/propernames.js -->
+<!-- @inline src/page-view.js -->
+<!-- @inline src/stringsearch.js -->
+<!-- @inline src/stringcounter.js -->
+<!-- @inline src/hexameter.js -->
+<!-- @inline src/scansion-data.js -->
+<!-- @inline src/tokenize.js -->
+<!-- @inline src/metrical-slots.js -->
+<!-- @inline src/meter-for-string.js -->
+<!-- @inline src/string-for-meter.js -->
+<!-- @inline src/scan-view.js -->
+<!-- @inline src/lemmata.js -->
+<!-- @inline src/meter-for-lemma.js -->
+<!-- @inline src/meter-survey.js -->
+<!-- @inline src/code-spans.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/metersurvey/app.js -->
+</body>
+</html>
