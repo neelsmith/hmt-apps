@@ -1,0 +1,28 @@
+---
+title: "Sources and acknowledgments"
+---
+
+Building a release
+
+https://neelsmith.github.io/hmt-apps/archive.html
+
+## Core data
+- two HMT repos (archive, authlists )
+
+ack 100s of contributors
+
+## Scansion
+
+- metrical scansion resolved. Ack to python source that was "crafted"
+Hope Ranker
+(epilanthanomai)
+https://github.com/epilanthanomai/hexameter
+
+## LSJ
+
+- LSJ < Chris < Perseus
+
+## Lemmatization
+
+
+- lemmatization from a Python nb using PJB models

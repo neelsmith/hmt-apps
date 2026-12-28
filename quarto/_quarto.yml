@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.34.0"
+version: "0.35.0"
 metadata:
   date: today
   
@@ -27,7 +27,7 @@ website:
     search: true
     left:
       - text: "About" 
-        file: about.qmd
+        file: about/index.qmd
       - text: "Starting points"
         file: start/index.qmd
       - text: "The apps"

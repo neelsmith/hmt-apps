@@ -3,11 +3,12 @@
 ## Repository version tag
 
 
-Current version:  **0.34.1**
+Current version:  **0.35.0**
 
 
-**0.34.1**, *?*:
+**0.35.0**, *?*:
 
+- new app `hmtlex.html`
 - group results by metrical pattern in `meterforstring.html`
 
 **0.34.0**, *Dec. 27, 2026*:
