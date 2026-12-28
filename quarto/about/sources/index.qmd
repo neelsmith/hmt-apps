@@ -7,6 +7,7 @@ Building a release
 https://neelsmith.github.io/hmt-apps/archive.html
 
 ## Core data
+
 - two HMT repos (archive, authlists )
 
 ack 100s of contributors

@@ -32,7 +32,7 @@ website:
         file: start/index.qmd
       - text: "The apps"
         file: apps/index.qmd
-      - text: "Links"
+      - text: "Linking"
         file: links/index.qmd        
       - text: "Docs"
         file: docs/index.qmd
@@ -110,3 +110,8 @@ website:
           - docs/collectiondocumenter/index.qmd
           - docs/hexametergrid/index.qmd
           - docs/metricalslot/index.qmd
+
+      - title: "About"
+        contents:
+          - about/index.qmd
+          - about/sources/index.qmd

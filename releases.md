@@ -883,6 +883,10 @@ Current version:  **0.35.0**
 **0.1.0**, *Dec. 17, 2026*: initial release.
 
 
+### `hmtlex.html`
+
+**0.1.0**, *?*: initial release.
+
 
 
 ## Specialized apps
