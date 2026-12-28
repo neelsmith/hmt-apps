@@ -17,7 +17,7 @@ This fundamental decision about how to distribute its work is epitomized in the 
 
 ## Published releases of HMT data sets
 
-The single-file publication of a HMT data release is draws on multiple sources
+More about how [the single-file publication of a HMT data release](./sources/) is built, with acknowledgments to contributors.
 
 
 ## "Two-coffee apps"
