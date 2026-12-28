@@ -54,4 +54,4 @@ Throughout the HMT archive, texts are related to physical artifacts documented b
 
 ## Automated linking
 
-See more about [links](../links/)
+See more about [linking across apps](../links/).

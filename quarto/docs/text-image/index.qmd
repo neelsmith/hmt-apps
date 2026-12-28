@@ -1,10 +1,10 @@
 ---
-title: "`iliad-scholia-image`"
+title: "`text-image`"
 ---
 
 *Human-written docs not yet available.*
 
-# iliad-scholia-image.html — *Iliad* + scholia reader, with images
+text-image.html — text reader, with images
 
 ## Summary
 
