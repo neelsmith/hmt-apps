@@ -7,7 +7,11 @@
   const n = x => x.toLocaleString('en');
   const plural = (x, one, many) => `${n(x)} ${x === 1 ? one : many}`;
 
-  /** @type {ScholiaCheck | null} */ let result = null;
+  /** @type {ScholiaCheck | null} */ let result = null;     // the scholia of the manuscript chosen (all of them for "all")
+  /** @type {ScholiaCheck | null} */ let full = null;
+  /** @type {Map<string, string>} */ let codexOf = new Map();
+  let ms = '';             // collection URN of the manuscript chosen, "" for all
+  /** @type {{urn: string, label: string}[]} */ let msList = [];
   let current = 1;   // the book shown: 1-24, or 0 for "no book"
 
   /** @param {string} tag @param {string} [cls] @param {string} [text] */
@@ -101,6 +105,25 @@
   // --- books ------------------------------------------------------------------------
 
   /** @type {Map<number, BookErrorPage[]>} */ let errorPages = new Map();
+  const pagesOf = b => (errorPages.get(b) ?? []).filter(x => !ms || x.codexUrn === ms);
+  /** The errors of a book for the manuscript chosen: scholia without a DSE record, DSE records for lines the text lacks, DSE records for scholia the editions lack. */
+  function errorsOf(b) {
+    const d = slot(b);
+    const pages = pagesOf(b);
+    const scholia = d ? d.scholia.length : 0;
+    const records = pages.reduce((a, x) => a + x.records, 0);
+    const unknown = pages.reduce((a, x) => a + x.unknownScholia, 0);
+    return { scholia, records, unknown, total: scholia + records + unknown };
+  }
+  /** The check with a "no book" entry if its pages have errors there. @param {ScholiaCheck} r */
+  function withNoBook(r) {
+    return !r.books.some(x => x.book === 0) && pagesOf(0).length ? { ...r, books: [...r.books, { book: 0, scholia: [] }] } : r;
+  }
+  const breakdown = e => [
+    e.scholia ? plural(e.scholia, 'scholion without a DSE record', 'scholia without a DSE record') : '',
+    e.records ? plural(e.records, 'DSE record for a line not in the text', 'DSE records for lines not in the text') : '',
+    e.unknown ? plural(e.unknown, 'scholion that a DSE record names but the editions lack', 'scholia that DSE records name but the editions lack') : '',
+  ].filter(Boolean).join('; ');
 
   const bookName = b => b === 0 ? 'no book' : `book ${b}`;
   const slot = b => result.books.find(x => x.book === b);
@@ -120,10 +143,11 @@
       const btn = el('button');
       btn.type = 'button';
       btn.dataset.book = String(b.book);
-      btn.title = `${plural(b.scholia.length, 'scholion', 'scholia')} on ${bookName(b.book)}`;
+      const e = errorsOf(b.book);
+      btn.title = e.total ? `${plural(e.total, 'error', 'errors')} in ${bookName(b.book)}: ${breakdown(e)}` : `No errors in ${bookName(b.book)}`;
       btn.appendChild(el('span', '', b.book === 0 ? '—' : String(b.book)));
-      btn.appendChild(el('span', 'n', n(b.scholia.length)));
-      if (!b.scholia.length) btn.classList.add('zero');
+      btn.appendChild(el('span', 'n', n(e.total)));
+      if (!e.total) btn.classList.add('zero');
       li.appendChild(btn);
       ul.appendChild(li);
     }
@@ -138,8 +162,9 @@
     hidePop();
     for (const btn of $('books').querySelectorAll('button')) btn.setAttribute('aria-current', String(Number(btn.dataset.book) === b));
     $('book-title').textContent = b === 0 ? 'Scholia the index does not place in a book' : `Scholia on book ${b} of the Iliad`;
-    $('book-badge').className = `badge ${data.scholia.length ? 'warn' : 'ok'}`;
-    $('book-badge').textContent = data.scholia.length ? plural(data.scholia.length, 'scholion', 'scholia') : 'OK, none';
+    const err = errorsOf(b);
+    $('book-badge').className = `badge ${err.total ? 'warn' : 'ok'}`;
+    $('book-badge').textContent = err.total ? `${plural(err.total, 'error', 'errors')}: ${breakdown(err)}` : 'OK, none';
     const order = result.books.map(x => x.book), i = order.indexOf(b);
     $('prev').disabled = i <= 0;
     $('next').disabled = i >= order.length - 1;
@@ -172,7 +197,7 @@
       groups.appendChild(g);
     }
     // manuscript pages with errors in this book, each linked to the manuscripts app
-    const ep = errorPages.get(b) ?? [];
+    const ep = pagesOf(b);
     if (b !== 0 || ep.length) {
       const sec = el('section', 'vgroup');
       const h = el('h3', '', b === 0 ? 'Manuscript pages with errors in scholia that have no book ' : `Manuscript pages with errors in book ${b} `);
@@ -194,9 +219,9 @@
       sec.appendChild(chips);
       groups.appendChild(sec);
     }
-    const q = `?book=${b === 0 ? 'none' : b}`;
+    const q = formatQuery({ book: b === 0 ? 'none' : b, ms: ms || null });
     if (push !== undefined && location.search !== q) (push ? history.pushState : history.replaceState).call(history, null, '', q);
-    document.title = `Scholia without DSE records – ${bookName(b)}`;
+    document.title = `Scholia without DSE records – ${bookName(b)}${ms ? ` – ${msList.find(m => m.urn === ms)?.label ?? ms}` : ''}`;
   }
 
   function bookFromAddress() {
@@ -212,27 +237,60 @@
   });
   $('prev').addEventListener('click', () => step(-1));
   $('next').addEventListener('click', () => step(1));
-  window.addEventListener('popstate', () => { if (result) show(bookFromAddress() ?? 1); });
+  window.addEventListener('popstate', () => { if (result) { const w = msFromAddress(); if (w !== ms) { $('ms').value = w; limit(w); } show(bookFromAddress() ?? 1); } });
+
+  function msFromAddress() {
+    const v = readParams(location.search, ['ms']).ms;
+    return v && msList.some(m => m.urn === v) ? v : '';
+  }
+
+  /** The line above the books: what the manuscript chosen has. */
+  function intro() {
+    const which = ms ? `of ${msList.find(m => m.urn === ms)?.label ?? ms}` : '';
+    $('intro').textContent = !full.versions
+      ? 'This release has no edition of scholia.'
+      : ms
+        ? `${plural(result.missing, 'scholion', 'scholia')} ${which} ${result.missing === 1 ? 'has' : 'have'} no DSE record (${plural(full.missing, 'scholion', 'scholia')} of all manuscripts). Choose a book of the Iliad, or step through the books.`
+        : `${plural(full.missing, 'scholion', 'scholia')} of the ${plural(full.passages, 'scholion', 'scholia')} in the editions (${plural(full.versions, 'version', 'versions')}) ${full.missing === 1 ? 'has' : 'have'} no DSE record. Choose a book of the Iliad, or step through the books.`;
+  }
+
+  /** Limit the report to one manuscript ("" for all) and show it again. @param {string} urn @param {boolean} [push] */
+  function limit(urn, push) {
+    ms = urn;
+    result = withNoBook(limitToCodex(full, ms, codexOf));
+    renderNav();
+    intro();
+    show(slot(current) ? current : 1, push);
+  }
+  $('ms').addEventListener('change', e => limit(/** @type {HTMLSelectElement} */ (e.target).value, true));
 
   // --- the release -------------------------------------------------------------------
 
   function start(rel) {
-    result = scholiaMissingByBook(rel);
+    full = scholiaMissingByBook(rel);
+    codexOf = codexOfScholiaVersions(rel);
     errorPages = errorPagesByBook(rel);
+    const withPages = new Set([...errorPages.values()].flat().map(x => x.codexUrn));
+    msList = codices(rel).filter(c => [...codexOf.values()].includes(c.urn) || withPages.has(c.urn)).map(c => ({ urn: c.urn, label: c.label }));
+    const menu = $('ms');
+    menu.textContent = '';
+    for (const [value, text] of [['', 'All manuscripts'], ...msList.map(m => [m.urn, m.label])]) { const o = document.createElement('option'); o.value = value; o.textContent = text; menu.appendChild(o); }
+    $('ms').closest('.controls').hidden = msList.length < 2;
+    ms = msFromAddress();
+    menu.value = ms;
+    result = withNoBook(limitToCodex(full, ms, codexOf));
     $('drop').hidden = true;
     $('report').hidden = false;
     renderNav();
-    $('intro').textContent = result.versions
-      ? `${plural(result.missing, 'scholion', 'scholia')} of the ${plural(result.passages, 'scholion', 'scholia')} in the editions (${plural(result.versions, 'version', 'versions')}) ${result.missing === 1 ? 'has' : 'have'} no DSE record. Choose a book of the Iliad, or step through the books.`
-      : 'This release has no edition of scholia.';
+    intro();
     const warnings = [];
-    if (!result.dse) warnings.push('The release has no DSE records, so every scholion is listed.');
-    if (!result.commentary) warnings.push('The release has no index of scholia to Iliad passages, so no scholion can be placed in a book.');
+    if (!full.dse) warnings.push('The release has no DSE records, so every scholion is listed.');
+    if (!full.commentary) warnings.push('The release has no index of scholia to Iliad passages, so no scholion can be placed in a book.');
     $('warning').hidden = warnings.length === 0;
     $('warning').textContent = warnings.join(' ');
     const first = result.books.find(b => b.scholia.length)?.book ?? 1;
     show(bookFromAddress() ?? first, false);
-    setStatus(`${rel.library.name}: ${result.missing ? plural(result.missing, 'scholion', 'scholia') + ' without a DSE record' : 'every scholion has a DSE record'}`);
+    setStatus(`${rel.library.name}: ${full.missing ? plural(full.missing, 'scholion', 'scholia') + ' without a DSE record' : 'every scholion has a DSE record'}`);
   }
 
   function showProblem(msg) {

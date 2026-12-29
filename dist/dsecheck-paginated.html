@@ -2350,6 +2350,55 @@ function scholiaMissingByBook(release) {
 }
 
 /**
+ * The manuscript each version of scholia belongs to, as the collection URN of a codex of the release.  A version belongs to the codex
+ * whose pages the DSE records for its passages are on (the commonest, if there are several); a version with no DSE record belongs to the
+ * codex whose id begins its siglum (`msAint` in `urn:cts:greekLit:tlg5026.msAint.hmt:` is in `msA`; the longest id wins); otherwise it belongs to none.
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {Map<string, string>}  Version URN to codex URN; versions with no manuscript are absent.
+ */
+function codexOfScholiaVersions(release) {
+  const list = codices(release);
+  /** @type {Map<string, string>} */ const codexOfPage = new Map();
+  for (const c of list) for (const p of c.pages) codexOfPage.set(p.urn, c.urn);
+  /** @type {Map<string, Map<string, number>>} */ const votes = new Map();
+  for (const r of release.relationSets().find(x => x.urn === DSE_URN)?.rows ?? []) {
+    const v = ctsVersionOf((r.passage ?? '').trim());
+    const codex = codexOfPage.get((r.surface ?? '').trim());
+    if (!v || !codex || !SCH_VERSION.test(v)) continue;
+    const m = votes.get(v) ?? new Map();
+    m.set(codex, (m.get(codex) ?? 0) + 1);
+    votes.set(v, m);
+  }
+  const idOf = (/** @type {string} */ urn) => (urn.split(':')[3] ?? '').split('.')[0].replace(/pages$/, '');
+  /** @type {Map<string, string>} */ const out = new Map();
+  const versions = new Set(release.ctsCatalog().map(c => ctsVersionOf(c.urn) ?? c.urn).filter(v => SCH_VERSION.test(v)));
+  for (const v of versions) {
+    const m = votes.get(v);
+    if (m) { out.set(v, [...m].sort((a, b) => b[1] - a[1])[0][0]); continue; }
+    const siglum = /^urn:cts:[^:]+:tlg5026\.([^.:]+)\./.exec(v)?.[1] ?? '';
+    const best = list.filter(c => idOf(c.urn) && siglum.startsWith(idOf(c.urn))).sort((a, b) => idOf(b.urn).length - idOf(a.urn).length)[0];
+    if (best) out.set(v, best.urn);
+  }
+  return out;
+}
+
+/**
+ * The result of `scholiaMissingByBook` limited to the scholia of one manuscript.  The book buttons keep all of books 1 to 24; the "no book"
+ * entry stays only if some scholion of the manuscript has it.
+ * @param {ReturnType<typeof scholiaMissingByBook>} check
+ * @param {Map<string, string>} codexOf  From `codexOfScholiaVersions`.
+ * @param {string} codex  Codex URN; "" for all manuscripts (the check as it is).
+ */
+function limitToCodex(check, codex, codexOf) {
+  if (!codex) return check;
+  const books = check.books.map(b => ({ book: b.book, scholia: b.scholia.filter(s => codexOf.get(s.version) === codex) }));
+  if (books.length && books[books.length - 1].book === 0 && !books[books.length - 1].scholia.length) books.pop();
+  const urns = new Set(books.flatMap(b => b.scholia.map(s => s.urn)));
+  const versions = new Set([...urns].map(u => u.slice(0, u.lastIndexOf(':') + 1)));
+  return { ...check, books, missing: urns.size, versions: versions.size };
+}
+
+/**
  * Where the DSE puts *Iliad* lines, and the codex pages.
  * @param {import('./hmt-release.js').HmtRelease} release
  */
@@ -2382,10 +2431,10 @@ function pageIndex(release) {
   };
 
   // codex order of the pages, and their labels
-  /** @type {Map<string, {order: number, label: string, codex: string}>} */
+  /** @type {Map<string, {order: number, label: string, codex: string, codexUrn: string}>} */
   const known = new Map();
   let order = 0;
-  for (const codex of codices(release)) for (const p of codex.pages) known.set(p.urn, { order: order++, label: p.short, codex: codex.label });
+  for (const codex of codices(release)) for (const p of codex.pages) known.set(p.urn, { order: order++, label: p.short, codex: codex.label, codexUrn: codex.urn });
   const labelOf = (/** @type {string} */ urn) => known.get(urn)?.label ?? urn.slice(urn.lastIndexOf(':') + 1);
   return { surfaces, pagesOf, known, labelOf };
 }
@@ -2456,6 +2505,7 @@ function scholiaMissingByPage(release) {
  * @property {string} label     Short label of the page.
  * @property {string} codex     Label of its codex.
  * @property {number} scholia   Scholia no DSE record names that comment on *Iliad* lines of the book that the DSE puts on this page.
+ * @property {string} codexUrn  Collection URN of that codex ("" if none).
  * @property {number} records   DSE records on this page for *Iliad* lines of the book that the text does not have.
  * @property {number} unknownScholia  Scholia on this page that DSE records name but the text editions do not have, put in the book of
  *   their own number (the commentary index cannot place a scholion the editions lack).
@@ -2499,7 +2549,7 @@ function errorPagesByBook(release) {
   /** @type {Map<number, BookErrorPage[]>} */
   const out = new Map();
   for (const [b, pages] of acc) {
-    const list = [...pages].map(([page, e]) => ({ page, label: labelOf(page), codex: known.get(page)?.codex ?? '', scholia: e.scholia.size, records: e.records, unknownScholia: e.unknownScholia }));
+    const list = [...pages].map(([page, e]) => ({ page, label: labelOf(page), codex: known.get(page)?.codex ?? '', codexUrn: known.get(page)?.codexUrn ?? '', scholia: e.scholia.size, records: e.records, unknownScholia: e.unknownScholia }));
     list.sort((x, y) => {
       const a = known.get(x.page)?.order ?? Infinity, c = known.get(y.page)?.order ?? Infinity;
       return a === c ? x.page.localeCompare(y.page, 'en', { numeric: true }) : a - c;

@@ -60,6 +60,8 @@
   .more { margin: .25rem 0 .5rem; }
   footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
   @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+  .controls { margin: .5rem 0; }
+  .controls select { font: inherit; padding: .2rem .4rem; max-width: 100%; }
 </style>
 </head>
 <body>
@@ -75,6 +77,7 @@
 </div>
 
 <main id="report" hidden>
+  <div class="controls"><label>Manuscript <select id="ms"></select></label></div>
   <p id="intro"></p>
   <p class="note" id="warning" hidden></p>
   <ul id="books" aria-label="Books of the Iliad"></ul>

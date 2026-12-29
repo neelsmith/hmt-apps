@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseRelease } from '../src/hmt-release.js';
-import { scholiaMissingByBook, scholiaMissingByPage, errorPagesByBook, unknownLinesByPage, bookOfRef } from '../src/scholia-check.js';
+import { scholiaMissingByBook, scholiaMissingByPage, errorPagesByBook, unknownLinesByPage, bookOfRef, codexOfScholiaVersions, limitToCodex } from '../src/scholia-check.js';
 
 const T = 'urn:cts:greekLit:tlg0012.tlg001';
 const S = 'urn:cts:greekLit:tlg5026';
@@ -147,4 +147,26 @@ test('errorPagesByBook: pages with errors in each book of the Iliad', () => {
   // scholia 9.9 and 8.8 are not in the editions: a DSE record names each, so each is an error on its page, in the book of its own number
   assert.deepEqual(r.get(9).map(p => [p.page, p.scholia, p.records, p.unknownScholia]), [['urn:cite2:hmt:msA.v1:12r', 0, 0, 1]]);
   assert.deepEqual(r.get(8).map(p => [p.page, p.scholia, p.records, p.unknownScholia]), [['urn:cite2:hmt:msA.v1:7v', 0, 0, 1]]);
+});
+
+test('limitToCodex: the scholia of one manuscript; "all" is the check itself; the no-book entry goes if it is empty', () => {
+  const a = { version: `${S}.msA.hmt:`, urn: `${S}.msA.hmt:1.1`, ref: '1.1' };
+  const b = { version: `${S}.msB.hmt:`, urn: `${S}.msB.hmt:1.2`, ref: '1.2' };
+  const check = { dse: true, commentary: true, versions: 2, passages: 10, missing: 3, books: [{ book: 1, scholia: [a, b] }, { book: 2, scholia: [b] }, { book: 0, scholia: [b] }] };
+  const codexOf = new Map([[a.version, 'urn:cite2:hmt:msA.v1:'], [b.version, 'urn:cite2:hmt:msB.v1:']]);
+  assert.equal(limitToCodex(check, '', codexOf), check);
+  const onlyA = limitToCodex(/** @type {any} */ (check), 'urn:cite2:hmt:msA.v1:', codexOf);
+  assert.deepEqual(onlyA.books.map(x => [x.book, x.scholia.length]), [[1, 1], [2, 0]]);
+  assert.equal(onlyA.missing, 1);
+  const onlyB = limitToCodex(/** @type {any} */ (check), 'urn:cite2:hmt:msB.v1:', codexOf);
+  assert.deepEqual(onlyB.books.map(x => [x.book, x.scholia.length]), [[1, 1], [2, 1], [0, 1]]);
+  assert.equal(onlyB.missing, 1);
+});
+
+test('codexOfScholiaVersions: the current release (if present): each version of scholia is in its codex', { skip: !existsSync(REAL) }, () => {
+  const rel = parseRelease(readFileSync(REAL, 'utf8'));
+  const m = codexOfScholiaVersions(rel);
+  assert.equal(m.get(`${S}.msA.hmt:`), 'urn:cite2:hmt:msA.v1:');
+  assert.equal(m.get(`${S}.msAint.hmt:`), 'urn:cite2:hmt:msA.v1:');
+  assert.equal(m.get(`${S}.msB.hmt:`), 'urn:cite2:hmt:msB.v1:');
 });

@@ -3,7 +3,12 @@
 ## Repository version tag
 
 
-Current version:  **0.35.0**
+Current version:  **0.35.1**
+
+
+**0.35.1**, *?*:
+
+- adds option to filter content in `dsecheck-books.html`
 
 
 **0.35.0**, *Dec. 29, 2026*:
@@ -717,6 +722,11 @@ Current version:  **0.35.0**
 
 
 ### `dsecheck-books.html`
+
+
+**0.1.4**, *Dec. 29, 2026*: 
+
+- add option to filter results by MS
 
 **0.1.3**, *Dec. 9, 2026*: 
 
