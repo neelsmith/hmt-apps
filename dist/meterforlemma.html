@@ -462,13 +462,23 @@ class HmtRelease {
     });
   }
 
-  /** @returns {{urn: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]} */
+  /**
+   * The collections documented in `#!citecollections`.  The `URN` column of a row is either the collection-level URN or the URN of the
+   * property that holds the URNs of the collection's objects (`urn:cite2:hmt:vaquires.v1.sheet:`); both are accepted everywhere.  `urn` of
+   * the result is always the collection-level URN; `idProperty` is the name of the property if the row gave one, else "";
+   * `rowUrn` is the value as written.
+   * @returns {{urn: string, rowUrn: string, idProperty: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]}
+   */
   collections() {
     return this._memo('collections', () => {
       const [, ...rows] = this.getBlock('citecollections');
-      return /** @type {any} */ (rowsToObjects(rows,
+      const out = /** @type {any[]} */ (rowsToObjects(rows,
         ['urn', 'description', 'labellingProperty', 'orderingProperty', 'license'],
         (m, d) => this._warn(m, d), 'citecollections'));
+      return out.map(c => {
+        const k = collectionOfRowUrn(c.urn);
+        return { ...c, rowUrn: c.urn, urn: k.collection, idProperty: k.property };
+      });
     });
   }
 
@@ -590,11 +600,13 @@ class HmtRelease {
     const warn = (/** @type {string} */ m) => this._warn(m);
 
     const collUrns = new Set(collections.map(c => c.urn));
+    const asCollection = (/** @type {string} */ u) => collectionOfRowUrn(u).collection;
     const propUrns = new Set(properties.map(p => p.urn));
     const propLower = new Set(properties.map(p => p.urn.toLowerCase()));
 
     for (const c of collections) {
-      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.urn}" is not a collection-level CITE2 URN`);
+      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.rowUrn}" is neither a collection-level nor a property-level CITE2 URN`);
+      else if (c.idProperty && !propUrns.has(c.rowUrn)) warn(`citecollections: property ${c.rowUrn} (the URN of ${c.urn}) is not documented in citeproperties`);
       if (!propUrns.has(c.labellingProperty)) {
         warn(`citecollections: labelling property "${c.labellingProperty}" of ${c.urn} is not documented in citeproperties`);
       }
@@ -618,7 +630,7 @@ class HmtRelease {
       }
     }
     for (const m of models) {
-      if (!collUrns.has(m.collection) && !relSets.some(r => r.urn === m.collection)) {
+      if (!collUrns.has(asCollection(m.collection)) && !relSets.some(r => r.urn === m.collection)) {
         warn(`datamodels: ${m.collection} is neither a documented collection nor a relation set`);
       }
     }
@@ -3593,6 +3605,10 @@ function recordReadingBase(record) {
  *   apostrophe U+0027 (Greek elision, so `δ'` is one token).
  * - `punctuation`: any other character that is not white space.  Each such character is a token of its own.
  *
+ * The backtick (`) is neither: the scholia use it to mark a quoted letter or word (`` τοῦ `ἔξω` ἐπιρρήματος ``), so it is *omitted*.  Like white
+ * space it separates tokens, but it is not a token, has no identifier and is not counted: `ἔξω` is a lexical token with no backtick
+ * before or after it.  (`OMITTED_CHARS`.)
+ *
  * White space separates tokens and is not part of any.  A token never spans white space or a punctuation character.
  *
  * Identifiers are made within a citable passage.  The lexical tokens are `t1`, `t2`, ... (1-origin).  A punctuation token is
@@ -3624,6 +3640,9 @@ function recordReadingBase(record) {
 
 /** Characters that count as lexical in HMT texts although they are not letters: plus, underscore, circumflex, omission bracket, apostrophe (elision). */
 const LEXICAL_EXTRA = '+_^\u2E0C\u0027';
+
+/** Characters that are in no token: the backtick, which marks quoted text.  They separate tokens, as white space does. */
+const OMITTED_CHARS = '`';
 
 const LEXICAL_RE = /[\p{L}\p{M}\p{N}]/u;
 const SPACE_RE = /[\s\p{Z}]/u;
@@ -3668,7 +3687,7 @@ function tokenizePassage(text) {
     at += ch.length;
     if (isLexicalChar(ch)) { if (!run) runStart = here; run += ch; continue; }
     endRun();
-    if (isSpaceChar(ch)) continue;
+    if (isSpaceChar(ch) || OMITTED_CHARS.includes(ch)) continue;
     after++;
     out.push({ id: `t${lexical}${alphaSuffix(after)}`, type: 'punctuation', text: ch, start: here, end: at });
   }
@@ -3780,9 +3799,9 @@ function syllableSlots(syllables) {
   });
 }
 
-/** The characters of a text that count in a comparison: decomposed, with no white space and no quantity marks.  @param {string} text */
+/** The characters of a text that count in a comparison: decomposed, with no white space, no quantity marks and none of the characters that are in no token (the backtick).  @param {string} text */
 function significant(text) {
-  return [...text.normalize('NFD')].filter(c => !/\s/u.test(c) && !MARK_CHARS.includes(c));
+  return [...text.normalize('NFD')].filter(c => !/\s/u.test(c) && !MARK_CHARS.includes(c) && !OMITTED_CHARS.includes(c));
 }
 
 /**
@@ -4228,14 +4247,12 @@ function parseLemmata(text) {
 }
 
 /**
- * Read the data set from a byte stream (a fetch body or `File.stream()`), line by line, so the whole
- * text is never in memory at once.
+ * Give each line of a byte stream (a fetch body or `File.stream()`) to a function, as it is read, so the whole text is never in memory at once.
  * @param {ReadableStream<Uint8Array>} stream
- * @param {{onProgress?: (p: {read: number, rows: number}) => void}} [opt]
- * @returns {Promise<LemmaData>}
+ * @param {(line: string) => void} onLine
+ * @param {(read: number) => void} [onChunk]  Told the number of bytes read so far, after each chunk.
  */
-async function readLemmata(stream, opt = {}) {
-  const d = createLemmaData();
+async function forEachLine(stream, onLine, onChunk) {
   const reader = stream.getReader();
   const dec = new TextDecoder('utf-8');
   let tail = '', read = 0, last = Date.now();
@@ -4245,14 +4262,51 @@ async function readLemmata(stream, opt = {}) {
     read += value.length;
     const lines = (tail + dec.decode(value, { stream: true })).split('\n');
     tail = /** @type {string} */ (lines.pop());
-    for (const l of lines) addLemmaLine(d, l.endsWith('\r') ? l.slice(0, -1) : l);
-    if (opt.onProgress) opt.onProgress({ read, rows: d.lexical });
+    for (const l of lines) onLine(l.endsWith('\r') ? l.slice(0, -1) : l);
+    if (onChunk) onChunk(read);
     if (Date.now() - last > 50) { await new Promise(r => setTimeout(r, 0)); last = Date.now(); }   // let the page paint
   }
   tail += dec.decode();
-  if (tail) addLemmaLine(d, tail.endsWith('\r') ? tail.slice(0, -1) : tail);
-  if (opt.onProgress) opt.onProgress({ read, rows: d.lexical });
+  if (tail) onLine(tail.endsWith('\r') ? tail.slice(0, -1) : tail);
+  if (onChunk) onChunk(read);
+}
+
+/**
+ * Read the data set from a byte stream (a fetch body or `File.stream()`), line by line, so the whole
+ * text is never in memory at once.
+ * @param {ReadableStream<Uint8Array>} stream
+ * @param {{onProgress?: (p: {read: number, rows: number}) => void}} [opt]
+ * @returns {Promise<LemmaData>}
+ */
+async function readLemmata(stream, opt = {}) {
+  const d = createLemmaData();
+  await forEachLine(stream, line => addLemmaLine(d, line), read => { if (opt.onProgress) opt.onProgress({ read, rows: d.lexical }); });
   return finishLemmaData(d);
+}
+
+/** The header line of the lemmatization data. */
+const LEMMATA_HEADER = 'token|passage|type|lemma|pos';
+
+/**
+ * The lemmata of the lemmatization data, folded (without case or diacritics): which lemmata the texts have.  Read from a byte stream
+ * without keeping the tokens.
+ * @param {ReadableStream<Uint8Array>} stream
+ * @param {{onProgress?: (p: {read: number, rows: number}) => void}} [opt]
+ * @returns {Promise<{folded: Set<string>, lexical: number}>}  `lexical` is the number of lexical tokens.
+ */
+async function readLemmaSet(stream, opt = {}) {
+  /** @type {Set<string>} */ const folded = new Set();
+  /** @type {Set<string>} */ const seen = new Set();      // the lemmata as written, so that each is folded once
+  let lexical = 0;
+  await forEachLine(stream, line => {
+    if (!line || line.startsWith('//') || line.startsWith('#!')) return;
+    const f = line.split('|');
+    if (f.length < 5 || f[2].trim() !== 'lexical' || !f[3]) return;
+    lexical++;
+    if (!seen.has(f[3])) { seen.add(ownString(f[3])); folded.add(fold(f[3])); }
+  }, read => { if (opt.onProgress) opt.onProgress({ read, rows: lexical }); });
+  folded.delete('');
+  return { folded, lexical };
 }
 
 /**
@@ -4326,18 +4380,21 @@ function lemmaForms(e) {
 // Finding a token in its passage
 // ---------------------------------------------------------------------------
 
-const TOKEN_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|\S/gu;
-const SPLIT_RE = /[\p{L}\p{M}\p{N}]+|\S/gu;      // the elision mark as a token of its own
+const TOKEN_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|[^\s`]/gu;      // a backtick (marking quoted text) is in no token; see tokenize.js
+const SPLIT_RE = /[\p{L}\p{M}\p{N}]+|[^\s`]/gu;      // the elision mark as a token of its own
+const LEGACY_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|\S/gu;   // as lemmatizations made before the backtick was left out count tokens
 
 /**
  * Tokens of a passage text: runs of letters (with a following elision mark) and single
  * punctuation marks, as `{text, start, end, lexical}`.  The lemmatization is not consistent about the
  * elision mark (`δ'` is one token, `μυρί` `'` two), so it can be taken as part of the word or on its own.
+ * A backtick, which marks quoted text, is in no token.
  * @param {string} text
  * @param {boolean} [splitElision]
+ * @param {boolean} [legacy]  Count the backtick as a token, as lemmatizations made before it was left out do.
  */
-function tokenizeGreek(text, splitElision = false) {
-  return [...text.matchAll(splitElision ? SPLIT_RE : TOKEN_RE)].map(m => ({
+function tokenizeGreek(text, splitElision = false, legacy = false) {
+  return [...text.matchAll(legacy ? LEGACY_RE : splitElision ? SPLIT_RE : TOKEN_RE)].map(m => ({
     text: m[0], start: /** @type {number} */ (m.index), end: /** @type {number} */ (m.index) + m[0].length,
     lexical: /[\p{L}\p{N}]/u.test(m[0][0]),
   }));
@@ -4360,20 +4417,20 @@ const sameToken = (a, b) => a.normalize('NFC') === b.normalize('NFC') || (fold(a
  * @returns {{hits: {part: number, start: number, end: number}[], how: 'number' | 'lexical-number' | 'part-number' | 'string' | 'nearest' | 'none'}}
  */
 function locateToken(parts, token, n, partName = '') {
-  const tokens = split => { const all = []; parts.forEach((p, part) => { for (const t of tokenizeGreek(p.text, split)) all.push({ ...t, part }); }); return all; };
+  const tokens = (split, legacy = false) => { const all = []; parts.forEach((p, part) => { for (const t of tokenizeGreek(p.text, split, legacy)) all.push({ ...t, part }); }); return all; };
   const all = tokens(false);
   const hit = t => ({ part: t.part, start: t.start, end: t.end });
   const lexical = list => list.filter(t => t.lexical);
   if (n > 0) {
     const pi = partName ? parts.findIndex(p => p.part === partName) : -1;
     if (pi >= 0) {                                         // numbered within the part
-      for (const list of [all, tokens(true)]) {
+      for (const list of [all, tokens(true), tokens(false, true)]) {
         const mine = list.filter(t => t.part === pi);
         const t = [mine[n - 1], lexical(mine)[n - 1]].find(x => x && sameToken(x.text, token));
         if (t) return { hits: [hit(t)], how: 'part-number' };
       }
     }
-    for (const list of [all, tokens(true)]) {              // over the passage: elision mark with the word, then on its own
+    for (const list of [all, tokens(true), tokens(false, true)]) {   // over the passage: elision mark with the word, then on its own
       const a = list[n - 1];
       if (a && sameToken(a.text, token)) return { hits: [hit(a)], how: 'number' };
     }

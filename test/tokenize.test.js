@@ -128,10 +128,18 @@ test('real release: the first token of Iliad 1.1; every edition gives back its t
   for (const t of all.values()) {
     const src = /** @type {any} */ (index.get(t.urn.replace('-tokens', '')));
     const text = src.raw ?? src.texts;
-    // the tokens of each passage, joined, are the passage without white space
+    // the tokens of each passage, joined, are the passage without white space and backticks
     const joined = new Map();
     t.passages.forEach((p, i) => joined.set(p, (joined.get(p) ?? '') + t.texts[i]));
-    src.refs.forEach((ref, i) => assert.equal(joined.get(ref) ?? '', text[i].replace(/[\s\p{Z}]/gu, ''), `${t.urn}${ref}`));
+    src.refs.forEach((ref, i) => assert.equal(joined.get(ref) ?? '', text[i].replace(/[\s\p{Z}`]/gu, ''), `${t.urn}${ref}`));
     assert.equal(new Set(t.refs).size, t.refs.length, `${t.urn}: token references are unique`);
   }
+});
+
+test('the backtick is in no token: it separates tokens, takes no identifier and is not counted', () => {
+  const t = tokenizePassage('ἀντι τοῦ `ἔξω` ἐπιρρήματος, `ἀγαγόντες`');
+  assert.deepEqual(t.map(x => [x.id, x.type, x.text]), [
+    ['t1', 'lexical', 'ἀντι'], ['t2', 'lexical', 'τοῦ'], ['t3', 'lexical', 'ἔξω'], ['t4', 'lexical', 'ἐπιρρήματος'], ['t4a', 'punctuation', ','], ['t5', 'lexical', 'ἀγαγόντες']]);
+  for (const x of t) assert.equal('ἀντι τοῦ `ἔξω` ἐπιρρήματος, `ἀγαγόντες`'.slice(x.start, x.end), x.text);
+  assert.deepEqual(tokenizePassage('οὐδ`ἢν').map(x => x.text), ['οὐδ', 'ἢν']);
 });

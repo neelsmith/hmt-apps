@@ -91,8 +91,10 @@ const cell = s => String(s ?? '').replace(/\s*[|\t\r\n]+\s*/g, ' ').trim();
  *   model: {model: string, label: string, description: string},
  *   collectionRow: {description: string, labelling: string, ordering: string, license: string},
  *   properties: {name: string, label: string, type: string, authority: string}[],
+ *   idProperty?: string,
  *   data?: {lines: string[]} | null
- * }} doc  `labelling` and `ordering` are property names (or ''); they are written as property URNs.
+ * }} doc  `idProperty` is the name of the column with the objects' URNs: the `URN` of the `#!citecollections` row is then that property's URN
+ *   (`urn:cite2:hmt:vaquires.v1.sheet:`), else the collection URN.  `labelling` and `ordering` are property names (or ''); they are written as property URNs.
  * @returns {string}
  */
 export function documentationCex(doc) {
@@ -102,7 +104,7 @@ export function documentationCex(doc) {
   const blocks = [
     ['#!datamodels', 'Collection|Model|Label|Description', line([c, doc.model.model, doc.model.label, doc.model.description])],
     ['#!citecollections', 'URN|Description|Labelling property|Ordering property|License',
-      line([c, doc.collectionRow.description, urnOf(doc.collectionRow.labelling), urnOf(doc.collectionRow.ordering), doc.collectionRow.license])],
+      line([doc.idProperty ? urnOf(doc.idProperty) : c, doc.collectionRow.description, urnOf(doc.collectionRow.labelling), urnOf(doc.collectionRow.ordering), doc.collectionRow.license])],
     ['#!citeproperties', 'Property|Label|Type|Authority list',
       doc.properties.map(p => line([urnOf(p.name), p.label, p.type, p.authority])).join('\n')],
   ];

@@ -3,7 +3,14 @@
 ## Repository version tag
 
 
-Current version:  **0.34.0**
+Current version:  **0.35.0**
+
+
+**0.35.0**, *Dec. 29, 2026*:
+
+- new apps `hmtlex.html`, `lemmatizationcheck.html` and `orthography.html`
+- group results by metrical pattern in `meterforstring.html`
+- property-level values for CITE2 URNs now accepted in all contexts
 
 **0.34.0**, *Dec. 27, 2026*:
 
@@ -777,6 +784,15 @@ Current version:  **0.34.0**
 **0.1.0**, *Dec. 23, 2026*: initial release.
 
 
+### `lemmatizationcheck.html`
+
+**0.1.0**, *Dec. 29, 2026*: initial release.
+
+
+### `orthography.html`
+
+**0.1.0**, *Dec. 29, 2026*: initial release.
+
 
 ## Editing new content
 
@@ -876,6 +892,10 @@ Current version:  **0.34.0**
 
 **0.1.0**, *Dec. 17, 2026*: initial release.
 
+
+### `hmtlex.html`
+
+**0.1.0**, *?*: initial release.
 
 
 

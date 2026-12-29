@@ -11,6 +11,10 @@
  *   apostrophe U+0027 (Greek elision, so `δ'` is one token).
  * - `punctuation`: any other character that is not white space.  Each such character is a token of its own.
  *
+ * The backtick (`) is neither: the scholia use it to mark a quoted letter or word (`` τοῦ `ἔξω` ἐπιρρήματος ``), so it is *omitted*.  Like white
+ * space it separates tokens, but it is not a token, has no identifier and is not counted: `ἔξω` is a lexical token with no backtick
+ * before or after it.  (`OMITTED_CHARS`.)
+ *
  * White space separates tokens and is not part of any.  A token never spans white space or a punctuation character.
  *
  * Identifiers are made within a citable passage.  The lexical tokens are `t1`, `t2`, ... (1-origin).  A punctuation token is
@@ -42,6 +46,9 @@
 
 /** Characters that count as lexical in HMT texts although they are not letters: plus, underscore, circumflex, omission bracket, apostrophe (elision). */
 export const LEXICAL_EXTRA = '+_^\u2E0C\u0027';
+
+/** Characters that are in no token: the backtick, which marks quoted text.  They separate tokens, as white space does. */
+export const OMITTED_CHARS = '`';
 
 const LEXICAL_RE = /[\p{L}\p{M}\p{N}]/u;
 const SPACE_RE = /[\s\p{Z}]/u;
@@ -86,7 +93,7 @@ export function tokenizePassage(text) {
     at += ch.length;
     if (isLexicalChar(ch)) { if (!run) runStart = here; run += ch; continue; }
     endRun();
-    if (isSpaceChar(ch)) continue;
+    if (isSpaceChar(ch) || OMITTED_CHARS.includes(ch)) continue;
     after++;
     out.push({ id: `t${lexical}${alphaSuffix(after)}`, type: 'punctuation', text: ch, start: here, end: at });
   }

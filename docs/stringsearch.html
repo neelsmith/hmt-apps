@@ -427,13 +427,23 @@ class HmtRelease {
     });
   }
 
-  /** @returns {{urn: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]} */
+  /**
+   * The collections documented in `#!citecollections`.  The `URN` column of a row is either the collection-level URN or the URN of the
+   * property that holds the URNs of the collection's objects (`urn:cite2:hmt:vaquires.v1.sheet:`); both are accepted everywhere.  `urn` of
+   * the result is always the collection-level URN; `idProperty` is the name of the property if the row gave one, else "";
+   * `rowUrn` is the value as written.
+   * @returns {{urn: string, rowUrn: string, idProperty: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]}
+   */
   collections() {
     return this._memo('collections', () => {
       const [, ...rows] = this.getBlock('citecollections');
-      return /** @type {any} */ (rowsToObjects(rows,
+      const out = /** @type {any[]} */ (rowsToObjects(rows,
         ['urn', 'description', 'labellingProperty', 'orderingProperty', 'license'],
         (m, d) => this._warn(m, d), 'citecollections'));
+      return out.map(c => {
+        const k = collectionOfRowUrn(c.urn);
+        return { ...c, rowUrn: c.urn, urn: k.collection, idProperty: k.property };
+      });
     });
   }
 
@@ -555,11 +565,13 @@ class HmtRelease {
     const warn = (/** @type {string} */ m) => this._warn(m);
 
     const collUrns = new Set(collections.map(c => c.urn));
+    const asCollection = (/** @type {string} */ u) => collectionOfRowUrn(u).collection;
     const propUrns = new Set(properties.map(p => p.urn));
     const propLower = new Set(properties.map(p => p.urn.toLowerCase()));
 
     for (const c of collections) {
-      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.urn}" is not a collection-level CITE2 URN`);
+      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.rowUrn}" is neither a collection-level nor a property-level CITE2 URN`);
+      else if (c.idProperty && !propUrns.has(c.rowUrn)) warn(`citecollections: property ${c.rowUrn} (the URN of ${c.urn}) is not documented in citeproperties`);
       if (!propUrns.has(c.labellingProperty)) {
         warn(`citecollections: labelling property "${c.labellingProperty}" of ${c.urn} is not documented in citeproperties`);
       }
@@ -583,7 +595,7 @@ class HmtRelease {
       }
     }
     for (const m of models) {
-      if (!collUrns.has(m.collection) && !relSets.some(r => r.urn === m.collection)) {
+      if (!collUrns.has(asCollection(m.collection)) && !relSets.some(r => r.urn === m.collection)) {
         warn(`datamodels: ${m.collection} is neither a documented collection nor a relation set`);
       }
     }
@@ -2595,6 +2607,31 @@ function foldWithMap(text) {
 
 /** A text folded for comparison. @param {string} text */
 const fold = text => foldWithMap(text).folded.trim();
+
+/**
+ * Items grouped under their forms, ignoring accents, breathings, case and punctuation (see `fold`): "Μῆνιν", "μῆνιν" and "μηνιν" are one form.
+ * Each group is named by its most frequent written spelling (a lower-case one, then the alphabetically first, if equally frequent).  Groups
+ * are in order of size, then alphabetical by folded form.
+ * @template T
+ * @param {T[]} items
+ * @param {(item: T) => string} textOf  The written form of an item.
+ * @returns {{form: string, folded: string, items: T[]}[]}
+ */
+function groupForms(items, textOf) {
+  /** @type {Map<string, {spellings: Map<string, number>, items: T[]}>} */ const m = new Map();
+  for (const it of items) {
+    const text = textOf(it);
+    const key = fold(text) || text;
+    let g = m.get(key);
+    if (!g) m.set(key, g = { spellings: new Map(), items: [] });
+    g.items.push(it);
+    g.spellings.set(text, (g.spellings.get(text) ?? 0) + 1);
+  }
+  return [...m].map(([folded, g]) => ({
+    form: [...g.spellings].sort((a, b) => b[1] - a[1] || Number(a[0] !== a[0].toLowerCase()) - Number(b[0] !== b[0].toLowerCase()) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))[0][0],
+    folded, items: g.items,
+  })).sort((a, b) => b.items.length - a.items.length || (a.folded < b.folded ? -1 : a.folded > b.folded ? 1 : 0));
+}
 
 /**
  * The query as it is compared: folded, trimmed.

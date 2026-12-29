@@ -1,0 +1,5 @@
+I want to create a new app `hmtlex.md`. It downloads a delimited-text file with a markdown version of Liddell Scott Greek Lexicon from https://shot.holycross.edu/lexica/lsj-articles.cex. The file has header line `seq|urn|key|entry` where `seq` is a sequence number for sorting entries with weird formats, `urn` is a URN identifying the article, `key` is a headword and `entry` is the markdown-formatted text of the article. 
+
+From `key` I want you to construct a lemma form from the `key` value as follows: remove any `-` characters that are not *final* character of the key, or numeric digits. (So key `ἀ-` stays unchanged but key `ἀασι-φόρος` becomes `ἀασιφόρος). Additionally, strip any Unicode indications of long/short syllables with macra and brevia (so key `ἀᾱγής` becomes ἀαγής).
+
+Give the user the option of searching these lemma values, ignoring case and diacritics. Display a matching list following the Blackwell Sort algorithm. Allow the user to unfold listed items to see the full article. If only one item matches, then unfold by default, otherwise all matches are folded by default.

@@ -85,6 +85,7 @@
     return documentationCex({
       collection, model, properties: props,
       collectionRow: coll,
+      idProperty: data && guess.column ? guess.column : '',
       data: $('include-data').checked && data ? { lines: data.lines } : null,
     });
   }

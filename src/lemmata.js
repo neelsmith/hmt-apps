@@ -174,14 +174,12 @@ export function parseLemmata(text) {
 }
 
 /**
- * Read the data set from a byte stream (a fetch body or `File.stream()`), line by line, so the whole
- * text is never in memory at once.
+ * Give each line of a byte stream (a fetch body or `File.stream()`) to a function, as it is read, so the whole text is never in memory at once.
  * @param {ReadableStream<Uint8Array>} stream
- * @param {{onProgress?: (p: {read: number, rows: number}) => void}} [opt]
- * @returns {Promise<LemmaData>}
+ * @param {(line: string) => void} onLine
+ * @param {(read: number) => void} [onChunk]  Told the number of bytes read so far, after each chunk.
  */
-export async function readLemmata(stream, opt = {}) {
-  const d = createLemmaData();
+async function forEachLine(stream, onLine, onChunk) {
   const reader = stream.getReader();
   const dec = new TextDecoder('utf-8');
   let tail = '', read = 0, last = Date.now();
@@ -191,14 +189,51 @@ export async function readLemmata(stream, opt = {}) {
     read += value.length;
     const lines = (tail + dec.decode(value, { stream: true })).split('\n');
     tail = /** @type {string} */ (lines.pop());
-    for (const l of lines) addLemmaLine(d, l.endsWith('\r') ? l.slice(0, -1) : l);
-    if (opt.onProgress) opt.onProgress({ read, rows: d.lexical });
+    for (const l of lines) onLine(l.endsWith('\r') ? l.slice(0, -1) : l);
+    if (onChunk) onChunk(read);
     if (Date.now() - last > 50) { await new Promise(r => setTimeout(r, 0)); last = Date.now(); }   // let the page paint
   }
   tail += dec.decode();
-  if (tail) addLemmaLine(d, tail.endsWith('\r') ? tail.slice(0, -1) : tail);
-  if (opt.onProgress) opt.onProgress({ read, rows: d.lexical });
+  if (tail) onLine(tail.endsWith('\r') ? tail.slice(0, -1) : tail);
+  if (onChunk) onChunk(read);
+}
+
+/**
+ * Read the data set from a byte stream (a fetch body or `File.stream()`), line by line, so the whole
+ * text is never in memory at once.
+ * @param {ReadableStream<Uint8Array>} stream
+ * @param {{onProgress?: (p: {read: number, rows: number}) => void}} [opt]
+ * @returns {Promise<LemmaData>}
+ */
+export async function readLemmata(stream, opt = {}) {
+  const d = createLemmaData();
+  await forEachLine(stream, line => addLemmaLine(d, line), read => { if (opt.onProgress) opt.onProgress({ read, rows: d.lexical }); });
   return finishLemmaData(d);
+}
+
+/** The header line of the lemmatization data. */
+export const LEMMATA_HEADER = 'token|passage|type|lemma|pos';
+
+/**
+ * The lemmata of the lemmatization data, folded (without case or diacritics): which lemmata the texts have.  Read from a byte stream
+ * without keeping the tokens.
+ * @param {ReadableStream<Uint8Array>} stream
+ * @param {{onProgress?: (p: {read: number, rows: number}) => void}} [opt]
+ * @returns {Promise<{folded: Set<string>, lexical: number}>}  `lexical` is the number of lexical tokens.
+ */
+export async function readLemmaSet(stream, opt = {}) {
+  /** @type {Set<string>} */ const folded = new Set();
+  /** @type {Set<string>} */ const seen = new Set();      // the lemmata as written, so that each is folded once
+  let lexical = 0;
+  await forEachLine(stream, line => {
+    if (!line || line.startsWith('//') || line.startsWith('#!')) return;
+    const f = line.split('|');
+    if (f.length < 5 || f[2].trim() !== 'lexical' || !f[3]) return;
+    lexical++;
+    if (!seen.has(f[3])) { seen.add(ownString(f[3])); folded.add(fold(f[3])); }
+  }, read => { if (opt.onProgress) opt.onProgress({ read, rows: lexical }); });
+  folded.delete('');
+  return { folded, lexical };
 }
 
 /**
@@ -272,18 +307,21 @@ export function lemmaForms(e) {
 // Finding a token in its passage
 // ---------------------------------------------------------------------------
 
-const TOKEN_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|\S/gu;
-const SPLIT_RE = /[\p{L}\p{M}\p{N}]+|\S/gu;      // the elision mark as a token of its own
+const TOKEN_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|[^\s`]/gu;      // a backtick (marking quoted text) is in no token; see tokenize.js
+const SPLIT_RE = /[\p{L}\p{M}\p{N}]+|[^\s`]/gu;      // the elision mark as a token of its own
+const LEGACY_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|\S/gu;   // as lemmatizations made before the backtick was left out count tokens
 
 /**
  * Tokens of a passage text: runs of letters (with a following elision mark) and single
  * punctuation marks, as `{text, start, end, lexical}`.  The lemmatization is not consistent about the
  * elision mark (`δ'` is one token, `μυρί` `'` two), so it can be taken as part of the word or on its own.
+ * A backtick, which marks quoted text, is in no token.
  * @param {string} text
  * @param {boolean} [splitElision]
+ * @param {boolean} [legacy]  Count the backtick as a token, as lemmatizations made before it was left out do.
  */
-export function tokenizeGreek(text, splitElision = false) {
-  return [...text.matchAll(splitElision ? SPLIT_RE : TOKEN_RE)].map(m => ({
+export function tokenizeGreek(text, splitElision = false, legacy = false) {
+  return [...text.matchAll(legacy ? LEGACY_RE : splitElision ? SPLIT_RE : TOKEN_RE)].map(m => ({
     text: m[0], start: /** @type {number} */ (m.index), end: /** @type {number} */ (m.index) + m[0].length,
     lexical: /[\p{L}\p{N}]/u.test(m[0][0]),
   }));
@@ -306,20 +344,20 @@ const sameToken = (a, b) => a.normalize('NFC') === b.normalize('NFC') || (fold(a
  * @returns {{hits: {part: number, start: number, end: number}[], how: 'number' | 'lexical-number' | 'part-number' | 'string' | 'nearest' | 'none'}}
  */
 export function locateToken(parts, token, n, partName = '') {
-  const tokens = split => { const all = []; parts.forEach((p, part) => { for (const t of tokenizeGreek(p.text, split)) all.push({ ...t, part }); }); return all; };
+  const tokens = (split, legacy = false) => { const all = []; parts.forEach((p, part) => { for (const t of tokenizeGreek(p.text, split, legacy)) all.push({ ...t, part }); }); return all; };
   const all = tokens(false);
   const hit = t => ({ part: t.part, start: t.start, end: t.end });
   const lexical = list => list.filter(t => t.lexical);
   if (n > 0) {
     const pi = partName ? parts.findIndex(p => p.part === partName) : -1;
     if (pi >= 0) {                                         // numbered within the part
-      for (const list of [all, tokens(true)]) {
+      for (const list of [all, tokens(true), tokens(false, true)]) {
         const mine = list.filter(t => t.part === pi);
         const t = [mine[n - 1], lexical(mine)[n - 1]].find(x => x && sameToken(x.text, token));
         if (t) return { hits: [hit(t)], how: 'part-number' };
       }
     }
-    for (const list of [all, tokens(true)]) {              // over the passage: elision mark with the word, then on its own
+    for (const list of [all, tokens(true), tokens(false, true)]) {   // over the passage: elision mark with the word, then on its own
       const a = list[n - 1];
       if (a && sameToken(a.text, token)) return { hits: [hit(a)], how: 'number' };
     }

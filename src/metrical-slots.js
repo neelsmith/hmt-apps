@@ -8,7 +8,7 @@
  *
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
-import { tokenizePassage } from './tokenize.js';
+import { tokenizePassage, OMITTED_CHARS } from './tokenize.js';
 import { MARK_CHARS } from './text-marks.js';
 
 /**
@@ -34,9 +34,9 @@ export function syllableSlots(syllables) {
   });
 }
 
-/** The characters of a text that count in a comparison: decomposed, with no white space and no quantity marks.  @param {string} text */
+/** The characters of a text that count in a comparison: decomposed, with no white space, no quantity marks and none of the characters that are in no token (the backtick).  @param {string} text */
 function significant(text) {
-  return [...text.normalize('NFD')].filter(c => !/\s/u.test(c) && !MARK_CHARS.includes(c));
+  return [...text.normalize('NFD')].filter(c => !/\s/u.test(c) && !MARK_CHARS.includes(c) && !OMITTED_CHARS.includes(c));
 }
 
 /**

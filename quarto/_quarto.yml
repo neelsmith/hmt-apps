@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.34.0"
+version: "0.35.0"
 metadata:
   date: today
   
@@ -27,12 +27,12 @@ website:
     search: true
     left:
       - text: "About" 
-        file: about.qmd
+        file: about/index.qmd
       - text: "Starting points"
         file: start/index.qmd
       - text: "The apps"
         file: apps/index.qmd
-      - text: "Links"
+      - text: "Linking"
         file: links/index.qmd        
       - text: "Docs"
         file: docs/index.qmd
@@ -72,23 +72,33 @@ website:
         contents:
           - docs/index.qmd
           - "---"
-          - "docs/facsimiles/index.qmd"
           - docs/manuscripts/index.qmd
-          - docs/iliad-scholia-image/index.qmd
+          - docs/text-image/index.qmd
           - "---"
           - docs/images/index.qmd
           - "---"          
-          - docs/physical-text/index.qmd
+          - docs/physical-text/index.qmd  
           - docs/abstract-text/index.qmd
           - docs/all-scholia/index.qmd
           - docs/editorial/index.qmd   
-          - docs/iliad-scholia-columns/index.qmd       
+          - docs/multitext/index.qmd       
           - docs/scansion/index.qmd
           - "---"
           - docs/stringsearch/index.qmd
           - docs/stringcounter/index.qmd
           - docs/lemmatizedsearch/index.qmd
           - docs/propernamesearch/index.qmd
+                  
+          - "---"
+          - docs/scansion/index.qmd  
+          - docs/metricalslot/index.qmd        
+          - docs/metersurvey/index.qmd          
+          - docs/stringformeter/index.qmd          
+          - docs/meterforstring/index.qmd  
+          - docs/metercounts/index.qmd 
+          - docs/meterforlemma/index.qmd  
+
+
           - "---"
           - docs/coverage/index.qmd    
           - docs/errors-by-ms/index.qmd      
@@ -109,4 +119,9 @@ website:
           - "---"
           - docs/collectiondocumenter/index.qmd
           - docs/hexametergrid/index.qmd
-          - docs/metricalslot/index.qmd
+          - docs/hmtlex/index.qmd
+
+      - title: "About"
+        contents:
+          - about/index.qmd
+          - about/sources/index.qmd
