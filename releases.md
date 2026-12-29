@@ -3,11 +3,12 @@
 ## Repository version tag
 
 
-Current version:  **0.35.1**
+Current version:  **0.36.0**
 
 
-**0.35.1**, *?*:
+**0.36.0**, *?*:
 
+- new app `textcatalog.html`
 - adds option to filter content in `dsecheck-books.html`
 - adds filtering options to `dsecheck-viz.html`
 - tweak display of scholia in standard physical text display. This applies to physical-text, allscholia and abstract-text.

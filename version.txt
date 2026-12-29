@@ -47,6 +47,7 @@ hmt-mom-viz.html    0.1.1
 datamodelcheck.html 0.1.0
 lemmatizationcheck.html 0.1.0
 orthography.html    0.1.0
+textcatalog.html    0.1.0
 
 // editing
 hmt-mom.html    0.4.1

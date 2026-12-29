@@ -2,7 +2,7 @@ project:
   type: website
   output-dir: quarto_build
 
-version: "0.35.1"
+version: "0.36.0"
 metadata:
   date: today
   
