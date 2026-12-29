@@ -307,18 +307,21 @@ export function lemmaForms(e) {
 // Finding a token in its passage
 // ---------------------------------------------------------------------------
 
-const TOKEN_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|\S/gu;
-const SPLIT_RE = /[\p{L}\p{M}\p{N}]+|\S/gu;      // the elision mark as a token of its own
+const TOKEN_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|[^\s`]/gu;      // a backtick (marking quoted text) is in no token; see tokenize.js
+const SPLIT_RE = /[\p{L}\p{M}\p{N}]+|[^\s`]/gu;      // the elision mark as a token of its own
+const LEGACY_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|\S/gu;   // as lemmatizations made before the backtick was left out count tokens
 
 /**
  * Tokens of a passage text: runs of letters (with a following elision mark) and single
  * punctuation marks, as `{text, start, end, lexical}`.  The lemmatization is not consistent about the
  * elision mark (`δ'` is one token, `μυρί` `'` two), so it can be taken as part of the word or on its own.
+ * A backtick, which marks quoted text, is in no token.
  * @param {string} text
  * @param {boolean} [splitElision]
+ * @param {boolean} [legacy]  Count the backtick as a token, as lemmatizations made before it was left out do.
  */
-export function tokenizeGreek(text, splitElision = false) {
-  return [...text.matchAll(splitElision ? SPLIT_RE : TOKEN_RE)].map(m => ({
+export function tokenizeGreek(text, splitElision = false, legacy = false) {
+  return [...text.matchAll(legacy ? LEGACY_RE : splitElision ? SPLIT_RE : TOKEN_RE)].map(m => ({
     text: m[0], start: /** @type {number} */ (m.index), end: /** @type {number} */ (m.index) + m[0].length,
     lexical: /[\p{L}\p{N}]/u.test(m[0][0]),
   }));
@@ -341,20 +344,20 @@ const sameToken = (a, b) => a.normalize('NFC') === b.normalize('NFC') || (fold(a
  * @returns {{hits: {part: number, start: number, end: number}[], how: 'number' | 'lexical-number' | 'part-number' | 'string' | 'nearest' | 'none'}}
  */
 export function locateToken(parts, token, n, partName = '') {
-  const tokens = split => { const all = []; parts.forEach((p, part) => { for (const t of tokenizeGreek(p.text, split)) all.push({ ...t, part }); }); return all; };
+  const tokens = (split, legacy = false) => { const all = []; parts.forEach((p, part) => { for (const t of tokenizeGreek(p.text, split, legacy)) all.push({ ...t, part }); }); return all; };
   const all = tokens(false);
   const hit = t => ({ part: t.part, start: t.start, end: t.end });
   const lexical = list => list.filter(t => t.lexical);
   if (n > 0) {
     const pi = partName ? parts.findIndex(p => p.part === partName) : -1;
     if (pi >= 0) {                                         // numbered within the part
-      for (const list of [all, tokens(true)]) {
+      for (const list of [all, tokens(true), tokens(false, true)]) {
         const mine = list.filter(t => t.part === pi);
         const t = [mine[n - 1], lexical(mine)[n - 1]].find(x => x && sameToken(x.text, token));
         if (t) return { hits: [hit(t)], how: 'part-number' };
       }
     }
-    for (const list of [all, tokens(true)]) {              // over the passage: elision mark with the word, then on its own
+    for (const list of [all, tokens(true), tokens(false, true)]) {   // over the passage: elision mark with the word, then on its own
       const a = list[n - 1];
       if (a && sameToken(a.text, token)) return { hits: [hit(a)], how: 'number' };
     }

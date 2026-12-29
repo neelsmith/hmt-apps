@@ -17,7 +17,7 @@ This fundamental decision about how to distribute its work is epitomized in the 
 
 ## Published releases of HMT data sets
 
-More about how [the single-file publication of a HMT data release](./sources/) is built, with acknowledgments to contributors.
+Learn more about how [the single-file publication of a HMT data release](./sources/) is built, with acknowledgments to contributors.
 
 
 ## "Two-coffee apps"

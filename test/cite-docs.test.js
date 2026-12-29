@@ -82,3 +82,14 @@ test('documentationCex: blocks in order, a blank line between them, property URN
   assert.ok(withData.endsWith('folio 1 verso\n'));
   assert.equal(documentationCex({ ...doc, collectionRow: { ...doc.collectionRow, labelling: '', ordering: '' } }).includes('|urn:cite2:citebl:burney86pages.v1.label:'), false);
 });
+
+test('documentationCex: with an id property the citecollections URN is the property URN, the datamodels row keeps the collection URN', () => {
+  const out = documentationCex({
+    collection: 'urn:cite2:hmt:vaquires.v1:', idProperty: 'sheet',
+    model: { model: 'urn:cite2:hmt:quiremodel.v1:', label: 'm', description: 'd' },
+    collectionRow: { description: 'q', labelling: 'sheet', ordering: '', license: 'x' },
+    properties: [{ name: 'sheet', label: 'Sheet', type: 'string', authority: '' }],
+  });
+  assert.match(out, /#!datamodels\nCollection\|Model\|Label\|Description\nurn:cite2:hmt:vaquires\.v1:\|/);
+  assert.match(out, /URN\|Description[^\n]*\nurn:cite2:hmt:vaquires\.v1\.sheet:\|q\|/);
+});

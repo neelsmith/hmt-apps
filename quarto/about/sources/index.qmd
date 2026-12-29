@@ -2,28 +2,52 @@
 title: "Sources and acknowledgments"
 ---
 
-Building a release
+This project is made possible by the use of agentic assistants that can study open-source code and work with with openly-licensed data. My greatest debt (and the greatest data of anyone working with the Homer Multitext project's data) is to the HMT co-editors, Casey Dué and Mary Ebbott, and my project co-architect, Christopher Blackwell.
 
-https://neelsmith.github.io/hmt-apps/archive.html
 
-## Core data
+## Agentic assistant
 
-- two HMT repos (archive, authlists )
+All the javascript code in this repository was written by Claude. 
 
-ack 100s of contributors
+> **Acknowledgments**: I gratefully thank the College of the Holy Cross for providing faculty members with access to Claude. Claude was the technical inspiration for this work.
 
-## Scansion
 
-- metrical scansion resolved. Ack to python source that was "crafted"
-Hope Ranker
-(epilanthanomai)
-https://github.com/epilanthanomai/hexameter
 
-## LSJ
+##  Building a release
 
-- LSJ < Chris < Perseus
+Beginning in November, 2026, published releases of the HMT archive are built with the [archive.html](https://neelsmith.github.io/hmt-apps/archive.html) app in this repository. It requires a local clone or copy of two HMT repositories, [hmt-archive](https://github.com/homermultitext/hmt-archive) and [hmt-authlists](https://github.com/homermultitext/hmt-authlists).
+
+> **Acknowledgments**: These two repositories are the primary source for HMT publications. Hundreds of volunteers contributed to this work, more than 90% of them before they had earned a college degree. They are the intellectual and personal inspiration for this project.
+
+
+## Metrical scansion
+
+
+This repository includes a module for parsing Homeric hexameters. The app [hexametergrid-archive.html](https://neelsmith.github.io/hmt-apps/hexametergrid-archive.html) scans all the *Iliad* texts in a selected manuscript, and provides an interface for selecting a preferred scansion when more than one is metrically possible. The results can be saved as a delimited-text file. The [reconcilescansion.html](https://neelsmith.github.io/hmt-apps/reconcilescansion.html) app facilitates integrating previous manually resolved scansion with results of a new automated scansion.
+
+
+
+
+> **Acknowledgments**: The metrical scansion module is modelled on Python code written by Hope Ranker and available on github at [https://github.com/epilanthanomai/hexameter](https://github.com/epilanthanomai/hexameter).
+
+
+## Liddell-Scott articles
+
+Multiple apps in this repository use a version of Liddell-Scott-Jones *Greek Lexicon* in a delimited-text format that is downloaded from [here](https://shot.holycross.edu/lexica/lsj-articles.cex).
+
+
+
+
+> **Acknowledgments**: To the best of my knowledge, all on-line versions of the LSJ derive from the Perseus project's now decades-old digitization in TEI XML using beta code to represent Greek. The Perseus LSJ is available under a Creative Commons Attribution-ShareAlike license in 27 files from [this github repository](https://github.com/PerseusDL/lexica). Giuseppe Celano converted the beta code to Unicode and published the results on [this github repository](https://github.com/gcelano/LSJ_GreekUnicode). Christopher Blackwell developed a plain markdown version derived from the Unicode LSJ, and made it available [here](https://github.com/Eumaeus/cite_lsj_cex). The version on `shot.holycross.edu` is directly taken from this source. I thank the College of the Holy Cross for allowing me to make large datasets available on shot.holycross.edu.
+
 
 ## Lemmatization
 
 
-- lemmatization from a Python nb using PJB models
+In the initial versions of these apps in 2026 and early 2027, texts were lemmatized the Marimo notebook `greek-delimitedfile.py` in the `dev` branch of [this github repository](https://github.com/neelsmith/latincy-marimo).
+
+
+
+> **Acknowledgments**: The Python notebook uses the large version of Patrick Burns' Ancient Greek pipeline model, available from HuggingFace at [https://huggingface.co/latincy/grc_dep_web_lg](https://huggingface.co/latincy/grc_dep_web_lg).
+
+

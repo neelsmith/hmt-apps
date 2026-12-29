@@ -245,3 +245,13 @@ test('on the real release: tokens made from its texts are found again by number,
   }
   assert.ok(checked > 200, `checked ${checked} of ${d.list.length} lemmata (${d.lexical} tokens)`);
 });
+
+test('tokenizeGreek leaves out the backtick; locateToken still finds a token by the numbering of older data (which counts it)', () => {
+  assert.deepEqual(tokenizeGreek('τοῦ `ἔξω` ἐπι').map(t => t.text), ['τοῦ', 'ἔξω', 'ἐπι']);
+  assert.deepEqual(tokenizeGreek('τοῦ `ἔξω` ἐπι', false, true).map(t => t.text), ['τοῦ', '`', 'ἔξω', '`', 'ἐπι']);
+  const parts = [{ part: '', text: 'τοῦ `ἔξω` ἐπι ἐπι' }];
+  const h = locateToken(parts, 'ἔξω', 3);          // 3 in the old numbering (backtick = 2)
+  assert.equal(parts[0].text.slice(h.hits[0].start, h.hits[0].end), 'ἔξω');
+  const h2 = locateToken(parts, 'ἐπι', 6);         // the last ἐπι in the old numbering
+  assert.equal(h2.hits[0].start, parts[0].text.lastIndexOf('ἐπι'));
+});

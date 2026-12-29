@@ -233,3 +233,20 @@ a|b
   assert.ok(!r.validate().some(w => /pageroi/.test(w) && /no "urn" column/.test(w)));
   assert.ok(r.validate().some(w => /no "urn" column/.test(w)), 'a block with no such column is still warned about');
 });
+
+test('citecollections URN may be a property-level URN: collections() gives the collection and the property, validate() is satisfied', () => {
+  const r = parseRelease([
+    '#!citecollections', 'URN|Description|Labelling property|Ordering property|License',
+    'urn:cite2:hmt:q.v1.sheet:|Quires|urn:cite2:hmt:q.v1.sheet:||CC0',
+    '#!citeproperties', 'Property|Label|Type|Authority list', 'urn:cite2:hmt:q.v1.sheet:|Sheet|string|',
+    '#!datamodels', 'Collection|Model|Label|Description', 'urn:cite2:hmt:q.v1:|urn:cite2:hmt:m.v1:|m|d',
+    '#!citedata', 'sheet', 'urn:cite2:hmt:q.v1:1.1',
+  ].join('\n'));
+  const [c] = r.collections();
+  assert.equal(c.urn, 'urn:cite2:hmt:q.v1:');
+  assert.equal(c.idProperty, 'sheet');
+  assert.equal(c.rowUrn, 'urn:cite2:hmt:q.v1.sheet:');
+  assert.deepEqual(r.validate().filter(w => /citecollections|citedata|datamodels/.test(w)), []);
+  const bad = parseRelease('#!citecollections\nURN|Description|Labelling property|Ordering property|License\nnonsense|d|||');
+  assert.ok(bad.validate().some(w => /neither a collection-level nor a property-level/.test(w)));
+});

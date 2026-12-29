@@ -28,7 +28,7 @@ metricalslot.html  0.1.1
 meterforstring.html  0.1.0
 stringformeter.html  0.1.0
 metercounts.html    0.1.0
-stringforlemma.html 0.1.0
+meterforlemma.html 0.1.0
 metersurvey.html    0.1.0
 
 
@@ -45,7 +45,8 @@ charusage.html  0.2.2
 hmt-mom-archive.html    0.1.1
 hmt-mom-viz.html    0.1.1
 datamodelcheck.html 0.1.0
-
+lemmatizationcheck.html 0.1.0
+orthography.html    0.1.0
 
 // editing
 hmt-mom.html    0.4.1

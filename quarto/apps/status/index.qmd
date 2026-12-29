@@ -24,8 +24,14 @@ title: "Managing the HMT archive"
 
 
 ## Scholia-*Iliad* indexing
+
 1. Find [referential inconsistencies](../../commentary-check.html) in indexing of *scholia* to *Iliad*
 
 ## Character set usage
 
 1. Check [Unicode character set usage](../../charusage.html)
+
+## Text content
+
+1. Check whether [text can be successfully lemmatized](../../lemmatizationcheck.html)
+1. Check for [orthographic errors](../../orthography.html)

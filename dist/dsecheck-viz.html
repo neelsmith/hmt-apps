@@ -426,13 +426,23 @@ class HmtRelease {
     });
   }
 
-  /** @returns {{urn: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]} */
+  /**
+   * The collections documented in `#!citecollections`.  The `URN` column of a row is either the collection-level URN or the URN of the
+   * property that holds the URNs of the collection's objects (`urn:cite2:hmt:vaquires.v1.sheet:`); both are accepted everywhere.  `urn` of
+   * the result is always the collection-level URN; `idProperty` is the name of the property if the row gave one, else "";
+   * `rowUrn` is the value as written.
+   * @returns {{urn: string, rowUrn: string, idProperty: string, description: string, labellingProperty: string, orderingProperty: string, license: string}[]}
+   */
   collections() {
     return this._memo('collections', () => {
       const [, ...rows] = this.getBlock('citecollections');
-      return /** @type {any} */ (rowsToObjects(rows,
+      const out = /** @type {any[]} */ (rowsToObjects(rows,
         ['urn', 'description', 'labellingProperty', 'orderingProperty', 'license'],
         (m, d) => this._warn(m, d), 'citecollections'));
+      return out.map(c => {
+        const k = collectionOfRowUrn(c.urn);
+        return { ...c, rowUrn: c.urn, urn: k.collection, idProperty: k.property };
+      });
     });
   }
 
@@ -554,11 +564,13 @@ class HmtRelease {
     const warn = (/** @type {string} */ m) => this._warn(m);
 
     const collUrns = new Set(collections.map(c => c.urn));
+    const asCollection = (/** @type {string} */ u) => collectionOfRowUrn(u).collection;
     const propUrns = new Set(properties.map(p => p.urn));
     const propLower = new Set(properties.map(p => p.urn.toLowerCase()));
 
     for (const c of collections) {
-      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.urn}" is not a collection-level CITE2 URN`);
+      if (!isCollectionUrn(c.urn)) warn(`citecollections: "${c.rowUrn}" is neither a collection-level nor a property-level CITE2 URN`);
+      else if (c.idProperty && !propUrns.has(c.rowUrn)) warn(`citecollections: property ${c.rowUrn} (the URN of ${c.urn}) is not documented in citeproperties`);
       if (!propUrns.has(c.labellingProperty)) {
         warn(`citecollections: labelling property "${c.labellingProperty}" of ${c.urn} is not documented in citeproperties`);
       }
@@ -582,7 +594,7 @@ class HmtRelease {
       }
     }
     for (const m of models) {
-      if (!collUrns.has(m.collection) && !relSets.some(r => r.urn === m.collection)) {
+      if (!collUrns.has(asCollection(m.collection)) && !relSets.some(r => r.urn === m.collection)) {
         warn(`datamodels: ${m.collection} is neither a documented collection nor a relation set`);
       }
     }

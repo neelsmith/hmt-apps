@@ -2,21 +2,24 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.33">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-02">
+<meta name="dcterms.date" content="2026-12-28">
 
-<title>iliad-scholia-image – hmt-apps</title>
+<title>meterforstring – hmt-apps</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -36,14 +39,15 @@ ul.task-list li input[type="checkbox"] {
 <meta name="quarto:offset" content="../../">
 <script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-6d4e4c6c342646cac9792aff734a6985.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-8c38fd85d21bfe44b50360969156fb14.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-e9b369e5afbf7c1f2c62e5007a3e345b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -75,25 +79,24 @@ ul.task-list li input[type="checkbox"] {
 
 </head>
 
-<body class="nav-sidebar floating nav-fixed quarto-light">
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../../index.html">
     <span class="navbar-title">hmt-apps</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
-    <a class="nav-link" href="../../about.html"> 
+    <a class="nav-link" href="../../about/index.html"> 
 <span class="menu-text">About</span></a>
   </li>  
   <li class="nav-item">
@@ -106,7 +109,7 @@ ul.task-list li input[type="checkbox"] {
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="../../links/index.html"> 
-<span class="menu-text">Links</span></a>
+<span class="menu-text">Linking</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link active" href="../../docs/index.html" aria-current="page"> 
@@ -139,15 +142,16 @@ ul.task-list li input[type="checkbox"] {
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
-  <nav class="quarto-secondary-nav">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../docs/iliad-scholia-image/index.html"><code>iliad-scholia-image</code></a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../docs/meterforstring/index.html"><code>meterforstring</code></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
   </nav>
@@ -155,7 +159,7 @@ ul.task-list li input[type="checkbox"] {
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
     <div class="sidebar-menu-container"> 
     <ul class="list-unstyled mt-1">
         <li class="sidebar-item">
@@ -166,9 +170,6 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
         <li class="sidebar-item">
- <span class="menu-text">docs/facsimiles/index.qmd</span>
-  </li>
-        <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../../docs/manuscripts/index.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><code>manuscripts</code></span></a>
@@ -176,8 +177,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../docs/iliad-scholia-image/index.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><code>iliad-scholia-image</code></span></a>
+  <a href="../../docs/text-image/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>text-image</code></span></a>
   </div>
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
@@ -189,8 +190,11 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
         <li class="sidebar-item">
- <span class="menu-text">docs/physical-text/index.qmd</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/physical-text/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Read texts by manuscript page</span></a>
+  </div>
+</li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../../docs/abstract-text/index.html" class="sidebar-item-text sidebar-link">
@@ -210,8 +214,11 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </li>
         <li class="sidebar-item">
- <span class="menu-text">docs/iliad-scholia-columns/index.qmd</span>
-  </li>
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/multitext/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>multitext</code></span></a>
+  </div>
+</li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../../docs/scansion/index.html" class="sidebar-item-text sidebar-link">
@@ -241,6 +248,49 @@ ul.task-list li input[type="checkbox"] {
   <div class="sidebar-item-container"> 
   <a href="../../docs/propernamesearch/index.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><code>propernamesearch</code></span></a>
+  </div>
+</li>
+        <li class="px-0"><hr class="sidebar-divider hi "></li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/scansion/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>scansion</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/metricalslot/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>metricalslots</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/metersurvey/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>metersurvey</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/stringformeter/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>stringformeter</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/meterforstring/index.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><code>meterforstring</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/metercounts/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>metercounts</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/meterforlemma/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>meterforlemma</code></span></a>
   </div>
 </li>
         <li class="px-0"><hr class="sidebar-divider hi "></li>
@@ -338,8 +388,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../docs/metricalslot/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><code>metricalslots</code></span></a>
+  <a href="../../docs/hmtlex/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><code>hmtlex</code></span></a>
   </div>
 </li>
     </ul>
@@ -347,29 +397,15 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#iliad-scholia-image.html-iliad-scholia-reader-with-images" id="toc-iliad-scholia-image.html-iliad-scholia-reader-with-images" class="nav-link active" data-scroll-target="#iliad-scholia-image.html-iliad-scholia-reader-with-images">iliad-scholia-image.html — <em>Iliad</em> + scholia reader, with images</a>
-  <ul class="collapse">
-  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
-  <li><a href="#user-options-and-display" id="toc-user-options-and-display" class="nav-link" data-scroll-target="#user-options-and-display">User options and display</a></li>
-  <li><a href="#optional-url-parameters" id="toc-optional-url-parameters" class="nav-link" data-scroll-target="#optional-url-parameters">Optional URL parameters</a></li>
-  <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources">Data sources</a></li>
-  <li><a href="#output-options" id="toc-output-options" class="nav-link" data-scroll-target="#output-options">Output options</a></li>
-  <li><a href="#links" id="toc-links" class="nav-link" data-scroll-target="#links">Links</a></li>
-  </ul></li>
-  </ul>
-</nav>
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+        
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title"><code>iliad-scholia-image</code></h1>
+<h1 class="title"><code>meterforstring</code></h1>
 </div>
 
 
@@ -380,7 +416,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 2, 2026</p>
+      <p class="date">December 28, 2026</p>
     </div>
   </div>
   
@@ -392,68 +428,9 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><em>Human-written docs not yet available.</em></p>
-<section id="iliad-scholia-image.html-iliad-scholia-reader-with-images" class="level1">
-<h1>iliad-scholia-image.html — <em>Iliad</em> + scholia reader, with images</h1>
-<section id="summary" class="level2">
-<h2 class="anchored" data-anchor-id="summary">Summary</h2>
-<p>Identical to <code>iliad-scholia.html</code> (same code, <code>src/apps/iliad-scholia/app.js</code>, with <code>&lt;body data-roi="image"&gt;</code>) except that the pictures of the regions of interest are shown.</p>
-</section>
-<section id="user-options-and-display" class="level2">
-<h2 class="anchored" data-anchor-id="user-options-and-display">User options and display</h2>
-<p>Everything of iliad-scholia (version and text choice, passage box, lines grouped by page, scholia badges, page buttons), plus:</p>
-<ul>
-<li><p>Below each <em>Iliad</em> line, the part of the manuscript image its DSE record(s) index it to. A line with several regions shows each; a line with none shows nothing.</p></li>
-<li><p>In the body of a scholion, directly below its text, the picture of the scholion’s own region (lemma and comment records are one scholion). Pictures in folded scholia or collapsed panels are not fetched until they are opened.</p></li>
-<li><p>A picture that cannot be loaded is marked as such.</p></li>
-<li><p>Enter a <strong>Passage</strong>: a line (<code>1.5</code>), a range (<code>1.1-1.10</code>) or a whole book (<code>1</code>); the example buttons fill the field, and a note shows which books the text has. Press <strong>Show</strong>.</p></li>
-<li><p>The display lists the lines grouped by manuscript page (at most 2,000 lines and 40 pages), each line with a badge counting its scholia; clicking the badge unfolds them. Requested lines are marked. A note lists passages the DSE does not place on a page.</p></li>
-<li><p><strong>Unfold all scholia</strong> opens or folds every scholion on a page.</p></li>
-<li><p>Every manuscript page in the page view has <strong>‹ Previous page</strong> and <strong>Next page ›</strong> buttons (the first and last page of a codex have one button disabled). These reopen the app at the <em>Iliad</em> lines on the neighbouring page (skipping pages with no indexed text); the address becomes the <code>?text=…</code> range of that page, in the version of the page, so the version menu may change.</p></li>
-<li><p>Changing the version or text re-runs the display.</p></li>
-<li><p><strong>Code spans:</strong> text that a release marks with backticks (Markdown <code>`like this`</code>) is shown in <code>&lt;code&gt;</code> elements, without the backticks, wherever passage text is displayed; a backtick with no partner in its passage is shown as it is. Copied text and CSV keep the Markdown as it is.</p></li>
-</ul>
-</section>
-<section id="optional-url-parameters" class="level2">
-<h2 class="anchored" data-anchor-id="optional-url-parameters">Optional URL parameters</h2>
-<p>Query-string parameters (<code>?name=value</code>), never <code>#</code> tags.</p>
-<p>The same as iliad-scholia; nothing is added.</p>
-<ul>
-<li><code>text</code> — a CTS URN, e.g.&nbsp;<code>?text=urn:cts:greekLit:tlg0012.tlg001.msA:1.1-1.10</code>. The URN names the version, optionally a text (<code>…msA.normalized</code>) and optionally the passage or range, which is then shown at once.</li>
-<li><code>page</code> or <code>image</code> — a page URN or an image URN: shows the <em>Iliad</em> lines the DSE puts on it, as one range in the version of that manuscript (for a page of scholia only, the lines they comment on).</li>
-<li>If several are given, <code>text</code> wins, then <code>page</code>, then <code>image</code>. A value that gives no passage puts a message in the form.</li>
-<li>Showing a passage writes <code>?text=…</code> (version, text and passage) into the address, so the address is a bookmark of what is on the screen.</li>
-</ul>
-</section>
-<section id="data-sources" class="level2">
-<h2 class="anchored" data-anchor-id="data-sources">Data sources</h2>
-<ul>
-<li><code>#!ctscatalog</code> and <code>#!ctsdata</code>: the texts.</li>
-<li><code>#!citerelationset</code>: the DSE (<code>urn:cite2:hmt:hmtdse.v1:all</code>) placing passages on pages, and the commentary index (<code>urn:cite2:hmt:commentary.v1:all</code>, found through <code>#!datamodels</code>) linking scholia to <em>Iliad</em> passages.</li>
-<li><code>#!datamodels</code>, <code>#!citecollections</code> and <code>#!citedata</code>: the codices and their pages (page labels and order).</li>
-<li>The DSE <code>imageroi</code> values give the regions for the pictures.</li>
-<li>The pictures come from the IIIF image service named by the image URN, cut as <code>{service}/x,y,w,h/{width},/0/default.jpg</code> (width at most 1200 px). The image size comes from <code>info.json</code>, fetched once per image; if that fails the region is asked for as percentages (<code>pct:</code>).</li>
-<li><code>#!citelibrary</code>: the release name in the status line.</li>
-<li>The release (<code>hmt-current.cex</code>) is fetched when the page opens; if that fails, a saved copy can be dropped on the page or chosen with the file picker.</li>
-<li><strong>Dropped release:</strong> a release file dropped on the app (or chosen with its file picker) is carried to the apps its links open, so they use it instead of the default release; its name shows in the header as <em>Release: name</em>. Plain clicks only; see <code>notes/links.md</code>.</li>
-</ul>
-</section>
-<section id="output-options" class="level2">
-<h2 class="anchored" data-anchor-id="output-options">Output options</h2>
-<p>None.</p>
-</section>
-<section id="links" class="level2">
-<h2 class="anchored" data-anchor-id="links">Links</h2>
-<ul>
-<li><strong>Page URN:</strong> the page URN under each page heading links to <code>codices.html?page=&lt;page URN&gt;</code>, in a new tab (so your place here is kept).</li>
-<li><strong>Passage links:</strong> in the page view, each <em>Iliad</em> line number (and the number of any other text passage) and each scholion heading (“Scholion 1.13 (main) on 1.9”) links to <code>codices.html?text=&lt;passage URN&gt;</code>, in a new tab. The passage lists (the buttons you choose a passage from) are not links.</li>
-<li><strong>Relative links:</strong> the addresses above are relative (<code>codices.html?…</code>), so the target is found in the same folder or on the same site. The header checkbox <strong>Relative links</strong> (on by default) makes them go to <code>https://neelsmith.github.io/hmt-apps/…</code> instead. See <code>notes/links.md</code>.</li>
-<li><strong>Pictures:</strong> each picture links to <code>images.html?image=&lt;image URN&gt;@x,y,w,h</code>, in a new tab: the image opens in single-image view with that region highlighted.</li>
-</ul>
+<p><em>No docs yet</em></p>
 
 
-</section>
-</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -534,7 +511,8 @@ ul.task-list li input[type="checkbox"] {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -543,8 +521,69 @@ ul.task-list li input[type="checkbox"] {
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -558,6 +597,7 @@ ul.task-list li input[type="checkbox"] {
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -720,44 +760,54 @@ ul.task-list li input[type="checkbox"] {
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -856,6 +906,9 @@ ul.task-list li input[type="checkbox"] {
     }
   });
   </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
@@ -863,7 +916,7 @@ ul.task-list li input[type="checkbox"] {
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p><code>hmt-apps</code> release <strong>0.34.0</strong>, website last updated December 2, 2026</p>
+<p><code>hmt-apps</code> release <strong>0.35.0</strong>, website last updated December 28, 2026</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

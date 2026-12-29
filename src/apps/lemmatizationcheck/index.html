@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="@@VERSION@@">
+<title>Lemmatization check</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
+    --accent: #8a2f1d; --focus: #2a5bd7; --err: #a3201a; --ok: #1f6b3a; --head: #f1ede4; --hit: #ffe27a; --okbg: #e3f2e7; --warnbg: #fbe9e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1816; --fg: #ece7de; --muted: #a39b8d; --line: #3a362f; --panel: #23201d;
+            --accent: #e0896f; --focus: #8fb0ff; --err: #ff8a80; --ok: #7fd49a; --head: #2c2824; --hit: #7a5f00; --okbg: #1e3326; --warnbg: #3a211d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 0; }
+  #status { color: var(--muted); font-size: .875rem; }
+  .appmeta { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--muted); }
+  .appmeta .home { margin-right: auto; }
+  .appmeta a, a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: .3rem .7rem; }
+  .btn:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+  #drop { margin: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); }
+  body.dragging #drop { border-color: var(--accent); }
+  #problem { color: var(--err); }
+  .note { color: var(--muted); font-size: .875rem; margin: .5rem 0; }
+  #q { font: inherit; width: min(28rem, 100%); padding: .3rem .5rem; }
+  .controls { margin: .5rem 0; }
+  #count { color: var(--muted); font-size: .875rem; margin: .25rem 0 .75rem; }
+  details.entry { border-bottom: 1px solid var(--line); padding: .25rem .25rem; }
+  details.entry > summary { cursor: pointer; overflow-wrap: anywhere; }
+  details.entry .key { font-weight: 600; }
+  details.entry .lemma { color: var(--muted); font-size: .875rem; margin-left: .5rem; }
+  .article { margin: .4rem 0 .5rem 1.2rem; max-width: 60rem; overflow-wrap: anywhere; line-height: 1.55; }
+  .article code { font: .8125rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent); }
+  .article .urn { display: block; margin-top: .4rem; color: var(--muted); font-size: .75rem; }
+  .chip[tabindex] { cursor: copy; }
+  .chips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem 0; }
+  .chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; font: .8125rem ui-monospace, Menlo, monospace; background: var(--panel); }
+  .chip:hover { border-color: var(--accent); }
+  a.chip { text-decoration: none; color: var(--accent); }
+  #books { display: flex; flex-wrap: wrap; gap: .3rem; margin: .75rem 0; padding: 0; list-style: none; }
+  #books button { display: flex; flex-direction: column; align-items: center; min-width: 3rem; padding: .2rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); line-height: 1.2; }
+  #books button:hover { border-color: var(--accent); }
+  #books button[aria-current=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  #books .n { font-size: .75rem; color: var(--muted); }
+  #books .zero { opacity: .55; }
+  #pager { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0; }
+  #pager h2 { flex: 1 1 14rem; }
+  .badge { font-size: .8rem; border-radius: 999px; padding: .05rem .6rem; }
+  .badge.ok { background: var(--okbg); color: var(--ok); }
+  .badge.warn { background: var(--warnbg); color: var(--err); }
+  .vgroup { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: .75rem 0; padding: .5rem .9rem; }
+  .vgroup h3 { font-size: .95rem; margin: 0; font-weight: 600; }
+  .vgroup .n { color: var(--muted); font-weight: 400; font-size: .875rem; }
+  .more { margin: .25rem 0 .5rem; }
+  .opts { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; margin: .5rem 0; }
+  .opts select { font: inherit; padding: .2rem .4rem; }
+  details.entry details.entry { margin-left: 1.2rem; border-bottom: none; }
+  .n { color: var(--muted); font-size: .875rem; margin-left: .5rem; }
+  .occ { margin: .25rem 0 .5rem 1.2rem; padding: 0; list-style: none; overflow-wrap: anywhere; }
+  .occ li { padding: .3rem 0; border-bottom: 1px dotted var(--line); }
+  .occ .urn { display: block; font-family: ui-monospace, Menlo, monospace; font-size: .75rem; color: var(--muted); }
+  .occ .part { margin: .1rem 0; }
+  .occ .part .pn { color: var(--muted); font-size: .75rem; margin-right: .4rem; }
+  .occ mark { background: var(--hit); color: inherit; border-radius: 3px; padding: 0 .05em; }
+  .warnnote { color: var(--err); font-size: .875rem; }
+  footer { color: var(--muted); font-size: .8125rem; padding: 1rem 0 2rem; }
+  @media (max-width: 40rem) { header { padding: .5rem .75rem; } main { padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lemmatization check</h1>
+  <span id="status" role="status">Loading…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/lemmatizationcheck.html">Documentation</a></span>
+</header>
+
+<div id="drop" hidden>
+  <p id="problem"></p>
+  <p>You can load saved copies instead: the lexicon (<code>lsj-articles.cex</code>), the lemmatization (<code>lemmata-current.cex</code>) and the HMT release (<code>hmt-current.cex</code>, needed only to show the text of passages). Drop them here, or choose them (several at once) <input type="file" id="file" multiple accept=".cex,.txt,text/plain">.</p>
+  <p id="have"></p>
+</div>
+
+<main id="app" hidden>
+  <div class="opts">
+    <label>Texts <select id="scope"><option value="all">All texts</option><option value="iliad">Iliad only</option></select></label>
+    <label>List lemmata and forms <select id="sort"><option value="alpha">alphabetically</option><option value="count">by number of passages</option></select></label>
+  </div>
+  <p id="relnote" class="warnnote" hidden></p>
+  <p id="count" aria-live="polite"></p>
+  <div id="results"></div>
+  <p><button class="btn" id="more" hidden>Show more lemmata</button></p>
+  <footer>
+    Every lemma of the lemmatization (<code>token|passage|type|lemma|pos</code>, tokens of type <code>lexical</code>) is compared with the lemmata made from the headwords of the Liddell-Scott-Jones lexicon
+    (<code>seq|urn|key|entry</code>) as in <a href="hmtlex.html">hmtlex.html</a>, ignoring case and diacritics. The lemmata listed have no article. Open a lemma to see the written forms of its tokens, and a form to see
+    its occurrences: the text of each passage (from the HMT release, the normalized edition that was lemmatized) with the token highlighted. Forms are compared as written. The number after a lemma or form is the number of passages it occurs in (and the number of tokens). Choosing <i>Iliad only</i> counts only the
+    tokens of the Iliad texts; a lemma with no token there is not listed.
+  </footer>
+</main>
+
+<!-- @inline src/hmt-release.js -->
+<!-- @inline src/text-marks.js -->
+<!-- @inline src/text-index.js -->
+<!-- @inline src/dse.js -->
+<!-- @inline src/propernames.js -->
+<!-- @inline src/stringsearch.js -->
+<!-- @inline src/lemmata.js -->
+<!-- @inline src/lsj-lexicon.js -->
+<!-- @inline src/lemmatization-check.js -->
+<!-- @inline src/release-share.js -->
+<!-- @inline src/location.js -->
+<!-- @inline src/app-links.js -->
+<!-- @inline src/apps/lemmatizationcheck/app.js -->
+</body>
+</html>
