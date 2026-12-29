@@ -64,7 +64,7 @@
   }
 
   function selectBook(c) {
-    if (c !== book) { book = c; gridOf = null; $('grid').textContent = ''; $('find').value = ''; $('only-bad').checked = false; }
+    if (c !== book) { book = c; gridOf = null; $('grid').textContent = ''; $('find').value = ''; $('scope-all').checked = true; $('min-n').value = '0'; $('min-n-out').textContent = '0'; }
     $('codex').value = c ? c.urn : '';
     document.title = c ? `${c.label} – DSE check, light table` : 'DSE check, light table';
   }
@@ -82,7 +82,7 @@
     const grid = $('grid');
     $('note').hidden = !message;
     $('note').textContent = message || '';
-    const controls = ['find', 'only-bad', 'cell-size'];
+    const controls = ['find', 'scope-all', 'scope-over', 'min-n', 'cell-size'];
     if (!book) {
       grid.textContent = '';
       gridOf = null;
@@ -136,17 +136,20 @@
       });
       grid.appendChild(frag);
     }
+    const most = Math.max(1, ...[...grid.children].map(c => Number(c.dataset.n)));      // the largest number on a page, which no page exceeds
+    $('min-n').max = String(most);
+    if (Number($('min-n').value) > most) { $('min-n').value = String(most); $('min-n-out').textContent = String(most); }
     applyFilter();
   }
 
   function applyFilter() {
     if (!book) return;
     const q = $('find').value.trim().toLowerCase();
-    const only = $('only-bad').checked;
+    const over = $('scope-over').checked ? Number($('min-n').value) : -1;       // -1: all pages
     const cells = $('grid').children;
     let shown = 0;
     book.pages.forEach((p, k) => {
-      const ok = (!q || `${p.short} ${p.label} ${p.id}`.toLowerCase().includes(q)) && (!only || cells[k].dataset.n !== '0');
+      const ok = (!q || `${p.short} ${p.label} ${p.id}`.toLowerCase().includes(q)) && (Number(cells[k].dataset.n) > over);
       cells[k].hidden = !ok;
       if (ok) shown++;
     });
@@ -167,7 +170,9 @@
     renderGrid();
   });
   $('find').addEventListener('input', applyFilter);
-  $('only-bad').addEventListener('change', applyFilter);
+  $('scope-all').addEventListener('change', applyFilter);
+  $('scope-over').addEventListener('change', applyFilter);
+  $('min-n').addEventListener('input', () => { $('min-n-out').textContent = $('min-n').value; $('scope-over').checked = true; applyFilter(); });
   const setCellWidth = () => $('grid').style.setProperty('--cell-w', `${$('cell-size').value}px`);
   $('cell-size').addEventListener('input', setCellWidth);
   setCellWidth();       // the slider starts at its minimum, which is not the width the shared style gives the grid

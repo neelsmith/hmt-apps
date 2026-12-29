@@ -9,7 +9,7 @@ Current version:  **0.35.1**
 **0.35.1**, *?*:
 
 - adds option to filter content in `dsecheck-books.html`
-
+- adds filtering options to `dsecheck-viz.html`
 
 **0.35.0**, *Dec. 29, 2026*:
 
@@ -744,6 +744,11 @@ Current version:  **0.35.1**
 
 
 ### `dsecheck-viz.html`
+
+
+**0.2.0**, *Dec. 29, 2026*:  
+
+- allow filtering by number of inconsitencies
 
 **0.1.2**, *Dec. 20, 2026*: 
 

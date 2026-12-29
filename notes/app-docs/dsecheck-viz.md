@@ -7,7 +7,7 @@ Version 0.1.1. A light table of the pages of a codex, shown as thumbnails of the
 ## User options and display
 
 - A **Codex** menu, with the number of pages and of problems of each codex.
-- **Find**: keeps the pages whose name contains the text typed. **Only pages with inconsistencies**: keeps the pages with at least one problem. **Size**: size of the cells.
+- **Find**: keeps the pages whose name contains the text typed. **Pages**: *All pages* (the default) or *Only pages with more than N inconsistencies*, with a slider for N (0 to the largest number on any page of the codex; it starts at 0, so the second choice then keeps the pages with at least one problem). Moving the slider chooses the second option; the number is shown in the label. Both reset when another codex is chosen. **Size**: size of the cells.
 - The pages are shown in codex order as thumbnails of the page image (from the project's IIIF image server, so they need network access), each with the page name and a badge: the number of inconsistencies, a check mark if the page has indexed text and none, or 0 if it has no indexed text. A legend explains the badges. Hovering over a cell gives the details: scholia without a DSE record, and DSE records for a scholion not in the editions.
 - If the thumbnails fail to load, the cells are shown without images.
 - Clicking a cell opens the page in the manuscripts app (see Links).

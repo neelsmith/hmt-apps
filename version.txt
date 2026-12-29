@@ -40,7 +40,7 @@ summary.html    0.1.0
 commentary-check.html   0.2.1
 dsecheck-paginated.html 0.1.4
 dsecheck-books.html 0.1.4
-dsecheck-viz.html   0.1.2
+dsecheck-viz.html   0.2.0
 charusage.html  0.2.2
 hmt-mom-archive.html    0.1.1
 hmt-mom-viz.html    0.1.1
