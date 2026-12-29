@@ -47,6 +47,7 @@
   .chip:hover { border-color: var(--accent); }
   #pages { font: inherit; padding: .25rem .4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
   #pager { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0; }
+  #pager .pbtns { display: inline-flex; gap: .4rem; }
   #pager h2 { flex: 1 1 14rem; }
   .badge { font-size: .8rem; border-radius: 999px; padding: .05rem .6rem; }
   .badge.ok { background: var(--okbg); color: var(--ok); }
@@ -75,11 +76,13 @@
   <p id="intro"></p>
   <p class="note" id="warning" hidden></p>
     <div id="pager">
-    <button class="btn" id="prev" title="Previous page ([)">‹ Previous page</button>
+    <span class="pbtns">
+      <button class="btn" id="prev" title="Previous page ([)">‹ Previous page</button>
+      <button class="btn" id="next" title="Next page (])">Next page ›</button>
+    </span>
     <select id="pages" aria-label="Page of the manuscript"></select>
     <h2 id="page-title"></h2>
     <span id="page-badge" class="badge"></span>
-    <button class="btn" id="next" title="Next page (])">Next page ›</button>
   </div>
   <p class="note" id="page-note"></p>
   <div id="groups"></div>
