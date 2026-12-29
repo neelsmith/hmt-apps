@@ -2489,7 +2489,14 @@ function createPageView(data) {
         panel.hidden = !nOpen;
         badge.setAttribute('aria-expanded', String(!panel.hidden));
         badge.title = 'Show the scholia';
-        badge.addEventListener('click', () => { panel.hidden = !panel.hidden; badge.setAttribute('aria-expanded', String(!panel.hidden)); });
+        badge.addEventListener('click', () => {
+          panel.hidden = !panel.hidden;
+          badge.setAttribute('aria-expanded', String(!panel.hidden));
+          if (!panel.hidden && !panel.dataset.opened) {         // the first time the scholia of a line are shown, they are unfolded (and can be folded again)
+            panel.dataset.opened = '1';
+            for (const d of panel.querySelectorAll('details.scholion')) d.open = true;
+          }
+        });
         row.appendChild(badge);
         box.appendChild(panel);
       }

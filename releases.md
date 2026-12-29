@@ -10,6 +10,8 @@ Current version:  **0.35.1**
 
 - adds option to filter content in `dsecheck-books.html`
 - adds filtering options to `dsecheck-viz.html`
+- tweak display of scholia in standard physical text display. This applies to physical-text, allscholia and abstract-text.
+
 
 **0.35.0**, *Dec. 29, 2026*:
 
@@ -367,6 +369,10 @@ Current version:  **0.35.1**
 
 ### `physical-text.html`
 
+**0.5.2**, *Dec. 29, 2026*: 
+
+- tweak scholia display
+
 **0.5.1**, *Dec. 25, 2026*: 
 
 - improved space organization of layout
@@ -398,6 +404,10 @@ Current version:  **0.35.1**
 **0.1.0**, *Nov. 17, 2026*: select passage of *Iliad* to read in a particular version. Optionally view scholia on the passage.
 
 ### `all-scholia.html`
+
+**0.4.5**, *Dec. 29, 2026*: 
+
+- tweak scholia display
 
 **0.4.4**, *Dec. 25, 2026*: 
 
