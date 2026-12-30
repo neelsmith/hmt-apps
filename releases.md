@@ -6,7 +6,7 @@
 Current version:  **0.36.0**
 
 
-**0.36.0**, *?*:
+**0.36.0**, *Dec. 29, 2026*:
 
 - new app `textcatalog.html`
 - adds option to filter content in `dsecheck-books.html`
