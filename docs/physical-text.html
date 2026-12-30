@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.5.1">
+<meta name="app-version" content="0.5.2">
 <title>Read text by MS page</title>
 <style>
   :root {
@@ -141,7 +141,7 @@
 </head>
 <body data-texts="any">
 <main>
-  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.5.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/physical-text/">Docs</a></p>
+  <p class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.5.2</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/physical-text/">Docs</a></p>
   <h1>Read text by MS page</h1>
   <p class="sub">Choose a manuscript and one of its texts, name a passage, and read it in the context of the manuscript page it is on. On a page, each scholion is shown with the <em>Iliad</em> line it comments on, and each line says how many scholia comment on it.</p>
 
@@ -2970,7 +2970,14 @@ function createPageView(data) {
         panel.hidden = !nOpen;
         badge.setAttribute('aria-expanded', String(!panel.hidden));
         badge.title = 'Show the scholia';
-        badge.addEventListener('click', () => { panel.hidden = !panel.hidden; badge.setAttribute('aria-expanded', String(!panel.hidden)); });
+        badge.addEventListener('click', () => {
+          panel.hidden = !panel.hidden;
+          badge.setAttribute('aria-expanded', String(!panel.hidden));
+          if (!panel.hidden && !panel.dataset.opened) {         // the first time the scholia of a line are shown, they are unfolded (and can be folded again)
+            panel.dataset.opened = '1';
+            for (const d of panel.querySelectorAll('details.scholion')) d.open = true;
+          }
+        });
         row.appendChild(badge);
         box.appendChild(panel);
       }
