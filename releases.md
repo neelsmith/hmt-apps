@@ -3,7 +3,11 @@
 ## Repository version tag
 
 
-Current version:  **0.36.0**
+Current version:  **0.37.0**
+
+**0.37.0**, *?*:
+
+- adds Iliad lines display option to light-tray apps
 
 
 **0.36.0**, *Dec. 29, 2026*:
@@ -247,6 +251,10 @@ Current version:  **0.36.0**
 ## Facsimile views
 
 ### `manuscripts.html`
+
+**0.5.2**, *Dec. 31, 2026*: 
+
+- adds option to display *Iliad* lines as caption in light-tray view
 
 **0.5.1**, *Dec. 25, 2026*: 
 
@@ -757,6 +765,10 @@ Current version:  **0.36.0**
 ### `dsecheck-viz.html`
 
 
+**0.2.1**, *Dec. 31, 2026*: 
+
+- adds option to display *Iliad* lines as caption in light-tray view
+
 **0.2.0**, *Dec. 29, 2026*:  
 
 - allow filtering by number of inconsitencies
@@ -797,6 +809,10 @@ Current version:  **0.36.0**
 
 
 ### `hmt-mom-viz.html`
+
+**0.1.2**, *Dec. 31, 2026*: 
+
+- adds option to display *Iliad* lines as caption in light-tray view
 
 **0.1.1**, *Dec. 20, 2026*: 
 

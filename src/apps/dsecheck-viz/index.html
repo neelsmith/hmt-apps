@@ -41,6 +41,10 @@
       <label><input type="radio" name="scope" id="scope-over" value="over" disabled> Only pages with more than <output id="min-n-out">0</output> inconsistencies</label>
       <input type="range" id="min-n" min="0" max="1" value="0" step="1" disabled aria-label="Fewest inconsistencies a page must exceed">
     </span>
+    <label>Label <select id="label-mode" disabled aria-label="What labels each thumbnail">
+      <option value="caption" selected>Caption</option>
+      <option value="lines">Iliad lines</option>
+    </select></label>
     <label>Size <input type="range" id="cell-size" min="90" max="320" value="90" disabled></label>
     <span id="shown"></span>
     <span id="legend"><span class="badge bad">3</span> inconsistencies on the page · <span class="badge ok">✓</span> indexed text, none · <span class="badge none">0</span> no indexed text</span>
@@ -63,6 +67,7 @@
 <!-- @inline src/images.js -->
 <!-- @inline src/location.js -->
 <!-- @inline src/codices.js -->
+<!-- @inline src/quires.js -->
 <!-- @inline src/iliad-scholia.js -->
 <!-- @inline src/dse-check.js -->
 <!-- @inline src/scholia-check.js -->

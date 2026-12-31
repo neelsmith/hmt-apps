@@ -66,3 +66,7 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 ## Quire link
 
 When a page is open and its manuscript has a quire analysis that puts the page in a sheet, the toolbar shows "Quire N" (before the diplomatic/normalized choice), linked to a quire app with `ms`, `quire` and `page` (so the page is highlighted there). The menu beside it chooses `quires.html` (default) or `quires-diagram.html`; the choice is remembered in the browser (`hmt-apps.codices.quire-app`). Pages with no sheet, and the light-table view, show nothing.
+
+## Thumbnail labels
+
+A "Label" menu above the light table chooses what each thumbnail is labelled with: **Caption** (the default: the page name, e.g. "folio 12, verso", as before) or **Iliad lines**: the range of *Iliad* lines indexed on the page (`iliadRange` in `src/quires.js`, from the DSE regions of the page; e.g. `1.26–1.50`, `1.600–2.40`, a single `1.7`), or "None" for a page with no indexed *Iliad* lines. The same choice is in `manuscripts.html`, `dsecheck-viz.html` and `hmt-mom-viz.html`; it only changes the label text (the Find box still searches page names).

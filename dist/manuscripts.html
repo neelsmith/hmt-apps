@@ -178,6 +178,10 @@
     <label class="coll">Codex <select id="codex" disabled></select></label>
     <label>Find <input type="search" id="find" placeholder="part of a page name…" autocomplete="off" disabled></label>
     <label><input type="checkbox" id="only-text" disabled> Only pages with indexed text</label>
+    <label>Label <select id="label-mode" disabled aria-label="What labels each thumbnail">
+      <option value="caption" selected>Caption</option>
+      <option value="lines">Iliad lines</option>
+    </select></label>
     <label>Size <input type="range" id="cell-size" min="90" max="320" value="90" disabled></label>
     <span id="shown"></span>
   </div>
@@ -4015,12 +4019,18 @@ if (typeof document !== 'undefined') {
     document.title = book ? `${book.label} – Codices` : 'Codices';
   }
 
+    /** Label the thumbnails with the caption of the page, or with the range of Iliad lines indexed on it ("None" if there are none). */
+  function applyLabelMode() {
+    const lines = $('label-mode').value === 'lines';
+    for (const l of $('grid').querySelectorAll('.lbl')) l.textContent = lines ? l.dataset.lines : l.dataset.caption;
+  }
+
   /** Every page of the codex as a thumbnail (the browser loads them as they scroll into view). */
   function renderGrid(message) {
     const grid = $('grid');
     $('note').hidden = !message;
     $('note').textContent = message || '';
-    const controls = ['find', 'only-text', 'cell-size'];
+    const controls = ['find', 'only-text', 'cell-size', 'label-mode'];
     if (!book) {
       grid.textContent = '';
       gridOf = null;
@@ -4062,6 +4072,8 @@ if (typeof document !== 'undefined') {
         thumb.appendChild(img);
         const lbl = document.createElement('span');
         lbl.className = 'lbl'; lbl.textContent = page.short;
+        lbl.dataset.caption = page.short;
+        lbl.dataset.lines = iliadRange(regionsOn(page)) || 'None';
         b.append(thumb, lbl);
         if (view.regions.length) {
           const n = document.createElement('span');
@@ -4073,6 +4085,7 @@ if (typeof document !== 'undefined') {
       });
       grid.appendChild(frag);
     }
+    applyLabelMode();
     applyFilter();
   }
 
@@ -4453,6 +4466,7 @@ if (typeof document !== 'undefined') {
   $('find').addEventListener('input', applyFilter);
   $('only-text').addEventListener('change', applyFilter);
   $('cell-size').addEventListener('input', e => { $('grid').style.setProperty('--cell-w', e.target.value + 'px'); });
+  $('label-mode').addEventListener('change', applyLabelMode);
   $('grid').addEventListener('click', e => {
     const cell = e.target.closest('.cell');
     if (cell && book) go(book.pages[Number(cell.dataset.index)].urn, false);

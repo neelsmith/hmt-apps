@@ -37,3 +37,7 @@ None.
 - A cell opens `hmt-mom-archive.html?page=<page URN>`, through the app-opening routine that carries a dropped release along.
 - `hmt-mom.html` and `hmt-mom-archive.html` link here (page summaries).
 - Links are relative by default; the header checkbox **Relative links** switches them to `https://neelsmith.github.io/hmt-apps/…`. The home and Docs links in the header are always absolute.
+
+## Thumbnail labels
+
+A "Label" menu above the light table chooses what each thumbnail is labelled with: **Caption** (the default: the page name, e.g. "folio 12, verso", as before) or **Iliad lines**: the range of *Iliad* lines indexed on the page (`iliadRange` in `src/quires.js`, from the DSE regions of the page; e.g. `1.26–1.50`, `1.600–2.40`, a single `1.7`), or "None" for a page with no indexed *Iliad* lines. The same choice is in `manuscripts.html`, `dsecheck-viz.html` and `hmt-mom-viz.html`; it only changes the label text (the Find box still searches page names).
