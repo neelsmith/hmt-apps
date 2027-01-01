@@ -42,9 +42,24 @@
     const box = $('checks');
     box.textContent = '';
 
+    // 0. valid, online, and with passages in the release
+    let b = section(box, '0. Online texts with passages in the editions', `${plural(r.online.length, 'entry', 'entries')}`, false);
+    if (!r.online.length) b.appendChild(el('p', 'note', 'No catalog entry marked online has passages in the editions.'));
+    else {
+      b.appendChild(el('p', 'note', 'Catalog entries marked online whose text (or an exemplar of it) has passages in the editions, with the first passages of each text.'));
+      const rows = r.online.map(o => {
+        const texts = el('div');
+        for (const t of o.texts) { const d = el('div'); d.appendChild(urnCell(t.urn)); d.appendChild(document.createTextNode(` — ${plural(t.passages, 'passage', 'passages')}`)); texts.appendChild(d); }
+        const desc = el('div'); desc.textContent = label(o.entry);
+        if (o.entry.selections) desc.appendChild(el('div', 'note', `Selections: ${o.entry.selections}`));
+        return [urnCell(o.entry.urn), desc, o.entry.citationScheme, texts, o.texts[0].examples.join(', ')];
+      });
+      b.appendChild(table(rows, ['Catalog URN', 'Description', 'Citation scheme', 'Texts in the editions', 'Example passages']));
+    }
+
     // 1. cataloged, not in the editions
     const online = r.missing.filter(m => m.online), offline = r.missing.filter(m => !m.online);
-    let b = section(box, '1. Cataloged texts that are not in the editions', `${plural(online.length, 'text', 'texts')}${offline.length ? `, and ${plural(offline.length, 'text', 'texts')} marked not online` : ''}`, online.length > 0);
+    b = section(box, '1. Cataloged texts that are not in the editions', `${plural(online.length, 'text', 'texts')}${offline.length ? `, and ${plural(offline.length, 'text', 'texts')} marked not online` : ''}`, online.length > 0);
     if (!r.missing.length) b.appendChild(el('p', 'note', 'Every cataloged text has passages in the editions.'));
     const cols = ['URN', 'Description', 'Citation scheme', 'Online'];
     const rows = list => list.map(m => [urnCell(m.entry.urn), label(m.entry), m.entry.citationScheme, m.entry.online]);

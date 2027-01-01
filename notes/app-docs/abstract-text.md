@@ -47,3 +47,7 @@ None.
 ## Layout
 
 Same layout as physical-text.html: the release status is a small muted line (no box), the choices (including the Diacritics menu) flow in one row, and the Passage box is compact with its Show button beside it.
+
+## Catalog lines with a passage
+
+`release.ctsCatalog()` (`src/hmt-release.js`) reads a catalog URN that has a passage (`…tlg7000.tlg001.msA:9.387`, as for a poem of the Anthology) as naming its version (`…msA:`), with a warning in the release's warnings; a second line for the same version is dropped. The text menus of `abstract-text.html` and `physical-text.html` (`codexTexts`) list a text only if its catalog URN is the version of passages that the DSE puts on a page of the codex, so without this such a text would not appear.

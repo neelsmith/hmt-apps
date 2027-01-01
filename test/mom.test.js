@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
 import {
-  parseCitation, splitCtsUrn, teiText, divLinePassages, divAbPassages, nameIndexRows, nameIndexBlock, teiTextWithNames, simpleAbPassages, divDivLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
+  parseCitation, splitCtsUrn, catalogHasText, teiText, divLinePassages, divAbPassages, nameIndexRows, nameIndexBlock, teiTextWithNames, simpleAbPassages, divDivLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
   scholiaCommentary, commentaryBlocks, hasSourceBackTick, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
 } from '../src/mom.js';
 import { parseRelease } from '../src/hmt-release.js';
@@ -449,4 +449,28 @@ test('divDivLinePassages and head titles: book.poem.line, and a head with an n i
   assert.equal(made.editions[0].passages.length, 5);
   const iliad = '<TEI><text><body><div n="1"><head n="title">ἰλιάδος</head><l n="1">x</l></div></body></text></TEI>';
   assert.deepEqual(divLinePassages(parseXml(iliad), '').map(p => p.ref), ['1.title', '1.1']);
+});
+
+test('divDivLinePassages: the passage of the citation URN picks an outer div (9) or an inner one (9.387)', () => {
+  const xml = '<TEI><text><body><div n="9" type="book"><div n="385" type="poem"><l n="1">a</l><l n="2">b</l></div><div n="387" type="poem"><head n="title">T</head><l n="1">c</l></div></div><div n="10"><div n="387"><l n="1">d</l></div></div></body></text></TEI>';
+  const root = parseXml(xml);
+  assert.deepEqual(divDivLinePassages(root, '9.387').map(p => p.ref), ['9.387.title', '9.387.1']);
+  assert.deepEqual(divDivLinePassages(root, '9.385').map(p => p.ref), ['9.385.1', '9.385.2']);
+  assert.deepEqual(divDivLinePassages(root, '10.387').map(p => p.ref), ['10.387.1']);
+  assert.deepEqual(divDivLinePassages(root, '9.999'), []);
+  assert.equal(divDivLinePassages(root, '9').length, 4);
+  // two citation rows for the two poems make the two editions, each its own passages
+  const one = makeEditions({ urn: 'urn:cts:greekLit:tlg7000.tlg001.msA:9.387', file: 'a.xml', scheme: 'TEIDivDivLine' }, root);
+  assert.deepEqual(one.warnings, []);
+  assert.deepEqual(one.editions[0].passages.map(p => p.ref), ['9.387.title', '9.387.1']);
+});
+
+test('catalogHasText: a catalog line names a version, or a poem of it', () => {
+  const v = new Set(['urn:cts:greekLit:tlg0012.tlg001.msA:']);
+  assert.equal(catalogHasText(v, 'urn:cts:greekLit:tlg0012.tlg001.msA:1'), true);
+  assert.equal(catalogHasText(v, 'urn:cts:greekLit:tlg0012.tlg001.msB:1'), false);
+  const a = new Set(['urn:cts:greekLit:tlg7000.tlg001.msA:9.387']);
+  assert.equal(catalogHasText(a, 'urn:cts:greekLit:tlg7000.tlg001.msA:9.387'), true);
+  assert.equal(catalogHasText(a, 'urn:cts:greekLit:tlg7000.tlg001.msA:9'), true);
+  assert.equal(catalogHasText(a, 'urn:cts:greekLit:tlg7000.tlg001.msB:9'), false);
 });

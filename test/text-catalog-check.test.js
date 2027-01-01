@@ -44,6 +44,12 @@ test('missing, uncataloged and depth findings', () => {
   assert.deepEqual(sch.texts[0].depths.map(d => [d.depth, d.count, d.examples]), [[2, 1, ['1.2']], [3, 2, ['1.1.lemma', '1.1.comment']]]);
 });
 
+test('online: entries marked online with passages in the release', () => {
+  const r = checkTextCatalog(parseRelease(CEX));
+  assert.deepEqual(r.online.map(o => [o.entry.urn, o.passages]), [[`${A}.msA:`, 3], ['urn:cts:greekLit:tlg5026.msA.hmt:', 3]]);
+  assert.deepEqual(r.online[0].texts.map(x => [x.urn, x.examples]), [[`${A}.msA.normalized:`, ['1.1', '1.2']], [`${A}.msA.diplomatic:`, ['1.1.x']]]);
+});
+
 test('an exemplar-level catalog entry matches its own text', () => {
   const r = checkTextCatalog(parseRelease(`#!ctscatalog
 urn|citationScheme|groupName|workTitle|versionLabel|exemplarLabel|online|language
@@ -55,6 +61,7 @@ ${A}.msA.diplomatic:1.1|a
   assert.deepEqual(r.missing, []);
   assert.deepEqual(r.uncataloged.map(t => t.urn), [`${A}.msA.diplomatic:`]);
   assert.deepEqual(r.depth, []);
+  assert.deepEqual(r.online.map(o => o.entry.urn), [`${A}.msA.normalized:`]);
 });
 
 test('real release: every text of the release is accounted for', { skip: !existsSync('scratch/hmt-2026o.cex') }, () => {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.2.0">
+<meta name="app-version" content="0.2.1">
 <title>DSE check, light table</title>
 <style>
   :root {
@@ -131,7 +131,7 @@
 <header>
   <h1>DSE check, light table</h1>
   <span id="status" role="status">Loading the current HMT release…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/dsecheck-viz/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/dsecheck-viz/">Docs</a></span>
 </header>
 
 <div id="drop" hidden>
@@ -474,13 +474,35 @@ class HmtRelease {
     });
   }
 
-  /** @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language. */
+  /**
+   * The text catalog.  A catalog URN names a version (`urn:cts:greekLit:tlg0012.tlg001.msA:`) or an exemplar; a line with a passage
+   * (`urn:cts:greekLit:tlg7000.tlg001.msA:9.387`, a poem of a text) is read as naming its version, and further lines for the same version
+   * (other poems or selections of one source file) are merged into the first: its entry gains `selections`, the descriptions of the
+   * merged lines (their work titles, else version labels, where these differ from the first line's) joined with "; ".
+   * @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language.
+   */
   ctsCatalog() {
     return this._memo('ctscatalog', () => {
       const [, ...rows] = this.getBlock('ctscatalog');
-      return rowsToObjects(rows,
+      const all = rowsToObjects(rows,
         ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
         (m, d) => this._warn(m, d), 'ctscatalog');
+      const seen = new Map();
+      const out = [];
+      for (const r of all) {
+        const v = (r.urn ?? '').replace(/^(urn:cts:[^:]+:[^:]+:).+$/, '$1');
+        if (v !== r.urn) this._warn(`ctscatalog: the URN ${r.urn} has a passage; read as naming its version ${v}`);
+        if (v && seen.has(v)) {
+          const first = seen.get(v);
+          const d = [r.workTitle, r.versionLabel].find(x => x && x !== first.workTitle && x !== first.versionLabel) ?? '';
+          if (d && !(first.selections ?? '').split('; ').includes(d)) first.selections = first.selections ? `${first.selections}; ${d}` : d;
+          continue;
+        }
+        const e = v === r.urn ? r : { ...r, urn: v };
+        if (v) seen.set(v, e);
+        out.push(e);
+      }
+      return out;
     });
   }
 

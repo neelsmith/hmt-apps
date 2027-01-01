@@ -8,7 +8,8 @@ Current version:  **0.37.0**
 **0.37.0**, *?*:
 
 - adds Iliad lines display option to light-tray apps
-
+- fixes a bug in writing and reading texts cataloged to specific passage values.
+- `textcatalog.html` lists successes as well as failures.
 
 **0.36.0**, *Dec. 29, 2026*:
 
@@ -637,6 +638,10 @@ Current version:  **0.37.0**
 
 ### `meterforlemma.html`
 
+**0.2.0**, *Dec. 31, 2026*: 
+
+- adds interactive bar chart overview.
+
 **0.1.0**, *Dec. 27, 2026*: initial release.
 
 
@@ -824,6 +829,16 @@ Current version:  **0.37.0**
 ### `datamodelcheck.html`
 
 **0.1.0**, *Dec. 23, 2026*: initial release.
+
+
+
+### `textcatalog.html`
+
+**0.2.0**, *Dec. 31, 2026*: 
+
+- list validated entries as well as errors.
+
+**0.1.0**, *Dec. 29, 2026*: initial release.
 
 
 ### `lemmatizationcheck.html`

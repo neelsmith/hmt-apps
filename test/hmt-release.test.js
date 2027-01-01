@@ -250,3 +250,10 @@ test('citecollections URN may be a property-level URN: collections() gives the c
   const bad = parseRelease('#!citecollections\nURN|Description|Labelling property|Ordering property|License\nnonsense|d|||');
   assert.ok(bad.validate().some(w => /neither a collection-level nor a property-level/.test(w)));
 });
+
+test('ctsCatalog: a URN with a passage is read as its version, and a repeated version is merged into the first', () => {
+  const r = parseRelease('#!ctscatalog\nurn|citationScheme|groupName|workTitle|versionLabel|exemplarLabel|online|language\nurn:cts:greekLit:tlg7000.tlg001.msA:9.387|book, poem, line|The Greek Anthology|Ode|Venetus A||true|grc\nurn:cts:greekLit:tlg7000.tlg001.msA:9.385|book, poem, line|The Greek Anthology|Summary|Venetus A||true|grc\nurn:cts:greekLit:tlg0012.tlg001.msA.normalized:|book,line|Homeric poetry|Iliad|A|normalized|true|grc\n');
+  assert.deepEqual(r.ctsCatalog().map(c => c.urn), ['urn:cts:greekLit:tlg7000.tlg001.msA:', 'urn:cts:greekLit:tlg0012.tlg001.msA.normalized:']);
+  assert.equal(r.ctsCatalog()[0].workTitle, 'Ode');
+  assert.equal(r.ctsCatalog()[0].selections, 'Summary');
+});
