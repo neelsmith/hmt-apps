@@ -9,3 +9,4 @@ title: "Meter"
 1. Find [metrical location for tokens](../../meterforstring.html)
 1. Find [counts of strings for metrical location](../../metercounts.html)
 1. Find [metrical location for lemma](../../meterforlemma.html)
+1. Find [tokens matching a given metrical pattern](../../metersearch.html)

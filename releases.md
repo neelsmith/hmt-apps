@@ -5,8 +5,9 @@
 
 Current version:  **0.37.0**
 
-**0.37.0**, *?*:
+**0.37.0**, 
 
+- adds new `metersearch.html` app
 - adds Iliad lines display option to light-tray apps
 - fixes a bug in writing and reading texts cataloged to specific passage values.
 - `textcatalog.html` lists successes as well as failures.
@@ -653,6 +654,11 @@ Current version:  **0.37.0**
 ### `metercounts.html`
 
 **0.1.0**, *Dec. 26, 2026*: initial release.
+
+
+### `metersearch.html`
+
+**0.1.0**, *Jan. 1, 2027*: initial release.
 
 
 ## Editorial status
