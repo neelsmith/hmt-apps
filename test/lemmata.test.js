@@ -6,7 +6,7 @@ import { buildTextIndex, passageText } from '../src/text-index.js';
 import { fold, parseQuery } from '../src/stringsearch.js';
 import {
   parseReleasesCex, currentLemmataRelease, releaseIdOf, compareArchives, createLemmaData, addLemmaLine, finishLemmaData, parseLemmata,
-  readLemmata, searchLemmata, occurrenceOf, orderOccurrences, lemmaForms, tokenizeGreek, locateToken, formatLemmaHash, parseLemmaHash,
+  readLemmata, searchLemmata, restrictToVersion, occurrenceOf, orderOccurrences, lemmaForms, tokenizeGreek, locateToken, formatLemmaHash, parseLemmaHash,
 } from '../src/lemmata.js';
 
 const V = 'urn:cts:greekLit:tlg0012.tlg001.msA.normalized-tokens:';
@@ -43,6 +43,22 @@ test('releaseIdOf and compareArchives', () => {
   assert.deepEqual(compareArchives('2024b', lib), { status: 'different', lemmata: '2024b', release: '2024c' });
   assert.equal(compareArchives('mystery', { name: 'something' }).status, 'unknown');
   assert.equal(compareArchives('mystery', { name: 'the mystery release' }).status, 'same');
+});
+
+test('restrictToVersion: only the tokens of one text, entries without any left out', () => {
+  const d = parseLemmata(SAMPLE);
+  const all = d.list;
+  assert.equal(restrictToVersion(d, all, ''), all);
+  const iliad = restrictToVersion(d, all, 'urn:cts:greekLit:tlg0012.tlg001.msA:');
+  const sch = restrictToVersion(d, all, 'urn:cts:greekLit:tlg5026.msA.hmt:');
+  const n = es => es.reduce((a, e) => a + e.t.length, 0);
+  assert.equal(n(iliad) + n(sch), d.lexical);
+  assert.ok(iliad.every(e => e.v.every(v => d.versions[v] === V)));
+  assert.ok(sch.every(e => e.v.every(v => d.versions[v] === S)));
+  // the result works with occurrenceOf
+  const e = iliad.find(x => x.lemma === 'μῆνις');
+  assert.equal(occurrenceOf(d, e, 0).version, 'urn:cts:greekLit:tlg0012.tlg001.msA:');
+  assert.deepEqual(restrictToVersion(d, all, 'urn:cts:greekLit:nobody.none.x:'), []);
 });
 
 test('parseLemmata: lexical tokens only, grouped by lemma, interned', () => {

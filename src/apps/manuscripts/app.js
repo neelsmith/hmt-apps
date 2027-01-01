@@ -522,7 +522,7 @@
     const q = quireList[loc.index].quires.find(x => x.id === loc.quire);
     const link = $('quire-link');
     link.textContent = q ? q.label : `Quire ${loc.quire}`;
-    appLink(link, $('quire-app').value, { ms: quireList[loc.index].urn, quire: loc.quire, page: loc.page });
+    appLink(link, 'quireanalysis', { ms: quireList[loc.index].urn, quire: loc.quire, page: loc.page, ...($('quire-app').value === 'pages' ? { view: 'pages' } : {}) });
   }
   const QUIRE_KEY = 'hmt-apps.codices.quire-app';
   try { const saved = localStorage.getItem(QUIRE_KEY); if (saved && [...$('quire-app').options].some(o => o.value === saved)) $('quire-app').value = saved; } catch (e) { /* no storage */ }

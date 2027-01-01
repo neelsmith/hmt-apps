@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="app-version" content="@@VERSION@@">
-<title>Lemmatized search</title>
+<title>Text search</title>
 <style>
   :root {
     --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
@@ -71,6 +71,11 @@
   details.lem .forms { font-size: .8125rem; color: var(--muted); padding: 0 .5rem .4rem; }
   details.lem .rows { padding-left: .25rem; }
   .row .tok { display: block; font-size: 1.0625rem; font-weight: 700; font-family: "Times New Roman", "Noto Serif", serif; }
+  details.tok { border-bottom: 1px solid var(--line); }
+  details.tok > summary { cursor: pointer; padding: .45rem .25rem; }
+  details.tok > summary .lm { font-size: 1.0625rem; }
+  details.tok > summary .n { font-size: .8125rem; color: var(--muted); }
+  .toktools { display: flex; gap: .4rem; padding: .25rem 0 .4rem; }
   .warnnote { margin: 0 0 .5rem; padding: .35rem .6rem; background: var(--hit); border-radius: 6px; font-size: .875rem; }
 </style>
 <!-- @inline-style src/page-view.css -->
@@ -78,9 +83,9 @@
 </head>
 <body>
 <header>
-  <h1>Lemmatized search</h1>
+  <h1>Text search</h1>
   <span id="status" role="status">Loading the HMT release and the lemmatization data…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/lemmatizedsearch/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version @@VERSION@@</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/textsearch/">Docs</a></span>
 </header>
 
 <div id="loading" role="status" aria-live="polite">
@@ -101,6 +106,22 @@
   <span class="group query">
     <input type="search" id="q" lang="grc" placeholder="A lemma, Greek letters, no accents: e.g. μηνις" aria-label="Greek string to search for in lemmata" spellcheck="false" disabled>
     <button type="submit" class="btn go" id="go" disabled>Search</button>
+  </span>
+  <span class="group" role="radiogroup" aria-label="How to search">
+    <label><input type="radio" name="by" value="lemma" checked> lemma</label>
+    <label><input type="radio" name="by" value="string"> string</label>
+  </span>
+  <label class="group">Manuscript <select id="ms" aria-label="Limit the search to one manuscript"><option value="">All manuscripts</option></select></label>
+  <span class="group" id="string-opts" hidden>
+    <span class="group" role="radiogroup" aria-label="Where to search">
+      <label><input type="radio" name="scope" value="all" checked> all texts</label>
+      <label><input type="radio" name="scope" value="iliad"> Iliad</label>
+      <label><input type="radio" name="scope" value="scholia"> scholia</label>
+    </span>
+    <span class="group" role="radiogroup" aria-label="Text searched and shown">
+      <label><input type="radio" name="text" value="diplomatic" checked> diplomatic</label>
+      <label><input type="radio" name="text" value="normalized"> normalized</label>
+    </span>
   </span>
   <p id="about">Search the lemmata of the lemmatized tokens. Type at least two letters; accents, breathings and capitals do not matter.</p>
 </form>
@@ -125,6 +146,6 @@
 <!-- @inline src/location.js -->
 <!-- @inline src/release-share.js -->
 <!-- @inline src/app-links.js -->
-<!-- @inline src/apps/lemmatizedsearch/app.js -->
+<!-- @inline src/apps/textsearch/app.js -->
 </body>
 </html>

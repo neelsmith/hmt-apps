@@ -1974,6 +1974,26 @@ function searchLemmata(d, query) {
 }
 
 /**
+ * The entries restricted to the tokens of one text: each entry with only the tokens in that version (its arrays filtered alike, so
+ * `occurrenceOf` and the other functions work on the result); entries with no token there are left out.  The same entries if there is no version.
+ * @param {LemmaData} d
+ * @param {LemmaEntry[]} entries
+ * @param {string} version  Version URN of a text (`urn:cts:ns:work.version:`), or '' for all.
+ * @returns {LemmaEntry[]}
+ */
+function restrictToVersion(d, entries, version) {
+  if (!version) return entries;
+  const ok = d.versions.map(v => { const base = v.replace(/-tokens(?=:$)/, ''); return (ctsVersionOf(base) ?? base) === version; });
+  /** @type {LemmaEntry[]} */ const out = [];
+  for (const e of entries) {
+    const keep = e.v.map((v, i) => ok[v] ? i : -1).filter(i => i >= 0);
+    if (!keep.length) continue;
+    out.push({ ...e, v: keep.map(i => e.v[i]), pr: keep.map(i => e.pr[i]), tn: keep.map(i => e.tn[i]), t: keep.map(i => e.t[i]), p: keep.map(i => e.p[i]) });
+  }
+  return out;
+}
+
+/**
  * @typedef {Object} Occurrence
  * @property {string} token
  * @property {string} pos

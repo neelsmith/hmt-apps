@@ -1,5 +1,5 @@
 ---
-title: "`quires.html`"
+title: "`quireanalysis.html`"
 ---
 
 *No documentation yet.*

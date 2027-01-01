@@ -65,7 +65,7 @@ Query-string parameters (`?name=value`), never `#` tags. The address follows wha
 
 ## Quire link
 
-When a page is open and its manuscript has a quire analysis that puts the page in a sheet, the toolbar shows "Quire N" (before the diplomatic/normalized choice), linked to a quire app with `ms`, `quire` and `page` (so the page is highlighted there). The menu beside it chooses `quires.html` (default) or `quires-diagram.html`; the choice is remembered in the browser (`hmt-apps.codices.quire-app`). Pages with no sheet, and the light-table view, show nothing.
+When a page is open and its manuscript has a quire analysis that puts the page in a sheet, the toolbar shows "Quire N" (before the diplomatic/normalized choice), linked to a quire app with `ms`, `quire` and `page` (so the page is highlighted there). The link goes to `quireanalysis.html` (which replaced `quires.html` and `quires-diagram.html`); the menu beside it chooses its display, **quire diagram** (default) or **quire, facing pages** (`view=pages`); the choice is remembered in the browser (`hmt-apps.codices.quire-app`). Pages with no sheet, and the light-table view, show nothing.
 
 ## Thumbnail labels
 
