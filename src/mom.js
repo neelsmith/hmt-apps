@@ -76,6 +76,17 @@ export function splitCtsUrn(urn) {
   return { version: `${m[1]}${m[2]}:`, work: m[2].split('.')[1] ?? '', passage: m[3] };
 }
 
+/**
+ * Whether the catalog has the text of a citation URN.  The catalog names versions (`…tlg0012.tlg001.msA:`); a catalog line with a
+ * passage (`…tlg7000.tlg001.msA:9.387`, a poem of a text) is also taken to name its version.
+ * @param {Set<string>} inCatalog  The URNs of the catalog lines.
+ * @param {string} citationUrn
+ */
+export function catalogHasText(inCatalog, citationUrn) {
+  const { version } = splitCtsUrn(citationUrn);
+  return inCatalog.has(version) || inCatalog.has(citationUrn) || [...inCatalog].some(u => splitCtsUrn(u).version === version);
+}
+
 // --- text of the editions ---------------------------------------------------------
 
 /** Marks that the diplomatic texts use for what Unicode cannot encode: `_` and `^` (vowel quantity) and `+` (floating diaeresis), and the omission bracket U+2E0C.  They are dropped from the normalized editions. */
@@ -247,22 +258,24 @@ function citedLines(div) {
 
 /**
  * A text with three tiers of citation (`TEIDivDivLine`, as the *Anthology* of the Venetus A): the lines (`l`, and a titling `head`)
- * of the `div`s in the `div`s of `/TEI/text/body`, cited `book.poem.line` by their `n` attributes.
+ * of the `div`s in the `div`s of `/TEI/text/body`, cited `book.poem.line` by their `n` attributes.  The levels nest: the outer `div`
+ * carries the first part of the reference, the inner `div` the second, the line the third (line 1 of `div` 387 in `div` 9 is `9.387.1`).
  * @param {import('./xml-lite.js').XmlElement} root
- * @param {string} section  Only this outer `div`, or every one if empty.
+ * @param {string} section  Only this part of the text, as the passage of the citation URN: an outer `div` (`9`), or an inner `div` in it (`9.387`); every one if empty.
  * @returns {TeiPassage[]}
  */
 export function divDivLinePassages(root, section) {
   /** @type {TeiPassage[]} */
   const out = [];
+  const [wantOuter, wantInner] = section ? section.split('.') : [];
   for (const text of childrenNamed(root, 'text')) {
     for (const body of childrenNamed(text, 'body')) {
       for (const outer of childrenNamed(body, 'div')) {
         const a = outer.attrs.n;
-        if (!a || (section && a !== section)) continue;
+        if (!a || (wantOuter && a !== wantOuter)) continue;
         for (const inner of childrenNamed(outer, 'div')) {
           const b = inner.attrs.n;
-          if (!b) continue;
+          if (!b || (wantInner && b !== wantInner)) continue;
           for (const l of citedLines(inner)) out.push({ ref: `${a}.${b}.${l.attrs.n}`, el: l });
         }
       }
@@ -676,7 +689,7 @@ export async function assembleRelease(source) {
   const xml = new Map();
   for (const row of rows) {
     if (!MOM_SCHEMES.includes(row.scheme)) { report.warnings.push(`${row.urn}: unknown citation scheme "${row.scheme}" (text skipped)`); continue; }
-    if (!inCatalog.has(splitCtsUrn(row.urn).version)) report.warnings.push(`${row.urn}: its version is not in ${MOM_CATALOG}`);
+    if (!catalogHasText(inCatalog, row.urn)) report.warnings.push(`${row.urn}: its version is not in ${MOM_CATALOG}`);
     if (!xml.has(row.file)) {
       try { xml.set(row.file, parseXml(await source.read(row.file))); }
       catch (e) { xml.set(row.file, e instanceof Error ? e : new Error(String(e))); }

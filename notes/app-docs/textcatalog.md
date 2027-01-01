@@ -30,3 +30,9 @@ None; nothing is saved to a file.
 ## Links
 
 None. The home and Docs links in the header are absolute.
+
+## Online texts section (added)
+
+A section "0. Online texts with passages in the editions" (folded by default) lists every valid catalog entry (it has a URN; `online` is not `false`) whose version, or an exemplar of it, has at least one passage in the release. One row per text in the editions: catalog URN, description, citation scheme, the text's URN, its passage count, and its first five references. Entries with a passage in the catalog URN are read as their version (as elsewhere). Computed by `checkTextCatalog(...).online`; it is not counted as a discrepancy.
+
+Update: the online section has one row per catalog entry (the texts of the entry, with their passage counts, in one cell). Several catalog lines for one version (for example two poems or selections of one source file) are merged by `ctsCatalog()` into the first line's entry; the others' work titles (else version labels) appear in `entry.selections` and are shown as "Selections: …" in the description. There is no longer a "second line ignored" warning.

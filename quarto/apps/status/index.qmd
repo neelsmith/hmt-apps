@@ -21,7 +21,7 @@ title: "Managing the HMT archive"
 1. Find [referential inconsistencies](../../dse-check.html) in  editorial indexing.
 1. [Book-by-book summaries](../../dsecheck-books.html) of indexing inconsistencies.
 1. [Page-by-page summaries](../../dsecheck-paginated.html) of indexing inconsistencies.
-1. [Light tray image browser](../../dsecheck-paginated.html) of indexing inconsistencies.
+1. [Light tray image browser](../../dsecheck-viz.html) of indexing inconsistencies.
 
 
 ## Scholia-*Iliad* indexing

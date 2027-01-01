@@ -80,6 +80,19 @@
   details.tok > summary { cursor: pointer; padding: .35rem .25rem; }
   details.tok > summary .lm { font-size: 1.0625rem; }
   details.tok > summary .n { font-size: .8125rem; color: var(--muted); }
+  #mchart { border-bottom: 1px solid var(--line); margin-bottom: .5rem; padding-bottom: .25rem; }
+  #mchart > summary { cursor: pointer; font-weight: 600; padding: .15rem 0; }
+  #mchart > summary .lm { font-size: 1.0625rem; }
+  .chart { overflow-x: auto; padding-bottom: .25rem; }
+  .chart svg { display: block; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .axis text, .chart .val { fill: var(--muted); font-size: 11px; font-family: system-ui, sans-serif; }
+  .chart .tick { fill: var(--fg); font-size: 12px; font-family: system-ui, sans-serif; }
+  .chart .bar { fill: var(--accent); opacity: .55; }
+  .chart .barg { cursor: pointer; }
+  .chart .barg:hover .bar { opacity: .8; }
+  .chart .barg:focus-visible { outline: none; }
+  .chart .barg:focus-visible .bar { stroke: var(--focus); stroke-width: 2; opacity: .8; }
   .warnnote { margin: 0 0 .5rem; padding: .35rem .6rem; background: var(--hit); border-radius: 6px; font-size: .875rem; }
 </style>
 <!-- @inline-style src/page-view.css -->
@@ -119,7 +132,13 @@
 
 <div id="main">
   <section id="passages" aria-label="Matching lemmata and their tokens"><p class="hint">Enter a lemma, or part of one, to search for.</p></section>
-  <section id="page" aria-label="Page"><p class="hint">Choose a token to see its page.</p></section>
+  <section id="page" aria-label="Page">
+    <details id="mchart" open hidden>
+      <summary id="mchart-head"></summary>
+      <div id="mchart-chart" class="chart" role="group" aria-label="Bar chart: metrical positions of the lemma and how many tokens are at each"></div>
+    </details>
+    <div id="pagebody"><p class="hint">Choose a token to see its page.</p></div>
+  </section>
 </div>
 
 <!-- @inline src/hmt-release.js -->
@@ -140,6 +159,7 @@
 <!-- @inline src/scan-view.js -->
 <!-- @inline src/lemmata.js -->
 <!-- @inline src/meter-for-lemma.js -->
+<!-- @inline src/stringcounter.js -->
 <!-- @inline src/code-spans.js -->
 <!-- @inline src/location.js -->
 <!-- @inline src/release-share.js -->

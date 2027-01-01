@@ -49,6 +49,7 @@ export function parseSlotQuery(input) {
  * @typedef {Object} ScannedLine
  * @property {string} text    The text of the line.
  * @property {string[]} slots  The position ids of its syllables, in order (`1.1`, `1.2`, …).
+ * @property {string[]} quantities  The quantities of its syllables, in order: `-` long, `u` short, `x` anceps.
  * @property {LineToken[]} tokens  Its lexical tokens that have positions.
  */
 
@@ -68,7 +69,7 @@ export function scannedLine(text, reading) {
     if (!p || !p.indexes.length) continue;
     tokens.push({ id: t.id, text: t.text, start: t.start, end: t.end, first: p.indexes[0], last: p.indexes[p.indexes.length - 1], label: p.label });
   }
-  return { text, slots: l.slots.map(s => s.id), tokens };
+  return { text, slots: l.slots.map(s => s.id), quantities: l.slots.map(s => s.q), tokens };
 }
 
 /**

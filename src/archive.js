@@ -20,7 +20,7 @@
  * single-line.
  */
 import { parseXml } from './xml-lite.js';
-import { parseCitation, splitCtsUrn, makeEditions, scholiaCommentary, nameIndexRows, ctsDataBlock, cexNames, MOM_SCHEMES, NAME_KINDS, MOM_NAME_INDEXES } from './mom.js';
+import { parseCitation, splitCtsUrn, catalogHasText, makeEditions, scholiaCommentary, nameIndexRows, ctsDataBlock, cexNames, MOM_SCHEMES, NAME_KINDS, MOM_NAME_INDEXES } from './mom.js';
 
 /** A release id: a four-digit year and one or more letters (`2026a`), or such an id and `-rc` and one or more digits for a release candidate (`2026h-rc1`).  @param {string} id */
 export function validReleaseId(id) { return /^\d{4}[A-Za-z]+(-rc\d+)?$/.test(id); }
@@ -179,7 +179,7 @@ export async function assembleArchive({ archive, authlists, releaseId, appVersio
   const nameRows = { pers: [], place: [], ethnic: [] };
   for (const row of rows) {
     if (!MOM_SCHEMES.includes(row.scheme)) { report.warnings.push(`${row.urn}: unknown citation scheme "${row.scheme}" (text skipped)`); continue; }
-    if (!inCatalog.has(splitCtsUrn(row.urn).version)) report.warnings.push(`${row.urn}: its version is not in ${ARCHIVE_PATHS.catalog}`);
+    if (!catalogHasText(inCatalog, row.urn)) report.warnings.push(`${row.urn}: its version is not in ${ARCHIVE_PATHS.catalog}`);
     if (!xml.has(row.file)) {
       const path = findXml(row.file, paths) ?? ARCHIVE_PATHS.teiDir + '/' + row.file.replace(/^\.?\//, '');
       /** @type {string | null} */ let source = null;

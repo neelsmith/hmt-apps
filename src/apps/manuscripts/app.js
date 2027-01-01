@@ -169,12 +169,18 @@
     document.title = book ? `${book.label} – Codices` : 'Codices';
   }
 
+    /** Label the thumbnails with the caption of the page, or with the range of Iliad lines indexed on it ("None" if there are none). */
+  function applyLabelMode() {
+    const lines = $('label-mode').value === 'lines';
+    for (const l of $('grid').querySelectorAll('.lbl')) l.textContent = lines ? l.dataset.lines : l.dataset.caption;
+  }
+
   /** Every page of the codex as a thumbnail (the browser loads them as they scroll into view). */
   function renderGrid(message) {
     const grid = $('grid');
     $('note').hidden = !message;
     $('note').textContent = message || '';
-    const controls = ['find', 'only-text', 'cell-size'];
+    const controls = ['find', 'only-text', 'cell-size', 'label-mode'];
     if (!book) {
       grid.textContent = '';
       gridOf = null;
@@ -216,6 +222,8 @@
         thumb.appendChild(img);
         const lbl = document.createElement('span');
         lbl.className = 'lbl'; lbl.textContent = page.short;
+        lbl.dataset.caption = page.short;
+        lbl.dataset.lines = iliadRange(regionsOn(page)) || 'None';
         b.append(thumb, lbl);
         if (view.regions.length) {
           const n = document.createElement('span');
@@ -227,6 +235,7 @@
       });
       grid.appendChild(frag);
     }
+    applyLabelMode();
     applyFilter();
   }
 
@@ -513,7 +522,7 @@
     const q = quireList[loc.index].quires.find(x => x.id === loc.quire);
     const link = $('quire-link');
     link.textContent = q ? q.label : `Quire ${loc.quire}`;
-    appLink(link, $('quire-app').value, { ms: quireList[loc.index].urn, quire: loc.quire, page: loc.page });
+    appLink(link, 'quireanalysis', { ms: quireList[loc.index].urn, quire: loc.quire, page: loc.page, ...($('quire-app').value === 'pages' ? { view: 'pages' } : {}) });
   }
   const QUIRE_KEY = 'hmt-apps.codices.quire-app';
   try { const saved = localStorage.getItem(QUIRE_KEY); if (saved && [...$('quire-app').options].some(o => o.value === saved)) $('quire-app').value = saved; } catch (e) { /* no storage */ }
@@ -607,6 +616,7 @@
   $('find').addEventListener('input', applyFilter);
   $('only-text').addEventListener('change', applyFilter);
   $('cell-size').addEventListener('input', e => { $('grid').style.setProperty('--cell-w', e.target.value + 'px'); });
+  $('label-mode').addEventListener('change', applyLabelMode);
   $('grid').addEventListener('click', e => {
     const cell = e.target.closest('.cell');
     if (cell && book) go(book.pages[Number(cell.dataset.index)].urn, false);

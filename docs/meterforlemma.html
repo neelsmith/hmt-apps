@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.1.0">
+<meta name="app-version" content="0.2.0">
 <title>Meter for lemma</title>
 <style>
   :root {
@@ -80,6 +80,19 @@
   details.tok > summary { cursor: pointer; padding: .35rem .25rem; }
   details.tok > summary .lm { font-size: 1.0625rem; }
   details.tok > summary .n { font-size: .8125rem; color: var(--muted); }
+  #mchart { border-bottom: 1px solid var(--line); margin-bottom: .5rem; padding-bottom: .25rem; }
+  #mchart > summary { cursor: pointer; font-weight: 600; padding: .15rem 0; }
+  #mchart > summary .lm { font-size: 1.0625rem; }
+  .chart { overflow-x: auto; padding-bottom: .25rem; }
+  .chart svg { display: block; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .axis text, .chart .val { fill: var(--muted); font-size: 11px; font-family: system-ui, sans-serif; }
+  .chart .tick { fill: var(--fg); font-size: 12px; font-family: system-ui, sans-serif; }
+  .chart .bar { fill: var(--accent); opacity: .55; }
+  .chart .barg { cursor: pointer; }
+  .chart .barg:hover .bar { opacity: .8; }
+  .chart .barg:focus-visible { outline: none; }
+  .chart .barg:focus-visible .bar { stroke: var(--focus); stroke-width: 2; opacity: .8; }
   .warnnote { margin: 0 0 .5rem; padding: .35rem .6rem; background: var(--hit); border-radius: 6px; font-size: .875rem; }
 </style>
 <style>
@@ -160,7 +173,7 @@
 <header>
   <h1>Meter for lemma</h1>
   <span id="status" role="status">Loading the HMT release and the lemmatization data…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/meterforlemma/">Docs</a></span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.2.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/meterforlemma/">Docs</a></span>
 </header>
 
 <div id="loading" role="status" aria-live="polite">
@@ -189,7 +202,13 @@
 
 <div id="main">
   <section id="passages" aria-label="Matching lemmata and their tokens"><p class="hint">Enter a lemma, or part of one, to search for.</p></section>
-  <section id="page" aria-label="Page"><p class="hint">Choose a token to see its page.</p></section>
+  <section id="page" aria-label="Page">
+    <details id="mchart" open hidden>
+      <summary id="mchart-head"></summary>
+      <div id="mchart-chart" class="chart" role="group" aria-label="Bar chart: metrical positions of the lemma and how many tokens are at each"></div>
+    </details>
+    <div id="pagebody"><p class="hint">Choose a token to see its page.</p></div>
+  </section>
 </div>
 
 <script>
@@ -500,13 +519,35 @@ class HmtRelease {
     });
   }
 
-  /** @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language. */
+  /**
+   * The text catalog.  A catalog URN names a version (`urn:cts:greekLit:tlg0012.tlg001.msA:`) or an exemplar; a line with a passage
+   * (`urn:cts:greekLit:tlg7000.tlg001.msA:9.387`, a poem of a text) is read as naming its version, and further lines for the same version
+   * (other poems or selections of one source file) are merged into the first: its entry gains `selections`, the descriptions of the
+   * merged lines (their work titles, else version labels, where these differ from the first line's) joined with "; ".
+   * @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language.
+   */
   ctsCatalog() {
     return this._memo('ctscatalog', () => {
       const [, ...rows] = this.getBlock('ctscatalog');
-      return rowsToObjects(rows,
+      const all = rowsToObjects(rows,
         ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
         (m, d) => this._warn(m, d), 'ctscatalog');
+      const seen = new Map();
+      const out = [];
+      for (const r of all) {
+        const v = (r.urn ?? '').replace(/^(urn:cts:[^:]+:[^:]+:).+$/, '$1');
+        if (v !== r.urn) this._warn(`ctscatalog: the URN ${r.urn} has a passage; read as naming its version ${v}`);
+        if (v && seen.has(v)) {
+          const first = seen.get(v);
+          const d = [r.workTitle, r.versionLabel].find(x => x && x !== first.workTitle && x !== first.versionLabel) ?? '';
+          if (d && !(first.selections ?? '').split('; ').includes(d)) first.selections = first.selections ? `${first.selections}; ${d}` : d;
+          continue;
+        }
+        const e = v === r.urn ? r : { ...r, urn: v };
+        if (v) seen.set(v, e);
+        out.push(e);
+      }
+      return out;
     });
   }
 
@@ -3196,6 +3237,12 @@ function analyse(line, opts) {
   var orig = [], pos = 0, nc = cps(nfd);
   ma.forEach(function (m) { var n = cps(m[0]).length; orig.push(nc.slice(pos, pos + n).join('')); pos += n; });
   if (pos !== nc.length) return { status: 'error: cluster mismatch', readings: [] };
+  // lengths known from elsewhere (`opts.hints`: cluster index to '+' long or '-' short) settle a vowel that the rules leave open
+  if (opts.hints) Object.keys(opts.hints).forEach(function (k) {
+    var i = Number(k), cur = ma[i] && ma[i][1], h = opts.hints[k];
+    if (h === LONG) { if (cur === INDET) ma[i][1] = LONG; else if (cur === ICORR) ma[i][1] = LCORR; }
+    else if (h === SHORT) { if (cur === INDET || cur === ICORR) ma[i][1] = SHORT; }
+  });
   var lens = ma.map(function (m) { return m[1]; }).join('');
   var vowels = lens.length;
   if (vowels < 12 || vowels > 40) return { status: 'no scansion', readings: [] };
@@ -3228,6 +3275,28 @@ function analyse(line, opts) {
   return { status: readings.length === 1 ? 'ok' : 'multiple readings (' + readings.length + ')', readings: readings };
 }
 
+/* The vowels of a line whose length the rules leave open: a single α, ι or υ that is not long by position (so that it is long or short
+   by nature).  For each: `cluster` (its index, the key of `opts.hints`), `word` (the letters of its word, lower case, no diacritics),
+   `offset` (its place in `word`) and `vowel`.  Words are separated by anything that is not a letter (spaces, punctuation, an elision mark). */
+function sites(line) {
+  line = tidy(line);
+  var nfd = line.normalize('NFD'), low = nfd.toLowerCase();
+  if (cps(low).length !== cps(nfd).length) return [];
+  var cl = cluster(glyphs(cps(low)));
+  var out = [], open = [], letters = '';
+  function close() { open.forEach(function (s) { s.word = letters; out.push(s); }); open = []; letters = ''; }
+  cl.forEach(function (c, i) {
+    if (clType(c) === OTHER) { close(); return; }
+    var base = stripDia(c), m = metricalLength(cl, i)[1];
+    if (clType(c) === VOWEL && cps(base).length === 1 && '\u03b1\u03b9\u03c5'.indexOf(base) >= 0 && (m === INDET || m === ICORR)) {
+      open.push({ cluster: i, word: '', offset: letters.length, vowel: base });
+    }
+    letters += base;
+  });
+  close();
+  return out;
+}
+
 /* rows in the same shape as the TSV files written by the Python runner */
 function rowsFor(num, line, opts) {
   var txt = tidy(line.split('\t').join(' '));
@@ -3240,7 +3309,7 @@ function rowsFor(num, line, opts) {
   });
 }
 
-return { analyse: analyse, rowsFor: rowsFor, clean: tidy, MARK: MARK };
+return { analyse: analyse, rowsFor: rowsFor, sites: sites, clean: tidy, MARK: MARK };
 })();
 
 /** The columns of the grid and of the file made from it, in order. */
@@ -4329,6 +4398,26 @@ function searchLemmata(d, query) {
 }
 
 /**
+ * The entries restricted to the tokens of one text: each entry with only the tokens in that version (its arrays filtered alike, so
+ * `occurrenceOf` and the other functions work on the result); entries with no token there are left out.  The same entries if there is no version.
+ * @param {LemmaData} d
+ * @param {LemmaEntry[]} entries
+ * @param {string} version  Version URN of a text (`urn:cts:ns:work.version:`), or '' for all.
+ * @returns {LemmaEntry[]}
+ */
+function restrictToVersion(d, entries, version) {
+  if (!version) return entries;
+  const ok = d.versions.map(v => { const base = v.replace(/-tokens(?=:$)/, ''); return (ctsVersionOf(base) ?? base) === version; });
+  /** @type {LemmaEntry[]} */ const out = [];
+  for (const e of entries) {
+    const keep = e.v.map((v, i) => ok[v] ? i : -1).filter(i => i >= 0);
+    if (!keep.length) continue;
+    out.push({ ...e, v: keep.map(i => e.v[i]), pr: keep.map(i => e.pr[i]), tn: keep.map(i => e.tn[i]), t: keep.map(i => e.t[i]), p: keep.map(i => e.p[i]) });
+  }
+  return out;
+}
+
+/**
  * @typedef {Object} Occurrence
  * @property {string} token
  * @property {string} pos
@@ -4556,6 +4645,157 @@ function parseMeterLemmaHash(hash) {
   if (!q) return null;
   const o = p.get('o');
   return { q, lemma: p.get('l') ?? '', form: p.get('f') ?? '', token: o ? `urn:cts:${o}` : '', ms: p.get('m') ?? '' };
+}
+
+</script>
+<script>
+// Counting the word tokens that match a string, for the string counter app:
+// the table behind the bar chart, its CSV form, chart scales and the location hash.
+// Searching, folding and grouping by token are in stringsearch.js.
+
+
+
+/**
+ * @typedef {{token: string, form: string, count: number, passages: string[]}} TokenCount
+ *   `token` folded token, `form` its commonest written form, `count` occurrences of the token
+ *   in the passages, `passages` keys of the passages that have it (Iliad first, then scholia).
+ */
+
+/**
+ * Count the matching tokens, alphabetically by token (accents and breathings ignored).
+ * @param {SearchIndex} index
+ * @param {string[]} keys matching passage keys, in the order wanted within a token
+ * @param {string} query folded query
+ * @returns {TokenCount[]}
+ */
+function countTokens(index, keys, query) {
+  return groupByToken(index, keys, query).map(g => {
+    let count = 0;
+    for (const k of g.keys) {
+      for (const p of index.byKey.get(k).parts) count += tokenMatches(p.text, query).filter(t => t.token === g.token).length;
+    }
+    return { token: g.token, form: g.form, count, passages: g.keys };
+  });
+}
+
+/**
+ * The counts in the order wanted: `alpha` (by token, accents ignored) or `count` (most frequent first, ties alphabetical).
+ * @param {TokenCount[]} rows
+ * @param {'alpha' | 'count'} order
+ * @returns {TokenCount[]}
+ */
+function sortCounts(rows, order) {
+  const alpha = (a, b) => (a.token < b.token ? -1 : a.token > b.token ? 1 : 0);
+  return [...rows].sort(order === 'count' ? (a, b) => b.count - a.count || alpha(a, b) : alpha);
+}
+
+/** The rows whose count is at least `min`. @param {TokenCount[]} rows @param {number} min */
+const atLeast = (rows, min) => rows.filter(r => r.count >= min);
+
+/** One CSV field, quoted when it holds a comma, quote or line break. */
+const csvField = v => (/[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+
+/**
+ * The counts as CSV (RFC 4180: comma-delimited, CRLF line ends, header row).
+ * @param {TokenCount[]} rows
+ */
+function toCsv(rows) {
+  const lines = [['token', 'form', 'occurrences', 'passages'].join(',')];
+  for (const r of rows) lines.push([r.token, r.form, r.count, r.passages.length].map(csvField).join(','));
+  return lines.join('\r\n') + '\r\n';
+}
+
+const LATIN = { α: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'e', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'u', φ: 'ph', χ: 'ch', ψ: 'ps', ω: 'o' };
+
+/** File name for the CSV of a (folded) query: Greek is transliterated so the name is plain ASCII, safe for any file system or browser. */
+const csvName = query => {
+  const slug = [...query].map(c => LATIN[c] ?? (/[a-z0-9]/i.test(c) ? c : '-')).join('').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return `string-counts-${slug || 'all'}.csv`;
+};
+
+/**
+ * Round tick values for a value axis from 0 up to at least `max`.
+ * @param {number} max
+ * @returns {number[]}
+ */
+function niceTicks(max) {
+  if (!(max > 0)) return [0, 1];
+  const raw = max / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw));   // counts are whole numbers
+  const out = [];
+  for (let v = 0; v < max + step; v += step) { out.push(v); if (v >= max) break; }
+  return out;
+}
+
+/** Version-level URN of a passage key. @param {string} key */
+const versionOfKey = key => ctsVersionOf(/** @type {RegExpExecArray} */ (/^(urn:cts:[^:]+:[^:]+:)/.exec(key))[1]);
+
+/**
+ * Passages matching a query, limited to chosen texts (version URNs), in index order.
+ * @param {SearchIndex} index
+ * @param {string} query folded query
+ * @param {Set<string>} versions
+ * @returns {string[]}
+ */
+function searchInVersions(index, query, versions) {
+  if (query.length < MIN_QUERY) return [];
+  return index.entries.filter(e => entryMatches(e, query) && versions.has(versionOfKey(e.key))).map(e => e.key);
+}
+
+/**
+ * The texts that can be searched: versions in the index, Iliad first, then scholia, then others;
+ * within each, in the order given by `versionOrder` (catalogue order), unknown last.
+ * @param {SearchIndex} index
+ * @param {string[]} versionOrder
+ * @returns {{version: string, section: 'iliad' | 'scholia' | 'other'}[]}
+ */
+function textChoices(index, versionOrder) {
+  const seen = new Map();
+  for (const e of index.entries) {
+    const v = versionOfKey(e.key);
+    if (!seen.has(v)) seen.set(v, sectionOf(e.key));
+  }
+  const rank = { iliad: 0, scholia: 1, other: 2 };
+  const at = v => versionOrder.indexOf(v) + 1 || 9999;
+  return [...seen].map(([version, section]) => ({ version, section })).sort((a, b) => rank[a.section] - rank[b.section] || at(a.version) - at(b.version));
+}
+
+const shortVersion = v => v.replace(/^urn:cts:/, '').replace(/:$/, '');
+const longVersion = id => `urn:cts:${id}:`;
+
+/**
+ * Location hash: the search of stringsearch.js plus the chosen bar (`b`), the order if not
+ * alphabetical (`o=count`), the frequency cutoff if above 1 (`m`) and, when only some texts are
+ * searched, their versions (`v`, comma-separated).
+ * @param {{q: string, scope?: string, kind: string, bar?: string, passage?: string, order?: string, min?: number, versions?: string[] | null}} w
+ */
+function formatCounterHash(w) {
+  let h = formatSearchHash({ ...w, scope: 'all' });
+  if (w.versions) h += `&v=${w.versions.map(v => encodeURIComponent(shortVersion(v))).join(',')}`;
+  if (w.bar) h += `&b=${encodeURIComponent(w.bar)}`;
+  if (w.order === 'count') h += '&o=count';
+  if (w.min > 1) h += `&m=${w.min}`;
+  return h;
+}
+
+/**
+ * Reading of the hash.  `versions` is the list of version URNs to search, or null for all texts;
+ * an older `s=iliad|scholia` (no `v`) is given as `scope`.
+ * @param {string} hash
+ */
+function parseCounterHash(hash) {
+  const w = parseSearchHash(hash);
+  if (!w) return null;
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  const v = p.get('v');
+  return {
+    ...w,
+    versions: v === null ? null : v.split(',').filter(Boolean).map(longVersion),
+    bar: p.get('b') ?? '',
+    order: p.get('o') === 'count' ? 'count' : 'alpha',
+    min: Math.max(1, Math.floor(Number(p.get('m'))) || 1),
+  };
 }
 
 </script>
@@ -4978,11 +5218,12 @@ if (typeof document !== 'undefined') {
 </script>
 <script>
 // Browser UI for the meter-for-lemma app: search the lemmata of the lemmatization data set as in the lemmatized search; each matching lemma
-// folds open to the distinct forms of its tokens in the Iliad of one manuscript, and each form folds open to its lines, each shown as in
-// meterforstring.html (the template of a hexameter with the word written in at its metrical position).  Choose a line to see its page as
-// scansion.html shows it, with the syllables of the chosen token shaded.  Uses the shared sources inlined ahead of this file.
+// folds open to the metrical positions of its tokens in the Iliad of one manuscript (`4.2–5.3`, whatever the form, as in meterforstring.html),
+// and each position folds open to its lines, each shown as in meterforstring.html (the template of a hexameter with the word written in at
+// its metrical position).  The right-hand column starts with a (foldable) bar chart of the positions of the lemma last opened, and below it
+// is the page of a chosen line, as scansion.html shows it, with the syllables of the chosen token shaded.  Uses the shared sources inlined ahead of this file.
 //
-// Location hash: `#q=<string>[&l=<lemma>][&f=<form>][&o=<token URN without urn:cts:>]&m=<manuscript version URN>`.
+// Location hash: `#q=<string>[&l=<lemma>][&f=<metrical range>][&o=<token URN without urn:cts:>]&m=<manuscript version URN>`.
 (function () {
   const $ = id => document.getElementById(id);
   const LIMIT = 60;                // tokens listed at once under a lemma
@@ -5007,6 +5248,9 @@ if (typeof document !== 'undefined') {
   /** Indexes in `lemmata.versions` of the Iliad of the chosen manuscript. @type {Set<number>} */ let msIx = new Set();
   /** The tokens of each lemma found that lie in the chosen manuscript. @type {Map<LemmaEntry, number[]>} */ let inMs = new Map();
   let ownHash = null;
+  /** The lemma whose metrical positions are charted. @type {LemmaEntry | null} */ let chartEntry = null;
+  /** The metrical groups of each lemma found, made when first needed. @type {Map<LemmaEntry, {label: string, indexes: number[]}[]>} */ let groupCache = new Map();
+  const SVG = 'http://www.w3.org/2000/svg';
   let timer = 0;
 
   const plural = (n, one, many) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
@@ -5245,7 +5489,8 @@ if (typeof document !== 'undefined') {
     query = parseQuery(typed);
     sel = null;
     setMs();
-    $('page').replaceChildren(el('p', 'hint', 'Choose a token to see its page.'));
+    groupCache = new Map(); chartEntry = null; drawChart();
+    $('pagebody').replaceChildren(el('p', 'hint', 'Choose a token to see its page.'));
     if (query.length < MIN_QUERY) {
       query = ''; found = []; inMs = new Map();
       $('passages').replaceChildren(el('p', 'hint', 'Enter a lemma, or part of one, to search for.'));
@@ -5259,7 +5504,7 @@ if (typeof document !== 'undefined') {
     found = all.filter(e => inMs.has(e));
     const tokens = found.reduce((n, e) => n + /** @type {number[]} */ (inMs.get(e)).length, 0);
     setAbout(found.length
-      ? `${plural(found.length, 'lemma matches', 'lemmata match')} “${typed}”, with ${plural(tokens, 'token', 'tokens')} in the Iliad of this manuscript. Open a lemma to see its forms, and a form to list its lines.`
+      ? `${plural(found.length, 'lemma matches', 'lemmata match')} “${typed}”, with ${plural(tokens, 'token', 'tokens')} in the Iliad of this manuscript. Open a lemma to see the metrical positions of its tokens, and a position to list its lines.`
       : all.length ? `${plural(all.length, 'lemma contains', 'lemmata contain')} “${typed}”, but none has a token in the Iliad of this manuscript.` : `No lemma contains “${typed}”.`);
     shownLemmata = 0;
     renderList();
@@ -5304,31 +5549,126 @@ if (typeof document !== 'undefined') {
     const lm = el('span', 'lm', entry.lemma);
     lm.lang = 'grc';
     const ix = /** @type {number[]} */ (inMs.get(entry));
-    sum.append(lm, el('span', 'n', ` — ${plural(formsOfTokens(entry, ix).length, 'form', 'forms')}, ${plural(ix.length, 'token', 'tokens')}`));
+    sum.append(lm, el('span', 'n', ` — ${plural(ix.length, 'token', 'tokens')}`));
     d.appendChild(sum);
-    d.addEventListener('toggle', () => { if (d.open) fillLemma(d, entry); });
+    d.addEventListener('toggle', () => { if (d.open) { fillLemma(d, entry); chartEntry = entry; drawChart(); } });
     return d;
   }
 
-  /** The forms of a lemma, each a folding block. @param {string} [wantForm] a form to open */
-  function fillLemma(d, entry, wantForm) {
+  /** The numbers in a metrical range (`4.2–5.3`), for ordering. */
+  const slotNumbers = label => (label.match(/\d+/g) ?? []).map(Number);
+  const compareLabels = (a, b) => {
+    const x = slotNumbers(a), y = slotNumbers(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? -1) !== (y[i] ?? -1)) return (x[i] ?? -1) - (y[i] ?? -1);
+    return a < b ? -1 : a > b ? 1 : 0;
+  };
+
+  /**
+   * The tokens of a lemma in the chosen manuscript grouped by the metrical range of the token (`4.2–5.3`), whatever the form: in metrical
+   * order, the tokens with no usable scansion (label '') last.
+   * @param {LemmaEntry} entry
+   */
+  function lemmaGroups(entry) {
+    let g = groupCache.get(entry);
+    if (g) return g;
+    /** @type {Map<string, number[]>} */ const by = new Map();
+    for (const i of inMs.get(entry) ?? []) {
+      const label = meterOf(occurrenceOf(/** @type {LemmaData} */ (lemmata), entry, i)).meter?.label ?? '';
+      const list = by.get(label);
+      if (list) list.push(i); else by.set(label, [i]);
+    }
+    g = [...by].map(([label, indexes]) => ({ label, indexes })).sort((a, b) => (a.label === '') - (b.label === '') || compareLabels(a.label, b.label));
+    groupCache.set(entry, g);
+    return g;
+  }
+
+  const NO_POSITION = 'No metrical position';
+
+  /** The metrical positions of a lemma, each a folding block. @param {string} [wantLabel] a position to open */
+  function fillLemma(d, entry, wantLabel) {
     if (d.dataset.built) return;
     d.dataset.built = '1';
     const forms = el('div', 'forms');
     d.appendChild(forms);
-    const all = formsOfTokens(entry, /** @type {number[]} */ (inMs.get(entry)));
+    const all = lemmaGroups(entry);
     for (const f of all) {
       const fd = /** @type {HTMLDetailsElement} */ (el('details', 'tok'));
-      fd.dataset.form = f.form;
+      fd.dataset.label = f.label;
       const sum = el('summary');
-      const lm = el('span', 'lm', f.form);
-      lm.lang = 'grc';
-      sum.append(lm, el('span', 'n', ` (${f.indexes.length.toLocaleString('en')})`));
+      sum.append(el('span', 'lm', f.label || NO_POSITION), el('span', 'n', ` (${f.indexes.length.toLocaleString('en')})`));
       fd.appendChild(sum);
       fd.addEventListener('toggle', () => { if (fd.open) fillForm(fd, entry, f.indexes); });
       forms.appendChild(fd);
-      if (all.length === 1 || (wantForm && fold(f.form) === fold(wantForm))) { fillForm(fd, entry, f.indexes); fd.open = true; }
+      if (all.length === 1 || (wantLabel !== undefined && f.label === wantLabel)) { fillForm(fd, entry, f.indexes); fd.open = true; }
     }
+  }
+
+  // --- the bar chart of metrical positions -------------------------------------------------------------
+
+  function svg(tag, attrs, text) {
+    const e = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, String(v));
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /** The chart of the metrical positions of the lemma last opened: one bar for each, its height the number of tokens there. */
+  function drawChart() {
+    const box = $('mchart');
+    const entry = chartEntry;
+    if (!entry) { box.hidden = true; return; }
+    box.hidden = false;
+    const groups = lemmaGroups(entry);
+    const total = groups.reduce((n, g) => n + g.indexes.length, 0);
+    const head = $('mchart-head');
+    head.textContent = '';
+    const lm = el('span', 'lm', entry.lemma);
+    lm.lang = 'grc';
+    head.append('Metrical positions of ', lm, ` — ${plural(total, 'token', 'tokens')} in ${plural(groups.length, 'position', 'positions')}`);
+    const chart = $('mchart-chart');
+    chart.textContent = '';
+    const step = 40, left = 44, right = 12, top = 20, plot = 150, labelRoom = 80;
+    const width = Math.max(chart.clientWidth || 0, left + right + groups.length * step);
+    const height = top + plot + labelRoom;
+    const ticks = niceTicks(Math.max(...groups.map(g => g.indexes.length)));
+    const max = ticks[ticks.length - 1];
+    const y = v => top + plot - (v / max) * plot;
+    const s = svg('svg', { width, height, viewBox: `0 0 ${width} ${height}` });
+    const axis = svg('g', { class: 'axis' });
+    for (const t of ticks) {
+      axis.appendChild(svg('line', { class: 'grid', x1: left, x2: width - right, y1: y(t), y2: y(t) }));
+      axis.appendChild(svg('text', { x: left - 6, y: y(t) + 4, 'text-anchor': 'end' }, t.toLocaleString('en')));
+    }
+    s.appendChild(axis);
+    groups.forEach((gr, i) => {
+      const cx = left + step * i + step / 2;
+      const name = gr.label || NO_POSITION;
+      const g = svg('g', { class: 'barg', tabindex: 0, role: 'button', 'data-label': gr.label, 'aria-label': `${name}: ${plural(gr.indexes.length, 'token', 'tokens')}` });
+      g.appendChild(svg('title', {}, `${name}: ${plural(gr.indexes.length, 'token', 'tokens')}; click to list them`));
+      const bh = Math.max(1, (gr.indexes.length / max) * plot);
+      g.appendChild(svg('rect', { x: cx - step / 2, y: top, width: step, height: plot + 4, fill: 'transparent' }));
+      g.appendChild(svg('rect', { class: 'bar', x: cx - step * 0.35, y: top + plot - bh, width: step * 0.7, height: bh, rx: 2 }));
+      g.appendChild(svg('text', { class: 'val', x: cx, y: top + plot - bh - 4, 'text-anchor': 'middle' }, String(gr.indexes.length)));
+      g.appendChild(svg('text', { class: 'tick', x: cx + 4, y: top + plot + 12, 'text-anchor': 'end', transform: `rotate(-45 ${cx + 4} ${top + plot + 12})` }, name));
+      s.appendChild(g);
+    });
+    s.appendChild(svg('line', { class: 'grid', x1: left, x2: width - right, y1: y(0), y2: y(0), stroke: 'var(--muted)' }));
+    chart.appendChild(s);
+  }
+
+  /** Open a metrical position of a lemma in the left-hand column and bring it into view. */
+  function openGroup(entry, label) {
+    const list = $('passages').querySelector('.lemlist');
+    const at = found.indexOf(entry);
+    if (!list || at < 0) return;
+    if (at >= shownLemmata) addLemmata(/** @type {HTMLElement} */ (list), /** @type {HTMLElement} */ ($('passages').querySelector('.more')), at + 1);
+    const d = /** @type {HTMLDetailsElement} */ ([...list.children][at]);
+    fillLemma(d, entry, label);
+    d.open = true;
+    const fd = /** @type {HTMLDetailsElement | undefined} */ ([...d.querySelectorAll('details.tok')].find(x => /** @type {HTMLElement} */ (x).dataset.label === label));
+    if (!fd) return;
+    fd.open = true;
+    fd.scrollIntoView({ block: 'nearest' });
   }
 
   /** @param {HTMLDetailsElement} d @param {LemmaEntry} entry @param {number[]} indexes @param {string} [wantUrn] token URN that must be listed */
@@ -5493,7 +5833,7 @@ if (typeof document !== 'undefined') {
   function showToken(entry, i) {
     const occ = occurrenceOf(/** @type {LemmaData} */ (lemmata), entry, i);
     for (const r of $('passages').querySelectorAll('.row')) r.classList.toggle('on', r.dataset.token === occ.tokenUrn);
-    const page = $('page');
+    const page = $('pagebody');
     if (!occ.key) {
       page.replaceChildren(el('p', 'warnnote', `The token URN ${occ.tokenUrn} does not name a passage this app can read.`));
       sel = null;
@@ -5512,20 +5852,20 @@ if (typeof document !== 'undefined') {
   function go(how) {
     if (how === 'none') return;
     const open = openForm();
-    const hash = query ? formatMeterLemmaHash({ q: typed, lemma: sel?.occ.lemma ?? open.lemma, form: sel?.occ.token ?? open.form, token: sel?.occ.tokenUrn, ms: $('ms').value }) : '';
+    const hash = query ? formatMeterLemmaHash({ q: typed, lemma: sel?.occ.lemma ?? open.lemma, form: sel ? (lemmaGroups(sel.entry).find(g => g.indexes.includes(Number(/** @type {HTMLElement | null} */ ($('passages').querySelector('.row.on'))?.dataset.i)))?.label ?? '') : open.form, token: sel?.occ.tokenUrn, ms: $('ms').value }) : '';
     ownHash = hash || '#';
     if (how === 'replace') history.replaceState(null, '', hash || location.pathname + location.search);
     else if (hash) location.hash = hash;
     else history.pushState(null, '', location.pathname + location.search);
   }
 
-  /** The open lemma and form, if exactly one lemma is open (and one form in it). */
+  /** The open lemma and metrical position, if exactly one lemma is open (and one position in it). */
   function openForm() {
     const open = [...$('passages').querySelectorAll('details.lem[open]')];
     if (open.length !== 1) return { lemma: '', form: '' };
     const lem = /** @type {HTMLElement} */ (open[0]);
     const forms = lem.querySelectorAll('details.tok[open]');
-    return { lemma: lem.dataset.lemma ?? '', form: forms.length === 1 ? /** @type {HTMLElement} */ (forms[0]).dataset.form ?? '' : '' };
+    return { lemma: lem.dataset.lemma ?? '', form: forms.length === 1 ? /** @type {HTMLElement} */ (forms[0]).dataset.label ?? '' : '' };
   }
 
   function route() {
@@ -5540,17 +5880,21 @@ if (typeof document !== 'undefined') {
     const list = /** @type {HTMLElement} */ ($('passages').querySelector('.lemlist'));
     if (at >= shownLemmata) addLemmata(list, /** @type {HTMLElement} */ ($('passages').querySelector('.more')), at + 1);
     const d = /** @type {HTMLDetailsElement} */ ([...list.children][at]);
-    // the form of the token, if there is one
-    let wantForm = w.form;
-    if (w.token && !wantForm) wantForm = found[at].t[(inMs.get(found[at]) ?? []).find(i => occurrenceOf(/** @type {LemmaData} */ (lemmata), found[at], i).tokenUrn === w.token) ?? -1] ?? '';
-    fillLemma(d, found[at], wantForm);
+    // the metrical position of the token, if there is one
+    let wantLabel = w.form;
+    if (w.token && !wantLabel) {
+      const i = (inMs.get(found[at]) ?? []).find(k => occurrenceOf(/** @type {LemmaData} */ (lemmata), found[at], k).tokenUrn === w.token);
+      wantLabel = lemmaGroups(found[at]).find(g => i !== undefined && g.indexes.includes(i))?.label ?? '';
+    }
+    fillLemma(d, found[at], wantLabel);
     d.open = true;
-    const fd = [...d.querySelectorAll('details.tok')].find(x => /** @type {HTMLElement} */ (x).dataset.form !== undefined && fold(/** @type {HTMLElement} */ (x).dataset.form) === fold(wantForm));
+    chartEntry = found[at]; drawChart();
+    const fd = [...d.querySelectorAll('details.tok')].find(x => /** @type {HTMLElement} */ (x).dataset.label === wantLabel);
     if (!fd) return;
     if (w.token) {
       delete /** @type {HTMLElement} */ (fd).dataset.built;
       fd.querySelector('.rows')?.remove(); fd.querySelector('.more')?.remove();
-      fillForm(/** @type {HTMLDetailsElement} */ (fd), found[at], /** @type {number[]} */ (formsOfTokens(found[at], inMs.get(found[at]) ?? []).find(f => fold(f.form) === fold(wantForm))?.indexes), w.token);
+      fillForm(/** @type {HTMLDetailsElement} */ (fd), found[at], /** @type {number[]} */ (lemmaGroups(found[at]).find(g => g.label === wantLabel)?.indexes), w.token);
     }
     /** @type {HTMLDetailsElement} */ (fd).open = true;
     if (w.token) {
@@ -5561,6 +5905,22 @@ if (typeof document !== 'undefined') {
 
   // --- wiring --------------------------------------------------------------------------------------------
 
+  $('mchart-chart').addEventListener('click', e => {
+    const g = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.barg'));
+    if (g && chartEntry) openGroup(chartEntry, g.dataset.label ?? '');
+  });
+  $('mchart-chart').addEventListener('keydown', e => {
+    const g = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('.barg'));
+    if (!g || !chartEntry) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGroup(chartEntry, g.dataset.label ?? ''); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const bars = [...$('mchart-chart').querySelectorAll('.barg')];
+      const n = /** @type {HTMLElement | undefined} */ (bars[bars.indexOf(g) + (e.key === 'ArrowRight' ? 1 : -1)]);
+      if (n) { e.preventDefault(); n.focus(); }
+    }
+  });
+  $('mchart').addEventListener('toggle', () => { if (/** @type {HTMLDetailsElement} */ ($('mchart')).open) drawChart(); });
+  window.addEventListener('resize', () => { if (chartEntry) drawChart(); });
   $('ms').addEventListener('change', () => { if (ready) search('push'); });
   $('show-caes').addEventListener('change', () => { if (sel) showToken(sel.entry, Number(/** @type {HTMLElement} */ ($('passages').querySelector('.row.on'))?.dataset.i ?? 0)); });
   $('controls').addEventListener('submit', e => { e.preventDefault(); if (ready) search('push'); });

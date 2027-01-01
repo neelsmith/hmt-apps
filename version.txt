@@ -1,8 +1,8 @@
 // facsimiles
-manuscripts.html    0.5.1
+manuscripts.html    0.5.2
 text-image.html    0.2.1
-quires.html 0.1.0
-quires-diagram.html 0.1.0
+quireanalysis.html  0.1.0
+
 
 // images
 images.html  0.6.3
@@ -16,11 +16,11 @@ multitext.html  0.2.0
 
 
 // text searching
+textsearch.html 0.1.0
 propernamesearch.html    0.4.0
 propernames.html    0.1.2
-stringsearch.html   0.3.2
 stringcounter.html   0.3.2
-lemmatizedsearch.html   0.3.1
+
 
 // metrical analysis
 scansion.html   0.1.1
@@ -28,8 +28,9 @@ metricalslot.html  0.1.1
 meterforstring.html  0.1.0
 stringformeter.html  0.1.0
 metercounts.html    0.1.0
-meterforlemma.html 0.1.0
+meterforlemma.html 0.2.0
 metersurvey.html    0.1.0
+metersearch.html    0.1.0
 
 
 // editorial status of a release
@@ -40,14 +41,14 @@ summary.html    0.1.0
 commentary-check.html   0.2.1
 dsecheck-paginated.html 0.1.4
 dsecheck-books.html 0.1.4
-dsecheck-viz.html   0.2.0
+dsecheck-viz.html   0.2.1
 charusage.html  0.2.2
 hmt-mom-archive.html    0.1.1
-hmt-mom-viz.html    0.1.1
+hmt-mom-viz.html    0.1.2
 datamodelcheck.html 0.1.0
 lemmatizationcheck.html 0.1.0
 orthography.html    0.1.0
-textcatalog.html    0.1.0
+textcatalog.html    0.2.0
 
 // editing
 hmt-mom.html    0.4.1

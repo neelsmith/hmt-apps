@@ -78,11 +78,17 @@
     return `${plural(pr.total, 'inconsistency', 'inconsistencies')}: ${bits.join('; ')}`;
   }
 
+    /** Label the thumbnails with the caption of the page, or with the range of Iliad lines indexed on it ("None" if there are none). */
+  function applyLabelMode() {
+    const lines = $('label-mode').value === 'lines';
+    for (const l of $('grid').querySelectorAll('.lbl')) l.textContent = lines ? l.dataset.lines : l.dataset.caption;
+  }
+
   function renderGrid(message) {
     const grid = $('grid');
     $('note').hidden = !message;
     $('note').textContent = message || '';
-    const controls = ['find', 'scope-all', 'scope-over', 'min-n', 'cell-size'];
+    const controls = ['find', 'scope-all', 'scope-over', 'min-n', 'cell-size', 'label-mode'];
     if (!book) {
       grid.textContent = '';
       gridOf = null;
@@ -126,6 +132,8 @@
         thumb.appendChild(img);
         const lbl = document.createElement('span');
         lbl.className = 'lbl'; lbl.textContent = page.short;
+        lbl.dataset.caption = page.short;
+        lbl.dataset.lines = iliadRange((bySurface.get(page.urn) ?? [])) || 'None';
         const badge = document.createElement('span');
         const clean = !pr.total && pr.records > 0;   // edited text, nothing wrong; a page without text just shows 0
         badge.className = `badge ${pr.total ? 'bad' : clean ? 'ok' : 'none'}`;
@@ -136,6 +144,7 @@
       });
       grid.appendChild(frag);
     }
+    applyLabelMode();
     const most = Math.max(1, ...[...grid.children].map(c => Number(c.dataset.n)));      // the largest number on a page, which no page exceeds
     $('min-n').max = String(most);
     if (Number($('min-n').value) > most) { $('min-n').value = String(most); $('min-n-out').textContent = String(most); }
@@ -175,6 +184,7 @@
   $('min-n').addEventListener('input', () => { $('min-n-out').textContent = $('min-n').value; $('scope-over').checked = true; applyFilter(); });
   const setCellWidth = () => $('grid').style.setProperty('--cell-w', `${$('cell-size').value}px`);
   $('cell-size').addEventListener('input', setCellWidth);
+  $('label-mode').addEventListener('change', applyLabelMode);
   setCellWidth();       // the slider starts at its minimum, which is not the width the shared style gives the grid
   $('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
   window.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });

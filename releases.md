@@ -3,8 +3,16 @@
 ## Repository version tag
 
 
-Current version:  **0.36.0**
+Current version:  **0.37.0**
 
+**0.37.0**, 
+
+- replaces former apps `stringsearch.html` and `lemmatizedsearchc.html` with new app `textsearch.html`
+- replaces former apps `quires.html` and `quires-diagram.html` with new app `quireanalysis.html`
+- adds new `metersearch.html` app
+- adds Iliad lines display option to light-tray apps
+- fixes a bug in writing and reading texts cataloged to specific passage values.
+- `textcatalog.html` lists successes as well as failures.
 
 **0.36.0**, *Dec. 29, 2026*:
 
@@ -248,6 +256,10 @@ Current version:  **0.36.0**
 
 ### `manuscripts.html`
 
+**0.5.2**, *Dec. 31, 2026*: 
+
+- adds option to display *Iliad* lines as caption in light-tray view
+
 **0.5.1**, *Dec. 25, 2026*: 
 
 - expanded linking options
@@ -318,9 +330,11 @@ Current version:  **0.36.0**
 
 
 
-### `quires.html`
+### `quireanalysis.html`
 
-**0.1.0**, *Dec. 23, 2026*: initial release.
+**0.1.0**, *Jan. 1, 2027*: initial release.
+
+- replaces formerly separate apps `quires.html` and `quires-diagram.html`.
 
 
 ## Apps starting from  images
@@ -508,29 +522,11 @@ Current version:  **0.36.0**
 ## Text searching apps
 
 
-### `stringsearch.html`
+### `textsearch.html`
 
-**0.3.2**, *Dec. 9, 2026*: 
+**0.1.0**, *Jan. 1, 2027*: 
 
-- adds option for display of quantity marks
-
-
-**0.3.1**, *Dec. 1, 2026*: 
-
-- Adds option for relative or absolute links. 
-- Links to other apps now carry custom data sets with them.
-
-
-**0.3.0**, *Nov. 25, 2026*: Adds crosslinking to `codices` on github passages for all passage references.
-
-**0.2.1**, *Nov. 25, 2026*: Adds option to fold up bar chart display
-
-**0.2.0**, *Nov. 24, 2026*: Adds page navigation of search results.
-
-**0.1.1**, *Nov. 23, 2026*: Adds standard menu to top of page.
-
-**0.1.0**, *Nov. 20, 2026*: search text of *Iliad* and *scholia* for strings of text.
-
+- replaces former separate apps `stringsearch.html` and `lemmatizedsearch.html`.
 
 ### `stringcounter.html`
 
@@ -553,7 +549,10 @@ Current version:  **0.36.0**
 
 **0.1.0**, *Nov. 20, 2026*: search text of *Iliad* and *scholia* for strings of text and count results.
 
+
 ### `lemmatizedsearch.html`
+
+> *Removed Jan. 1, 2027.*
 
 **0.3.1**, *Dec. 1, 2026*: 
 
@@ -568,6 +567,34 @@ Current version:  **0.36.0**
 **0.1.1**, *Nov. 23, 2026*: Adds standard menu to top of page.
 
 **0.1.0**, *Nov. 23, 2026*: search text of *Iliad* and *scholia* for text identified by lemma, optionally explore individual passages. Lemmatizations dervied using Patrick Burns' [LatinCy language models](https://latincy.github.io/latincy-book/).
+
+
+
+
+### `stringsearch.html`
+
+> *Removed Jan. 1, 2027.*
+
+**0.3.2**, *Dec. 9, 2026*: 
+
+- adds option for display of quantity marks
+
+
+**0.3.1**, *Dec. 1, 2026*: 
+
+- Adds option for relative or absolute links. 
+- Links to other apps now carry custom data sets with them.
+
+
+**0.3.0**, *Nov. 25, 2026*: Adds crosslinking to `codices` on github passages for all passage references.
+
+**0.2.1**, *Nov. 25, 2026*: Adds option to fold up bar chart display
+
+**0.2.0**, *Nov. 24, 2026*: Adds page navigation of search results.
+
+**0.1.1**, *Nov. 23, 2026*: Adds standard menu to top of page.
+
+**0.1.0**, *Nov. 20, 2026*: search text of *Iliad* and *scholia* for strings of text.
 
 
 ### `propernamesearch.html`
@@ -629,6 +656,10 @@ Current version:  **0.36.0**
 
 ### `meterforlemma.html`
 
+**0.2.0**, *Dec. 31, 2026*: 
+
+- adds interactive bar chart overview.
+
 **0.1.0**, *Dec. 27, 2026*: initial release.
 
 
@@ -640,6 +671,11 @@ Current version:  **0.36.0**
 ### `metercounts.html`
 
 **0.1.0**, *Dec. 26, 2026*: initial release.
+
+
+### `metersearch.html`
+
+**0.1.0**, *Jan. 1, 2027*: initial release.
 
 
 ## Editorial status
@@ -757,6 +793,10 @@ Current version:  **0.36.0**
 ### `dsecheck-viz.html`
 
 
+**0.2.1**, *Dec. 31, 2026*: 
+
+- adds option to display *Iliad* lines as caption in light-tray view
+
 **0.2.0**, *Dec. 29, 2026*:  
 
 - allow filtering by number of inconsitencies
@@ -798,6 +838,10 @@ Current version:  **0.36.0**
 
 ### `hmt-mom-viz.html`
 
+**0.1.2**, *Dec. 31, 2026*: 
+
+- adds option to display *Iliad* lines as caption in light-tray view
+
 **0.1.1**, *Dec. 20, 2026*: 
 
 - change default image size in light table
@@ -808,6 +852,16 @@ Current version:  **0.36.0**
 ### `datamodelcheck.html`
 
 **0.1.0**, *Dec. 23, 2026*: initial release.
+
+
+
+### `textcatalog.html`
+
+**0.2.0**, *Dec. 31, 2026*: 
+
+- list validated entries as well as errors.
+
+**0.1.0**, *Dec. 29, 2026*: initial release.
 
 
 ### `lemmatizationcheck.html`

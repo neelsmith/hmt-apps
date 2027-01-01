@@ -1,5 +1,0 @@
----
-title: "`quires-diagram`"
----
-
-*No docs yet.*

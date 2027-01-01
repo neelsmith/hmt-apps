@@ -481,13 +481,35 @@ class HmtRelease {
     });
   }
 
-  /** @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language. */
+  /**
+   * The text catalog.  A catalog URN names a version (`urn:cts:greekLit:tlg0012.tlg001.msA:`) or an exemplar; a line with a passage
+   * (`urn:cts:greekLit:tlg7000.tlg001.msA:9.387`, a poem of a text) is read as naming its version, and further lines for the same version
+   * (other poems or selections of one source file) are merged into the first: its entry gains `selections`, the descriptions of the
+   * merged lines (their work titles, else version labels, where these differ from the first line's) joined with "; ".
+   * @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language.
+   */
   ctsCatalog() {
     return this._memo('ctscatalog', () => {
       const [, ...rows] = this.getBlock('ctscatalog');
-      return rowsToObjects(rows,
+      const all = rowsToObjects(rows,
         ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
         (m, d) => this._warn(m, d), 'ctscatalog');
+      const seen = new Map();
+      const out = [];
+      for (const r of all) {
+        const v = (r.urn ?? '').replace(/^(urn:cts:[^:]+:[^:]+:).+$/, '$1');
+        if (v !== r.urn) this._warn(`ctscatalog: the URN ${r.urn} has a passage; read as naming its version ${v}`);
+        if (v && seen.has(v)) {
+          const first = seen.get(v);
+          const d = [r.workTitle, r.versionLabel].find(x => x && x !== first.workTitle && x !== first.versionLabel) ?? '';
+          if (d && !(first.selections ?? '').split('; ').includes(d)) first.selections = first.selections ? `${first.selections}; ${d}` : d;
+          continue;
+        }
+        const e = v === r.urn ? r : { ...r, urn: v };
+        if (v) seen.set(v, e);
+        out.push(e);
+      }
+      return out;
     });
   }
 
@@ -3177,6 +3199,12 @@ function analyse(line, opts) {
   var orig = [], pos = 0, nc = cps(nfd);
   ma.forEach(function (m) { var n = cps(m[0]).length; orig.push(nc.slice(pos, pos + n).join('')); pos += n; });
   if (pos !== nc.length) return { status: 'error: cluster mismatch', readings: [] };
+  // lengths known from elsewhere (`opts.hints`: cluster index to '+' long or '-' short) settle a vowel that the rules leave open
+  if (opts.hints) Object.keys(opts.hints).forEach(function (k) {
+    var i = Number(k), cur = ma[i] && ma[i][1], h = opts.hints[k];
+    if (h === LONG) { if (cur === INDET) ma[i][1] = LONG; else if (cur === ICORR) ma[i][1] = LCORR; }
+    else if (h === SHORT) { if (cur === INDET || cur === ICORR) ma[i][1] = SHORT; }
+  });
   var lens = ma.map(function (m) { return m[1]; }).join('');
   var vowels = lens.length;
   if (vowels < 12 || vowels > 40) return { status: 'no scansion', readings: [] };
@@ -3209,6 +3237,28 @@ function analyse(line, opts) {
   return { status: readings.length === 1 ? 'ok' : 'multiple readings (' + readings.length + ')', readings: readings };
 }
 
+/* The vowels of a line whose length the rules leave open: a single α, ι or υ that is not long by position (so that it is long or short
+   by nature).  For each: `cluster` (its index, the key of `opts.hints`), `word` (the letters of its word, lower case, no diacritics),
+   `offset` (its place in `word`) and `vowel`.  Words are separated by anything that is not a letter (spaces, punctuation, an elision mark). */
+function sites(line) {
+  line = tidy(line);
+  var nfd = line.normalize('NFD'), low = nfd.toLowerCase();
+  if (cps(low).length !== cps(nfd).length) return [];
+  var cl = cluster(glyphs(cps(low)));
+  var out = [], open = [], letters = '';
+  function close() { open.forEach(function (s) { s.word = letters; out.push(s); }); open = []; letters = ''; }
+  cl.forEach(function (c, i) {
+    if (clType(c) === OTHER) { close(); return; }
+    var base = stripDia(c), m = metricalLength(cl, i)[1];
+    if (clType(c) === VOWEL && cps(base).length === 1 && '\u03b1\u03b9\u03c5'.indexOf(base) >= 0 && (m === INDET || m === ICORR)) {
+      open.push({ cluster: i, word: '', offset: letters.length, vowel: base });
+    }
+    letters += base;
+  });
+  close();
+  return out;
+}
+
 /* rows in the same shape as the TSV files written by the Python runner */
 function rowsFor(num, line, opts) {
   var txt = tidy(line.split('\t').join(' '));
@@ -3221,7 +3271,7 @@ function rowsFor(num, line, opts) {
   });
 }
 
-return { analyse: analyse, rowsFor: rowsFor, clean: tidy, MARK: MARK };
+return { analyse: analyse, rowsFor: rowsFor, sites: sites, clean: tidy, MARK: MARK };
 })();
 
 /** The columns of the grid and of the file made from it, in order. */
@@ -4069,6 +4119,7 @@ function parseSlotQuery(input) {
  * @typedef {Object} ScannedLine
  * @property {string} text    The text of the line.
  * @property {string[]} slots  The position ids of its syllables, in order (`1.1`, `1.2`, …).
+ * @property {string[]} quantities  The quantities of its syllables, in order: `-` long, `u` short, `x` anceps.
  * @property {LineToken[]} tokens  Its lexical tokens that have positions.
  */
 
@@ -4088,7 +4139,7 @@ function scannedLine(text, reading) {
     if (!p || !p.indexes.length) continue;
     tokens.push({ id: t.id, text: t.text, start: t.start, end: t.end, first: p.indexes[0], last: p.indexes[p.indexes.length - 1], label: p.label });
   }
-  return { text, slots: l.slots.map(s => s.id), tokens };
+  return { text, slots: l.slots.map(s => s.id), quantities: l.slots.map(s => s.q), tokens };
 }
 
 /**

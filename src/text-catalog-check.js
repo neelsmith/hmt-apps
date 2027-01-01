@@ -30,6 +30,7 @@ export const EXAMPLES = 5;
  * @typedef {Object} CatalogEntry
  * @property {string} urn @property {string} citationScheme @property {string} groupName @property {string} workTitle
  * @property {string} versionLabel @property {string} exemplarLabel @property {string} online @property {string} language
+ * @property {string} [selections]  Descriptions of further catalog lines for the same version (other selections of one source file), joined with "; ".
  */
 
 /**
@@ -37,6 +38,14 @@ export const EXAMPLES = 5;
  * @property {string} urn          Work-component URN, e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:`.
  * @property {number} passages
  * @property {Map<number, {count: number, examples: string[]}>} depths  Passages by the depth of their reference.
+ * @property {string[]} first      The first few references (whatever their depth), in release order.
+ */
+
+/**
+ * @typedef {Object} OnlineEntry  A valid catalog entry marked online that has passages in the release.
+ * @property {CatalogEntry} entry
+ * @property {{urn: string, passages: number, examples: string[]}[]} texts  Its texts (the version's own and its exemplars') with passages, and their first references.
+ * @property {number} passages      Total over its texts.
  */
 
 /**
@@ -54,6 +63,7 @@ export const EXAMPLES = 5;
  * @property {{entry: CatalogEntry, online: boolean}[]} missing   Cataloged, no passage in the editions; in catalog order.
  * @property {TextFound[]} uncataloged   Texts with passages and no catalog entry, in the order of the release.
  * @property {DepthFinding[]} depth
+ * @property {OnlineEntry[]} online  Valid entries (a URN; not marked `online` false) with at least one passage in the release; catalog order.
  * @property {string[]} warnings    Catalog lines that cannot be compared (no URN, a scheme that is empty).
  */
 
@@ -70,8 +80,9 @@ export function checkTextCatalog(release) {
     if (!m) continue;
     passages++;
     let t = found.get(m[1]);
-    if (!t) { t = { urn: m[1], passages: 0, depths: new Map() }; found.set(m[1], t); }
+    if (!t) { t = { urn: m[1], passages: 0, depths: new Map(), first: [] }; found.set(m[1], t); }
     t.passages++;
+    if (t.first.length < EXAMPLES) t.first.push(m[2]);
     const d = refDepth(m[2]);
     let e = t.depths.get(d);
     if (!e) { e = { count: 0, examples: [] }; t.depths.set(d, e); }
@@ -79,15 +90,26 @@ export function checkTextCatalog(release) {
     if (e.examples.length < EXAMPLES) e.examples.push(m[2]);
   }
   /** The catalog entry of a text: the exemplar's own, else its version's. @param {string} work */
-  const byUrn = new Map(catalog.map(c => [c.urn, c]));
+  // a catalog line with a passage (`…msA:9.387`) is taken to name its version
+  const versionOfLine = (/** @type {string} */ u) => u.replace(/^(urn:cts:[^:]+:[^:]+:).+$/, '$1');
+  const byUrn = new Map(catalog.map(c => [versionOfLine(c.urn), c]));
   const entryOf = (/** @type {string} */ work) => byUrn.get(work) ?? byUrn.get(ctsVersionOf(work) ?? '');
 
   /** @type {string[]} */ const warnings = [];
   const missing = [];
+  /** @type {OnlineEntry[]} */ const online = [];
+  const seenOnline = new Set();
   for (const c of catalog) {
     if (!c.urn) { warnings.push('A line of the catalog has no URN.'); continue; }
-    const has = [...found.keys()].some(w => w === c.urn || ctsVersionOf(w) === c.urn);
-    if (!has) missing.push({ entry: c, online: c.online.trim().toLowerCase() !== 'false' });
+    const has = [...found.keys()].some(w => w === versionOfLine(c.urn) || ctsVersionOf(w) === versionOfLine(c.urn));
+    const isOnline = c.online.trim().toLowerCase() !== 'false';
+    if (!has) missing.push({ entry: c, online: isOnline });
+    else if (isOnline && !seenOnline.has(versionOfLine(c.urn))) {
+      seenOnline.add(versionOfLine(c.urn));
+      const texts = [...found.values()].filter(t => t.urn === versionOfLine(c.urn) || ctsVersionOf(t.urn) === versionOfLine(c.urn))
+        .map(t => ({ urn: t.urn, passages: t.passages, examples: t.first }));
+      online.push({ entry: c, texts, passages: texts.reduce((a, t) => a + t.passages, 0) });
+    }
   }
   const uncataloged = [...found.values()].filter(t => !entryOf(t.urn));
 
@@ -102,5 +124,5 @@ export function checkTextCatalog(release) {
     if (!f) { f = { entry, expected, texts: [] }; depth.set(entry.urn, f); }
     f.texts.push({ urn: t.urn, passages: t.passages, depths: [...t.depths].sort((a, b) => a[0] - b[0]).map(([d, v]) => ({ depth: d, count: v.count, examples: v.examples })) });
   }
-  return { entries: catalog.length, texts: found.size, passages, missing, uncataloged, depth: [...depth.values()], warnings };
+  return { entries: catalog.length, texts: found.size, passages, missing, uncataloged, depth: [...depth.values()], online, warnings };
 }

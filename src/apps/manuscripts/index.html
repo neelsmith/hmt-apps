@@ -41,6 +41,10 @@
     <label class="coll">Codex <select id="codex" disabled></select></label>
     <label>Find <input type="search" id="find" placeholder="part of a page name…" autocomplete="off" disabled></label>
     <label><input type="checkbox" id="only-text" disabled> Only pages with indexed text</label>
+    <label>Label <select id="label-mode" disabled aria-label="What labels each thumbnail">
+      <option value="caption" selected>Caption</option>
+      <option value="lines">Iliad lines</option>
+    </select></label>
     <label>Size <input type="range" id="cell-size" min="90" max="320" value="90" disabled></label>
     <span id="shown"></span>
   </div>
@@ -63,8 +67,8 @@
     <span class="group" id="quire-box" hidden title="The quire that has this page, in the quire app chosen here">
       <a id="quire-link" href="#"></a>
       <select id="quire-app" autocomplete="off" aria-label="App for the quire">
-        <option value="quires" selected>quires.html</option>
-        <option value="quires-diagram">quires-diagram.html</option>
+        <option value="diagram" selected>quire diagram</option>
+        <option value="pages">quire, facing pages</option>
       </select>
     </span>
     <span class="group" role="group" aria-label="Text shown on hover">
