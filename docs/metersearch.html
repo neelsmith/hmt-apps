@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="0.3.1">
-<title>Lemmatized search</title>
+<meta name="app-version" content="0.1.0">
+<title>Meter search</title>
 <style>
   :root {
     --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6b655c; --line: #e4dfd5; --panel: #ffffff;
@@ -35,7 +35,12 @@
 
   #controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
   .group { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
-  #q { width: 18rem; max-width: 100%; font-size: 1.1rem; }
+  #q { width: 10rem; max-width: 100%; font-size: 1.1rem; }
+  .row .meter { font-size: 1rem; color: var(--fg); white-space: normal; overflow: visible; word-spacing: .1em; line-height: 1.5; }
+  .row .meter .hit { padding: 0 .1em; }
+  .sc-syl.hit { background: var(--hit); border-radius: 3px; }
+  .row .ref .slots { font-weight: 700; color: var(--fg); }
+  .row .nometer { font-size: .8125rem; color: var(--muted); }
   .hit { background: var(--hit); border-radius: 3px; color: inherit; padding: 0 .05em; }
   .row .snip .hit { color: var(--fg); }
   .go { font-weight: 600; }
@@ -52,26 +57,13 @@
     .group.query { flex: 1 1 100%; }
     .group.menu { flex: 1 1 100%; }
   }
+  details.tok { border-bottom: 1px solid var(--line); }
+  details.tok > summary { cursor: pointer; padding: .45rem .25rem; }
+  details.tok > summary .lm { font-size: 1.0625rem; }
+  details.tok > summary .n { font-size: .8125rem; color: var(--muted); }
+  .toktools { display: flex; gap: .4rem; padding: .25rem 0 .4rem; }
   #passages .vh { font-size: 1.0625rem; color: var(--fg); position: sticky; top: 0; background: var(--bg); padding: .25rem 0; margin-top: .5rem; }
   #passages .vh .n { font-size: .8125rem; font-weight: 400; color: var(--muted); }
-  #loading { padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
-  #loading .lead { margin: 0 0 .4rem; color: var(--muted); font-size: .875rem; }
-  .ld { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; font-size: .875rem; padding: .1rem 0; }
-  .ld .t { flex: 0 1 28rem; }
-  .ld progress { flex: 1 1 10rem; max-width: 22rem; accent-color: var(--accent); }
-  .ld.done progress { display: none; }
-  .ld.fail .t { color: var(--accent); }
-  #versioninfo { padding: .4rem 1rem; font-size: .875rem; border-bottom: 1px solid var(--line); color: var(--muted); }
-  #versioninfo.warn { color: var(--fg); background: var(--hit); }
-  .lemmatools { display: flex; gap: .5rem; margin: 0 0 .4rem; }
-  details.lem { border-bottom: 1px solid var(--line); }
-  details.lem > summary { cursor: pointer; padding: .45rem .25rem; }
-  details.lem > summary .lm { font-size: 1.0625rem; }
-  details.lem > summary .n { font-size: .8125rem; color: var(--muted); }
-  details.lem .forms { font-size: .8125rem; color: var(--muted); padding: 0 .5rem .4rem; }
-  details.lem .rows { padding-left: .25rem; }
-  .row .tok { display: block; font-size: 1.0625rem; font-weight: 700; font-family: "Times New Roman", "Noto Serif", serif; }
-  .warnnote { margin: 0 0 .5rem; padding: .35rem .6rem; background: var(--hit); border-radius: 6px; font-size: .875rem; }
 </style>
 <style>
 /* Shared by the apps that list passages beside the page they are on (see src/page-view.js): layout and list.
@@ -135,39 +127,44 @@
   a.plink { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
   a.plink:hover { color: var(--accent); border-bottom-style: solid; }
 </style>
+<style>
+/* A scanned line (src/scan-view.js).  The page may define --accent, --foot and --caes. */
+.sc-line { display: inline-flex; flex-wrap: wrap; align-items: flex-end; margin: .2rem 0 .3rem; }
+.sc-syl { display: inline-flex; flex-direction: column; align-items: center; padding: 0 .08rem; min-width: .9rem; }
+.sc-q { font-size: 1.05rem; line-height: 1.2; color: var(--accent, #8a2f1d); font-family: "Gentium Plus", "Cardo", "Palatino Linotype", "Times New Roman", serif; }
+.sc-t { font: 1.3rem/1.35 "Gentium Plus", "Cardo", "GFS Didot", "Palatino Linotype", "Times New Roman", serif; white-space: pre; }
+.sc-foot { border-left: 1px solid var(--foot, #b9b1a1); margin-left: .25rem; padding-left: .3rem; }
+.sc-gap { margin-right: .5rem; }
+.sc-buc { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }
+.sc-caes { align-self: stretch; display: flex; align-items: center; color: var(--caes, var(--accent, #8a2f1d)); font-weight: bold; padding: 0 .1rem; }
+</style>
 </head>
 <body>
 <header>
-  <h1>Lemmatized search</h1>
-  <span id="status" role="status">Loading the HMT release and the lemmatization data…</span>
-  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.3.1</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/lemmatizedsearch/">Docs</a></span>
+  <h1>Meter search</h1>
+  <span id="status" role="status">Loading the current HMT release…</span>
+  <span class="appmeta"><a class="home" href="https://neelsmith.github.io/hmt-apps/">← HMT apps home</a><span class="version">Version 0.1.0</span><a class="docs" href="https://neelsmith.github.io/hmt-apps/docs/metersearch/">Docs</a></span>
 </header>
-
-<div id="loading" role="status" aria-live="polite">
-  <p class="lead">Loading. The lemmatization data is large (every token of the release), so this can take a minute.</p>
-  <div class="ld" id="ld-release"><span class="t">HMT release: waiting…</span><progress></progress></div>
-  <div class="ld" id="ld-lemmata"><span class="t">Lemmatization data: waiting…</span><progress></progress></div>
-  <div class="ld" id="ld-meta"><span class="t">Lemmatization metadata: waiting…</span><progress></progress></div>
-</div>
-
-<div id="versioninfo" hidden></div>
 
 <div id="drop" hidden>
   <p id="problem"></p>
-  <p>You can load saved copies instead: the release (<code>hmt-current.cex</code>), the lemmatization data (<code>lemmata-current.cex</code>) and/or its metadata (<code>lemmata-releases.cex</code>). Drop them here or <input type="file" id="file" accept=".cex,.txt,text/plain" multiple>.</p>
+  <p>You can load a saved copy of the release instead (<code>hmt-current.cex</code>): drop it here or <input type="file" id="file" accept=".cex,.txt,text/plain">.</p>
 </div>
 
 <form id="controls" autocomplete="off">
   <span class="group query">
-    <input type="search" id="q" lang="grc" placeholder="A lemma, Greek letters, no accents: e.g. μηνις" aria-label="Greek string to search for in lemmata" spellcheck="false" disabled>
+    <input type="search" id="q" placeholder="-u or --uu-" aria-label="Pattern of long and short syllables" spellcheck="false" disabled>
     <button type="submit" class="btn go" id="go" disabled>Search</button>
   </span>
-  <p id="about">Search the lemmata of the lemmatized tokens. Type at least two letters; accents, breathings and capitals do not matter.</p>
+  <label class="group">Manuscript <select id="ms" disabled aria-label="Manuscript to search"></select></label>
+  <label class="group">Sort words <select id="sort" aria-label="Order of the words"><option value="alpha" selected>alphabetically</option><option value="count">by count</option></select></label>
+  <label class="group"><input type="checkbox" id="show-caes"> Show caesura markers in scanned lines (‖ main caesura, | bucolic diaeresis)</label>
+  <p id="about">Enter a pattern of long (<b>-</b>) and short (<b>u</b>) syllables, such as <code>-u</code>, to list the words of the <em>Iliad</em> whose syllables are scanned that way in their lines, in one manuscript at a time (chosen from those that have at least one scanned line). <code>-u</code> is a word of two syllables, long then short: <em>Μῆνιν</em> in 1.1. An anceps syllable at the end of a line counts as long, so <code>uu--</code> finds <em>Ἀχιλῆος</em> in 1.1. The pattern is compared with the scansion of the line, not with the word on its own: <code>--uu-</code> finds <em>Πηληϊάδεω</em> in 1.1, which has five syllables there.</p>
 </form>
 
 <div id="main">
-  <section id="passages" aria-label="Matching lemmata and their tokens"><p class="hint">Enter a lemma, or part of one, to search for.</p></section>
-  <section id="page" aria-label="Page"><p class="hint">Choose a token to see its page.</p></section>
+  <section id="passages" aria-label="Matching passages"><p class="hint">Enter a pattern to search for.</p></section>
+  <section id="page" aria-label="Page"><p class="hint">Choose a passage to see its page.</p></section>
 </div>
 
 <script>
@@ -478,13 +475,35 @@ class HmtRelease {
     });
   }
 
-  /** @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language. */
+  /**
+   * The text catalog.  A catalog URN names a version (`urn:cts:greekLit:tlg0012.tlg001.msA:`) or an exemplar; a line with a passage
+   * (`urn:cts:greekLit:tlg7000.tlg001.msA:9.387`, a poem of a text) is read as naming its version, and further lines for the same version
+   * (other poems or selections of one source file) are merged into the first: its entry gains `selections`, the descriptions of the
+   * merged lines (their work titles, else version labels, where these differ from the first line's) joined with "; ".
+   * @returns {Record<string, string>[]}  Keys: urn, citationScheme, groupName, workTitle, versionLabel, exemplarLabel, online, language.
+   */
   ctsCatalog() {
     return this._memo('ctscatalog', () => {
       const [, ...rows] = this.getBlock('ctscatalog');
-      return rowsToObjects(rows,
+      const all = rowsToObjects(rows,
         ['urn', 'citationScheme', 'groupName', 'workTitle', 'versionLabel', 'exemplarLabel', 'online', 'language'],
         (m, d) => this._warn(m, d), 'ctscatalog');
+      const seen = new Map();
+      const out = [];
+      for (const r of all) {
+        const v = (r.urn ?? '').replace(/^(urn:cts:[^:]+:[^:]+:).+$/, '$1');
+        if (v !== r.urn) this._warn(`ctscatalog: the URN ${r.urn} has a passage; read as naming its version ${v}`);
+        if (v && seen.has(v)) {
+          const first = seen.get(v);
+          const d = [r.workTitle, r.versionLabel].find(x => x && x !== first.workTitle && x !== first.versionLabel) ?? '';
+          if (d && !(first.selections ?? '').split('; ').includes(d)) first.selections = first.selections ? `${first.selections}; ${d}` : d;
+          continue;
+        }
+        const e = v === r.urn ? r : { ...r, urn: v };
+        if (v) seen.set(v, e);
+        out.push(e);
+      }
+      return out;
     });
   }
 
@@ -2874,411 +2893,1371 @@ function parseSearchHash(hash) {
 
 </script>
 <script>
+/**
+ * Scansion of dactylic hexameter, for `hexametergrid-archive.html`.
+ *
+ * `Hexameter` is the rule-based analyzer of `scratch/hexameter-scansion.html` (a JavaScript port of the analyzer in
+ * branker/hexameter: a weighted finite-state machine over vowel clusters, with correption and synizesis; syllable division
+ * and the main caesura are additions), taken over unchanged except that each reading also carries `layout`: the pattern and
+ * the syllables of each of the six feet, and the caesura as a code (`3.1`: after the first syllable of the third foot).
+ * The rest of this file makes rows for the grid: one row per reading of a line, with the columns `HEXAMETER_COLUMNS`.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+const Hexameter = (function () {
+'use strict';
+
+var LONG = '+', SHORT = '-', INDET = '?', LCORR = 'C', ICORR = 'c', SSYN = ',', SKIPPED = '.', FOOT = '|';
+var MARK = '\u2016';
+var CONSONANT = 0, VOWEL = 1, DIACRITICAL = 2, OTHER = -1;
+var BATCH_MAX_LINE = 400;
+
+function cps(s) { return Array.from(s); }
+
+var typeMap = Object.create(null);
+(function () {
+  function put(list, t) {
+    list.forEach(function (c) { typeMap[c] = t; typeMap[c.toUpperCase()] = t; });
+  }
+  put(['\u03b2','\u03b3','\u03b4','\u03b6','\u03b8','\u03ba','\u03bb','\u03bc','\u03bd','\u03be','\u03c0',
+       '\u03c1','\u03c2','\u03c3','\u03c4','\u03c6','\u03c7','\u03c8','\u03dd','\u03f2'], CONSONANT);
+  put(['\u03b1','\u03b5','\u03b7','\u03b9','\u03bf','\u03c5','\u03c9'], VOWEL);
+  ['\u0313','\u0314','\u0301','\u0342','\u0300','\u0308','\u0345','\u0323'].forEach(function (c) { typeMap[c] = DIACRITICAL; });
+})();
+var VLEN = { '\u03b5': SHORT, '\u03b7': LONG, '\u03bf': SHORT, '\u03c9': LONG };
+var LONGC = { '\u03b6': 1, '\u03be': 1, '\u03c8': 1 };
+var DIPH = { '\u03b1\u03b9': 1, '\u03b1\u03c5': 1, '\u03b5\u03b9': 1, '\u03b5\u03c5': 1,
+             '\u03b7\u03c5': 1, '\u03bf\u03b9': 1, '\u03bf\u03c5': 1, '\u03c5\u03b9': 1 };
+var SYNC = { '\u03b5': 1, '\u03b5\u0301': 1 };
+
+function charType(c) { var t = typeMap[c]; return t === undefined ? OTHER : t; }
+function clType(cluster) { return charType(cps(cluster)[0]); }
+function stripDia(cluster) { return cps(cluster).filter(function (c) { return charType(c) !== DIACRITICAL; }).join(''); }
+
+/* ---- clustering ---- */
+function glyphs(chars) {
+  var g = [];
+  chars.forEach(function (c) {
+    if (charType(c) === DIACRITICAL && g.length) g[g.length - 1] += c; else g.push(c);
+  });
+  return g;
+}
+function validDiph(g1, g2) { return DIPH[cps(g1)[0] + cps(g2)[0]] === 1; }
+function cluster(gl) {
+  var cl = [];
+  gl.forEach(function (g) {
+    if (!cl.length) { cl.push(g); return; }
+    var last = clType(cl[cl.length - 1]), t = clType(g);
+    if (t !== last) { cl.push(g); return; }
+    if (t !== VOWEL) { cl[cl.length - 1] += g; return; }
+    var cur = cl[cl.length - 1];
+    if (cps(cur).length > 1) cl.push(g);
+    else if (g.indexOf('\u0308') >= 0) cl.push(g);
+    else if (validDiph(cur, g)) cl[cl.length - 1] += g;
+    else cl.push(g);
+  });
+  return cl;
+}
+
+/* ---- syllable length ---- */
+function followedByMultipleConsonants(cl, i) {
+  var count = 0;
+  i += 1;
+  while (i < cl.length) {
+    var t = clType(cl[i]);
+    if (t === VOWEL) return false;
+    if (t === CONSONANT) {
+      var st = cps(stripDia(cl[i]));
+      for (var k = 0; k < st.length; k++) {
+        var c = st[k];
+        if (LONGC[c]) count += 2;
+        else if (count && c === '\u03c1') { /* rho clusters do not always lengthen */ }
+        else count += 1;
+      }
+      if (count > 1) return true;
+    }
+    i += 1;
+  }
+  return false;
+}
+function followedByVowelNextWord(cl, i) {
+  if (i + 2 >= cl.length) return false;
+  return clType(cl[i + 1]) === OTHER && clType(cl[i + 2]) === VOWEL;
+}
+function followedByVowelSameWord(cl, i) {
+  if (i + 1 >= cl.length) return false;
+  return clType(cl[i + 1]) === VOWEL;
+}
+function metricalLength(cl, i) {
+  var c = cl[i];
+  if (clType(c) !== VOWEL) return [c, ''];
+  var un = stripDia(c), length;
+  if (cps(un).length > 1) length = LONG;
+  else length = VLEN[un] !== undefined ? VLEN[un] : INDET;
+  if (c.indexOf('\u0342') >= 0) length = LONG;
+  if (followedByMultipleConsonants(cl, i)) length = LONG;
+  if (followedByVowelNextWord(cl, i)) {
+    if (length === LONG) length = LCORR; else if (length === INDET) length = ICORR;
+  }
+  if (SYNC[c] === 1 && followedByVowelSameWord(cl, i)) length = SSYN;
+  return [c, length];
+}
+
+/* ---- the finite-state machine over syllable lengths ---- */
+var tableCache = {};
+function buildTable(allowCorr, allowSyn) {
+  var key = (allowCorr ? 1 : 0) + '' + (allowSyn ? 1 : 0);
+  if (tableCache[key]) return tableCache[key];
+  var LONGS = [LONG, INDET, LCORR, ICORR], SHORTS = [SHORT, INDET, ICORR, SSYN];
+  var CORR = [LCORR], CORRSYN = [LCORR, ICORR], SYN = [SSYN];
+  var ALL = [LONG, SHORT, INDET, LCORR, ICORR, SSYN];
+  var table = Object.create(null);
+  function add(from, syls, to, cost, scanAs, kind) {
+    if (kind === 'corr' && !allowCorr) return;
+    if (kind === 'syn' && !allowSyn) return;
+    syls.forEach(function (s) {
+      var k = from + '|' + s;
+      (table[k] || (table[k] = [])).push([to, cost, scanAs]);
+    });
+  }
+  for (var f = 0; f < 5; f++) {
+    var a = 7 * f, b = a + 1, c = a + 2, z1 = a + 3, z2 = a + 4, z3 = a + 5, z4 = a + 6, end = a + 7;
+    var sp = (f === 4) ? 1 : 0;                       // the fifth foot prefers a dactyl
+    add(a, LONGS, b, 0, LONG);                      add(a, SHORTS, b, 15, LONG);
+    add(a, SYN, z1, 1, SKIPPED, 'syn');             add(z1, ALL, b, 0, LONG, 'syn');
+    add(b, LONGS, end, sp, LONG + FOOT);            add(b, SHORTS, end, 15 + sp, LONG + FOOT);
+    add(b, SYN, z2, 1, SKIPPED, 'syn');             add(z2, ALL, end, sp, LONG + FOOT, 'syn');
+    add(b, SHORTS, c, 0, SHORT);                    add(b, CORR, c, 1, SHORT, 'corr');
+    add(b, SYN, z3, 1, SKIPPED, 'syn');             add(z3, CORRSYN, c, 1, SHORT, 'corr');
+    add(c, SHORTS, end, 0, SHORT + FOOT);           add(c, CORR, end, 1, SHORT + FOOT, 'corr');
+    add(c, SYN, z4, 1, SKIPPED, 'syn');             add(z4, CORRSYN, end, 1, SHORT + FOOT, 'corr');
+  }
+  add(35, LONGS, 36, 0, LONG);                      add(35, SHORTS, 36, 15, LONG);
+  add(35, SYN, 38, 1, SKIPPED, 'syn');              add(38, ALL, 36, 0, LONG, 'syn');
+  add(36, ALL, 37, 0, LONG);
+  add(36, SYN, 39, 1, SKIPPED, 'syn');              add(39, ALL, 37, 0, LONG, 'syn');
+  tableCache[key] = table;
+  return table;
+}
+function runFsm(lengths, table) {
+  var states = new Map();
+  states.set('0|0|', [0, 0, '']);
+  for (var i = 0; i < lengths.length; i++) {
+    var next = new Map();
+    states.forEach(function (st) {
+      var tr = table[st[0] + '|' + lengths[i]];
+      if (!tr) return;
+      for (var k = 0; k < tr.length; k++) {
+        var ns = [tr[k][0], st[1] + tr[k][1], st[2] + tr[k][2]];
+        next.set(ns[0] + '|' + ns[1] + '|' + ns[2], ns);
+      }
+    });
+    states = next;
+    if (!states.size) return [];
+  }
+  var res = [];
+  states.forEach(function (st) { if (st[0] === 37) res.push([st[1], st[2]]); });
+  res.sort(function (x, y) { return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0); });
+  return res;
+}
+function bestScansions(lengths, table) {
+  var res = runFsm(lengths, table);
+  if (!res.length) return [];
+  var best = res[0][0];
+  return res.filter(function (r) { return r[0] === best; }).map(function (r) { return r[1]; });
+}
+
+/* ---- merging scansion back onto the text ---- */
+function mergeScansion(ma, sc) {
+  var res = [], i = 0, j = 0;
+  while (i < ma.length && j < sc.length) {
+    if (sc[j] === FOOT) { res.push(['', '', FOOT]); j++; continue; }
+    var m = ma[i];
+    if (m[1]) { res.push([m[0], m[1], sc[j]]); i++; j++; continue; }
+    res.push([m[0], '', '']); i++;
+  }
+  while (j < sc.length) { res.push(['', '', sc[j]]); j++; }
+  while (i < ma.length) { res.push([ma[i][0], ma[i][1], '']); i++; }
+  return res;
+}
+function locateCaesura(merge) {
+  var foot = 1, boundary = true;
+  for (var i = 0; i < merge.length; i++) {
+    var c = merge[i][0], s = merge[i][2];
+    if (s === FOOT) { foot++; boundary = true; continue; }
+    if (s) boundary = false;
+    if (c.indexOf(' ') >= 0 && foot >= 3 && !boundary) return i;
+  }
+  return null;
+}
+function splitLine(merge, ci) {
+  var pre = merge.slice(0, ci).map(function (p) { return p[0]; }).join('');
+  var cz = merge[ci][0];
+  var post = merge.slice(ci + 1).map(function (p) { return p[0]; }).join('');
+  var sp = cz.indexOf(' ');
+  if (sp >= 0) return [pre + cz.slice(0, sp + 1), cz.slice(sp + 1) + post];
+  return [pre + cz, post];
+}
+
+/* ---- syllable division ---- */
+var STOPS = '\u03c0\u03ba\u03c4\u03b2\u03b3\u03b4\u03c6\u03c7\u03b8', LIQ = '\u03bb\u03c1\u03bc\u03bd';
+function bare(s) { return s.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase(); }
+function isLetters(s) { return /^\p{L}+$/u.test(s); }
+function onsetStart(cons) {
+  var n = cons.length;
+  if (n && '\u03be\u03c8'.indexOf(cons[n - 1]) >= 0) return n;      // double consonants close the syllable
+  if (n <= 1) return 0;
+  var p0 = cons[n - 2], p1 = cons[n - 1], pair = p0 + p1;
+  if ((STOPS.indexOf(p0) >= 0 && LIQ.indexOf(p1) >= 0) ||
+      (p0 === '\u03c3' && (STOPS.indexOf(p1) >= 0 || p1 === '\u03bc')) ||
+      pair === '\u03b3\u03bd' || pair === '\u03bc\u03bd' || pair === '\u03b8\u03bd') return n - 2;
+  return n - 1;
+}
+function syllables(merge) {
+  var nuc = [];
+  merge.forEach(function (m, i) { if (m[2] && m[2] !== FOOT) nuc.push(i); });
+  var foot = {}, pending = false;
+  merge.forEach(function (m, i) {
+    if (m[2] === FOOT) pending = true; else if (m[2]) { foot[i] = pending; pending = false; }
+  });
+  var out = [], carry = merge.slice(0, nuc[0]).map(function (m) { return m[0]; }).join('');
+  for (var k = 0; k < nuc.length; k++) {
+    var i = nuc[k], c = merge[i][0], s = merge[i][2];
+    var last = (k + 1 === nuc.length);
+    var between = merge.slice(i + 1, last ? merge.length : nuc[k + 1]).map(function (m) { return m[0]; }).join('');
+    var coda, onset;
+    if (last) { coda = between; onset = ''; }
+    else if (/^\S*\s+/.test(between)) {              // word break: the word's own consonants stay with its last syllable
+      var wb = /^\S*\s+/.exec(between)[0].length;
+      if (between.charAt(wb) === MARK) wb++;
+      coda = between.slice(0, wb); onset = between.slice(wb);
+    }
+    else {
+      var units = [];
+      cps(between).forEach(function (ch) {
+        if (/^\p{Mn}$/u.test(ch) && units.length) units[units.length - 1] += ch; else units.push(ch);
+      });
+      var cons = [];
+      units.forEach(function (u, x) { if (isLetters(bare(u))) cons.push(x); });
+      var cut = onsetStart(cons.map(function (x) { return bare(units[x]); }).join(''));
+      var pos = (cons.length && cut < cons.length) ? units.slice(0, cons[cut]).join('').length : between.length;
+      coda = between.slice(0, pos); onset = between.slice(pos);
+    }
+    out.push([carry + c + coda, s, foot[i]]);
+    carry = onset;
+  }
+  var merged = [], hold = null;                      // '.' = vowel fused into the next one
+  out.forEach(function (o) {
+    var text = o[0], f = o[2];
+    if (hold) { text = hold[0] + text; f = hold[1] || f; hold = null; }
+    if (o[1] === SKIPPED) hold = [text, f]; else merged.push([text, o[1], f]);
+  });
+  return merged;
+}
+
+/* ---- the layout of a reading in feet (added for the grid) ---- */
+// feet: the pattern of each foot ('-uu', '--', '-x'); syllables: the syllables of each foot, separated by spaces;
+// caesuraCode: foot and syllable (within the foot) that the main caesura follows, like '3.1' ('' if none).
+function layoutOf(metre, syl) {
+  var feet = metre.split(FOOT), groups = [], code = '';
+  syl.forEach(function (s, i) { if (i === 0 || s.foot) groups.push([]); groups[groups.length - 1].push(s); });
+  groups.forEach(function (g, fi) {
+    g.forEach(function (s, si) { if (!code && s.text.indexOf(MARK) >= 0) code = (fi + 1) + '.' + (si + 1); });
+  });
+  return {
+    feet: feet,
+    syllables: groups.map(function (g) { return g.map(function (s) { return s.text.split(MARK).join('').trim(); }).join(' '); }),
+    caesuraCode: code,
+  };
+}
+
+/* ---- public analysis ---- */
+function tidy(s) {                                                // ano teleia and the middle dot become an ASCII colon
+  return s.split('\u0387').join(':').split('\u00b7').join(':');
+}
+function toQ(sym) { return sym === LONG ? '-' : sym === SHORT ? 'u' : sym; }
+function qMap(str) { return str.split('').map(function (ch) { return ch === '+' ? '-' : ch === '-' ? 'u' : ch; }).join(''); }
+
+function analyse(line, opts) {
+  opts = opts || {};
+  var table = buildTable(opts.corr !== false, opts.syn !== false);
+  if (!line.trim()) return { status: 'blank', readings: [] };
+  if (line.length > BATCH_MAX_LINE) return { status: 'error: line too long', readings: [] };
+  line = tidy(line);
+  var nfd = line.normalize('NFD');
+  var low = nfd.toLowerCase();
+  if (cps(low).length !== cps(nfd).length) return { status: 'error: case folding changed the length', readings: [] };
+  var cl = cluster(glyphs(cps(low)));
+  var ma = cl.map(function (_, i) { return metricalLength(cl, i); });
+  var orig = [], pos = 0, nc = cps(nfd);
+  ma.forEach(function (m) { var n = cps(m[0]).length; orig.push(nc.slice(pos, pos + n).join('')); pos += n; });
+  if (pos !== nc.length) return { status: 'error: cluster mismatch', readings: [] };
+  // lengths known from elsewhere (`opts.hints`: cluster index to '+' long or '-' short) settle a vowel that the rules leave open
+  if (opts.hints) Object.keys(opts.hints).forEach(function (k) {
+    var i = Number(k), cur = ma[i] && ma[i][1], h = opts.hints[k];
+    if (h === LONG) { if (cur === INDET) ma[i][1] = LONG; else if (cur === ICORR) ma[i][1] = LCORR; }
+    else if (h === SHORT) { if (cur === INDET || cur === ICORR) ma[i][1] = SHORT; }
+  });
+  var lens = ma.map(function (m) { return m[1]; }).join('');
+  var vowels = lens.length;
+  if (vowels < 12 || vowels > 40) return { status: 'no scansion', readings: [] };
+  var ma2 = orig.map(function (o, i) { return [o, ma[i][1]]; });
+  var scans = bestScansions(lens, table);
+  var readings = scans.map(function (sc) {
+    var merge = mergeScansion(ma2, sc);
+    var ci = locateCaesura(merge);
+    var caesura = '';
+    if (ci !== null) caesura = splitLine(merge, ci).map(function (p) { return tidy(p.trim().normalize('NFC')); }).join(' // ');
+    var marked = merge;
+    if (ci !== null) {
+      marked = merge.slice();
+      var cz = merge[ci][0], sp = cz.indexOf(' ');
+      marked[ci] = [sp >= 0 ? cz.slice(0, sp + 1) + MARK + cz.slice(sp + 1) : cz + MARK, merge[ci][1], merge[ci][2]];
+    }
+    var syl = syllables(marked).map(function (s) {
+      return { text: tidy(s[0].normalize('NFC')), q: toQ(s[1]), foot: !!s[2] };
+    });
+    var plain = syl.map(function (s, n) {
+      var t = s.text.split(MARK).join('').trim();
+      return (n === 0 ? '' : (s.foot ? ' | ' : ' ')) + t;
+    }).join('');
+    if (syl.length) syl[syl.length - 1].q = 'x';                       // final syllable: anceps
+    var metre = qMap(sc.split(SKIPPED).join(''));
+    metre = metre.slice(0, -1) + 'x';
+    return { metre: metre, caesura: caesura, syllables: syl, plain: plain, layout: layoutOf(metre, syl) };
+  });
+  if (!readings.length) return { status: 'no scansion', readings: [] };
+  return { status: readings.length === 1 ? 'ok' : 'multiple readings (' + readings.length + ')', readings: readings };
+}
+
+/* The vowels of a line whose length the rules leave open: a single α, ι or υ that is not long by position (so that it is long or short
+   by nature).  For each: `cluster` (its index, the key of `opts.hints`), `word` (the letters of its word, lower case, no diacritics),
+   `offset` (its place in `word`) and `vowel`.  Words are separated by anything that is not a letter (spaces, punctuation, an elision mark). */
+function sites(line) {
+  line = tidy(line);
+  var nfd = line.normalize('NFD'), low = nfd.toLowerCase();
+  if (cps(low).length !== cps(nfd).length) return [];
+  var cl = cluster(glyphs(cps(low)));
+  var out = [], open = [], letters = '';
+  function close() { open.forEach(function (s) { s.word = letters; out.push(s); }); open = []; letters = ''; }
+  cl.forEach(function (c, i) {
+    if (clType(c) === OTHER) { close(); return; }
+    var base = stripDia(c), m = metricalLength(cl, i)[1];
+    if (clType(c) === VOWEL && cps(base).length === 1 && '\u03b1\u03b9\u03c5'.indexOf(base) >= 0 && (m === INDET || m === ICORR)) {
+      open.push({ cluster: i, word: '', offset: letters.length, vowel: base });
+    }
+    letters += base;
+  });
+  close();
+  return out;
+}
+
+/* rows in the same shape as the TSV files written by the Python runner */
+function rowsFor(num, line, opts) {
+  var txt = tidy(line.split('\t').join(' '));
+  var a;
+  try { a = analyse(line, opts); } catch (e) { return [[num, '', 'error: ' + e.message, txt, '', '', '']]; }
+  if (a.status === 'blank') return [[num, '', 'blank', txt, '', '', '']];
+  if (!a.readings.length) return [[num, '', a.status, txt, '', '', '']];
+  return a.readings.map(function (r, k) {
+    return [num, (k + 1) + '/' + a.readings.length, a.status, txt, r.metre, r.caesura, r.plain];
+  });
+}
+
+return { analyse: analyse, rowsFor: rowsFor, sites: sites, clean: tidy, MARK: MARK };
+})();
+
+/** The columns of the grid and of the file made from it, in order. */
+const HEXAMETER_COLUMNS = [
+  'accepted', 'texturn', 'result', 'status', 'text',
+  'foot1', 'foot2', 'foot3', 'foot4', 'foot5', 'foot6',
+  'syll1', 'syll2', 'syll3', 'syll4', 'syll5', 'syll6',
+  'caesura', 'bucolic',
+];
+
+/**
+ * Does the line have bucolic diaeresis: a word break before the fifth foot (between the fourth and the fifth)?  It is worked out from
+ * the text of the line and the syllables of the first four feet, as a row of the grid has them: the break is there if the character
+ * that follows the last syllable of the fourth foot in the text is white space.  (A syllable that holds the end of one word and the
+ * beginning of the next, `δ' ἰφ`, begins its foot before its first letter, so it makes a break before it.)
+ * @param {string} text  The text scanned (`Hexameter.clean(cleanScanText(...))`).
+ * @param {string[]} syllables  `syll1`–`syll4`, or all six.
+ * @returns {'true' | 'false' | ''}  `''` if there is no scansion (a syllable of the first four feet is missing) or the syllables are not the text.
+ */
+function bucolicOfFields(text, syllables) {
+  const four = syllables.slice(0, 4);
+  if (four.length < 4 || four.some(s => !String(s ?? '').trim())) return '';
+  /** @param {string} s */
+  const chars = s => [...s.normalize('NFD')].filter(c => !/\s/u.test(c));
+  const n = chars(four.join(' ')).length;
+  const t = [...text.normalize('NFD')];
+  let seen = 0, i = 0;
+  while (i < t.length && seen < n) { if (!/\s/u.test(t[i])) seen++; i++; }
+  if (seen < n) return '';
+  return i >= t.length ? '' : /\s/u.test(t[i]) ? 'true' : 'false';
+}
+
+/**
+ * A row of the grid: the values of `HEXAMETER_COLUMNS` (`accepted` is a boolean, the others strings) and `ref`, the
+ * reference of the passage in its text, which the filter uses and the file does not have.
+ * @typedef {{ref: string, accepted: boolean, [column: string]: string | boolean}} HexameterRow
+ */
+
+/**
+ * The URN of the scanned passage: that of the normalized (or diplomatic) text, with `scanned` for the name of the exemplar.
+ * @param {string} urn  e.g. `urn:cts:greekLit:tlg0012.tlg001.msA.normalized:1.1`
+ */
+function scannedUrn(urn) { return urn.replace(/\.(?:normalized|diplomatic):/, '.scanned:'); }
+
+/**
+ * The text that is scanned: the quantity marks of the texts (`_`, `^` and `+`) left out, since they are not
+ * letters or word breaks, and runs of white space made one space.
+ * @param {string} text
+ */
+function cleanScanText(text) { return text.replace(/[_^+]/g, '').replace(/\s+/g, ' ').trim(); }
+
+/**
+ * Is the line accepted, until someone decides otherwise?  Only a line with one reading and no complaint.
+ * @param {string} status @param {string} result
+ */
+function defaultAccepted(status, result) { return status === 'ok' && result === '1/1'; }
+
+/**
+ * References of a text that are lines to scan: all but the titles of books (`1.title`).
+ * @param {string[]} refs
+ */
+function hexameterRefs(refs) { return refs.filter(r => !/\.title$/.test(r)); }
+
+/**
+ * Scan one line: a row for each reading, or one row saying why there is none.
+ * @param {string} textUrn  The text scanned, ending in `:`.
+ * @param {string} ref
+ * @param {string} text
+ * @param {{corr?: boolean, syn?: boolean}} [opts]  Correption and synizesis, both allowed by default.
+ * @returns {HexameterRow[]}
+ */
+function scanPassage(textUrn, ref, text, opts = {}) {
+  const texturn = scannedUrn(textUrn + ref);
+  const shown = Hexameter.clean(cleanScanText(text));
+  /** @param {string} status @param {string} [result] */
+  const failed = (status, result = '0/0') => {
+    /** @type {HexameterRow} */
+    const row = { ref, accepted: false, texturn, result, status, text: shown, caesura: '', bucolic: '' };
+    for (let i = 1; i <= 6; i++) { row['foot' + i] = ''; row['syll' + i] = ''; }
+    return row;
+  };
+  if (!shown) return [failed('blank')];
+  let a;
+  try { a = Hexameter.analyse(shown, opts); } catch (e) { return [failed('error: ' + (/** @type {Error} */ (e).message || e))]; }
+  const readings = a.readings.filter((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.syllables.length === 6);
+  if (!readings.length) return [failed(a.readings.length ? 'error: the feet do not come out to six' : a.status)];
+  const status = readings.length === 1 ? 'ok' : `multiple readings (${readings.length})`;
+  return readings.map((/** @type {any} */ r, /** @type {number} */ k) => {
+    const result = `${k + 1}/${readings.length}`;
+    /** @type {HexameterRow} */
+    const row = { ref, accepted: defaultAccepted(status, result), texturn, result, status, text: shown, caesura: r.layout.caesuraCode, bucolic: '' };
+    for (let i = 0; i < 6; i++) { row['foot' + (i + 1)] = r.layout.feet[i]; row['syll' + (i + 1)] = r.layout.syllables[i]; }
+    row.bucolic = bucolicOfFields(shown, [1, 2, 3, 4].map(i => String(row['syll' + i])));
+    return row;
+  });
+}
+
+/**
+ * The version id in the text URN of a passage (`msA` for `urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1`), or '' if it has none.
+ * @param {string} texturn
+ */
+function scanMsId(texturn) { return (String(texturn).split(':')[3] || '').split('.')[2] || ''; }
+
+/** The default CITE2 collection URN of the scansions of a manuscript: `urn:cite2:hmt:msA-scansion.v1:`. @param {string} msId */
+function defaultCollectionUrn(msId) { return `urn:cite2:hmt:${msId}-scansion.v1:`; }
+
+/** Is this a collection-level CITE2 URN (`urn:cite2:<namespace>:<collection>:`, nothing after the last colon)? @param {string} s */
+function isScanCollectionUrn(s) { return /^urn:cite2:[^:\s]+:[^:\s]+:$/.test(s); }
+
+/**
+ * The identifier of each row in its collection: a number for each distinct `texturn`, counting from 1 in the order of the
+ * rows, and, if a passage has more than one row (more than one scansion), a lower-case letter sequence after it: `3a`, `3b`, …
+ * (`z` is followed by `aa`).  Nothing is assumed about the text URNs themselves.
+ * @param {HexameterRow[]} rows
+ * @returns {Map<HexameterRow, string>}
+ */
+function citeIdentifiers(rows) {
+  /** @type {Map<string, HexameterRow[]>} */ const by = new Map();
+  for (const r of rows) { const k = String(r.texturn); if (!by.has(k)) by.set(k, []); /** @type {HexameterRow[]} */ (by.get(k)).push(r); }
+  const letters = (/** @type {number} */ i) => { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(97 + ((i - 1) % 26)) + s; return s; };
+  /** @type {Map<HexameterRow, string>} */ const ids = new Map();
+  let k = 0;
+  for (const list of by.values()) {
+    k++;
+    list.forEach((r, i) => ids.set(r, list.length > 1 ? `${k}${letters(i)}` : String(k)));
+  }
+  return ids;
+}
+
+/**
+ * The rows as delimited text: a header line, then a line for each row.  The first column, `urn`, is the CITE2 URN of the
+ * row: the collection URN and the identifier from `citeIdentifiers`, which is worked out over `allRows` (by default the
+ * rows themselves) so that a part of the table keeps the identifiers it has in the whole.  A `|`, tab or line break
+ * inside a value becomes a space.
+ * @param {HexameterRow[]} rows
+ * @param {string} collection  A collection-level CITE2 URN.
+ * @param {HexameterRow[]} [allRows]
+ */
+function hexameterCex(rows, collection, allRows = rows) {
+  if (!isScanCollectionUrn(collection)) throw new Error(`"${collection}" is not a collection-level CITE2 URN`);
+  const ids = citeIdentifiers(allRows);
+  const value = (/** @type {HexameterRow} */ r, /** @type {string} */ c) =>
+    (c === 'urn' ? collection + ids.get(r) : c === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[c] ?? '')).replace(/[|\t\r\n]+/g, ' ');
+  const cols = ['urn', ...HEXAMETER_COLUMNS];
+  return cols.join('|') + '\n' + rows.map(r => cols.map(c => value(r, c)).join('|')).join('\n') + (rows.length ? '\n' : '');
+}
+
+/**
+ * The rows for a passage reference: a book (`1`), a line (`1.1`) or a range (`1.1-1.10`, `1.1-10`, `1-3`).  An empty
+ * reference gives all the rows.  References are arbitrary strings: nothing is assumed about which comes first except
+ * the order of the text itself.  A range is the stretch of the text between its two ends, whichever of them the
+ * manuscript has first (a manuscript can have 1.2 before 1.1), and it includes every row in that stretch.
+ * A single book is the rows whose reference begins with that book and a dot, wherever they are.
+ * @param {HexameterRow[]} rows  In the order of the text.
+ * @param {string} input
+ * @returns {{rows: HexameterRow[]} | {error: string}}
+ */
+function filterScanRows(rows, input) {
+  if (!input.trim()) return { rows };
+  /** @type {string[]} */ const refs = [];
+  /** @type {Map<string, number>} */ const pos = new Map();
+  for (const r of rows) if (!pos.has(r.ref)) { pos.set(r.ref, refs.length); refs.push(r.ref); }
+  const [a, b] = splitReference(input);
+  if (!a) return { error: 'Enter a passage reference, for example 1.1-1.10.' };
+  const isBook = (/** @type {string} */ x) => /^\d+$/.test(x);
+  const between = (/** @type {number[]} */ ends) => {
+    const lo = Math.min(...ends), hi = Math.max(...ends);
+    return { rows: rows.filter(r => { const p = /** @type {number} */ (pos.get(r.ref)); return p >= lo && p <= hi; }) };
+  };
+  const text = { refs, pos };
+  if (isBook(a)) {
+    const first = bookBounds(text, a);
+    if (!first) return { error: `Book ${a} is not in this text.` };
+    if (b === undefined) return { rows: rows.filter(r => r.ref.startsWith(a + '.')) };
+    if (!isBook(b)) return { error: `A range of books needs a book number at both ends ("${a}-${b}").` };
+    const last = bookBounds(text, b);
+    if (!last) return { error: `Book ${b} is not in this text.` };
+    return between([first.first, first.last, last.first, last.last]);
+  }
+  const start = pos.get(a);
+  if (start === undefined) return { error: `Passage ${a} is not in this text.` };
+  if (b === undefined) return between([start]);
+  const cands = endCandidates(a, b);
+  const end = cands.map(c => pos.get(c)).find(p => p !== undefined);
+  if (end === undefined) return { error: `Passage ${cands[0]} is not in this text.` };
+  return between([start, end]);
+}
+
+/** Rows ordered by one column, as the table header sorts them. `dir` is 1 (ascending) or -1 (descending); any other value, or no
+ *  column, gives the rows in their original order (`order` maps a row to its position in the scan). Runs of digits inside values
+ *  compare as numbers (so `1.2` sorts before `1.10`) -- a convenience for reading a column, not passage order: a passage reference
+ *  is an arbitrary string, and only the order of the text (`order`) says which passage follows which; empty values come last whichever way the sort runs. The sort is stable. */
+const SORT_COLLATOR = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+function sortScanRows(rows, col, dir, order) {
+  const rank = r => (order && order.has(r) ? order.get(r) : 0);
+  const list = rows.slice();
+  if (!col || (dir !== 1 && dir !== -1)) return order ? list.sort((a, b) => rank(a) - rank(b)) : list;
+  const key = r => col === 'accepted' ? (r.accepted ? 'true' : 'false') : String(r[col] ?? '');
+  return list.sort((a, b) => {
+    const x = key(a), y = key(b);
+    if (x === '' && y !== '') return 1;
+    if (y === '' && x !== '') return -1;
+    return (SORT_COLLATOR.compare(x, y) * dir) || (rank(a) - rank(b));
+  });
+}
+
+/** The marks of the display: long, short and anceps (the last syllable of a line, and a few others). */
+const QUANTITY_MARKS = { '-': '\u2013', u: '\u23d1', x: '\u00d7' };
+
+/**
+ * One reading of the analyzer as syllables for display (see `scanLineDisplay`).
+ * @param {any} r  A reading from `Hexameter.analyse`.
+ * @returns {{syllables: {text: string, q: string, foot: boolean, wordEnd: boolean}[], feet: string[], caesuraAfter: number}}
+ */
+function readingDisplay(r) {
+  const mark = Hexameter.MARK;
+  let caesuraAfter = -1;
+  const syllables = r.syllables.map((/** @type {any} */ s, /** @type {number} */ i) => {
+    if (caesuraAfter < 0 && s.text.indexOf(mark) >= 0) caesuraAfter = i;
+    const t = s.text.split(mark).join('');
+    return { text: t.trim(), q: s.q, foot: !!s.foot, wordEnd: /\s$/.test(t) };
+  });
+  return { syllables, feet: r.layout.feet, caesuraAfter };
+}
+
+/**
+ * The scansion of one line of text, syllable by syllable, for display.  Marks `_ ^ +` are removed first, as in the grid.
+ * `readings` has one entry for each way of scanning the line into six feet; each has its `syllables`
+ * (`text`; `q`, the quantity: `-` long, `u` short, `x` anceps; `foot`, true for the first syllable of a foot after the
+ * first; `wordEnd`, true when a word ends with the syllable), the `feet` patterns and `caesuraAfter`, the index of
+ * the syllable that the main caesura follows (-1 if none).  `status` is as in the grid: `ok`, `multiple readings (2)`,
+ * `no scansion`, `blank` or `error: …`.
+ * @param {string} line
+ * @param {object} [opts]
+ * @returns {{text: string, status: string, readings: {syllables: {text: string, q: string, foot: boolean, wordEnd: boolean}[], feet: string[], caesuraAfter: number}[]}}
+ */
+function scanLineDisplay(line, opts = {}) {
+  const text = Hexameter.clean(cleanScanText(line));
+  if (!text) return { text, status: 'blank', readings: [] };
+  let a;
+  try { a = Hexameter.analyse(text, opts); } catch (e) { return { text, status: 'error: ' + (/** @type {Error} */ (e).message || e), readings: [] }; }
+  const good = a.readings.filter((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.syllables.length === 6);
+  if (!good.length) return { text, status: a.readings.length ? 'error: the feet do not come out to six' : a.status, readings: [] };
+  const readings = good.map(readingDisplay);
+  return { text, status: readings.length === 1 ? 'ok' : `multiple readings (${readings.length})`, readings };
+}
+
+</script>
+<script>
+
+
+// The scansions of Iliad lines in a release, for scansion.html: the collections that follow the scansion data model, the records
+// of them that are accepted, and the syllables of a record for display (src/scan-view.js).  Needs src/hexameter.js.
+
+const SCANSION_MODEL = 'urn:cite2:hmt:datamodels.v1:scansion';
+
+/**
+ * The accepted records of every collection documented in `datamodels` as following the scansion data model, by passage: the key is
+ * the version-level CTS URN of the line with its reference (`urn:cts:greekLit:tlg0012.tlg001.msA:1.1`), made from the record's
+ * `texturn` (`urn:cts:greekLit:tlg0012.tlg001.msA.scanned:1.1`, whatever the exemplar name).  A line with several accepted
+ * records (readings) has them all, in release order.  A record is accepted if its `accepted` is `true` (any case).
+ * @param {import('./hmt-release.js').HmtRelease} release
+ * @returns {Map<string, Record<string, string>[]>}
+ */
+function scansionRecords(release) {
+  const wanted = new Set(release.dataModels().filter(m => m.model === SCANSION_MODEL).map(m => m.collection));
+  /** @type {Map<string, Record<string, string>[]>} */ const out = new Map();
+  if (!wanted.size) return out;
+  for (const block of release.citeData()) {
+    if (!block.collections.some(c => wanted.has(c))) continue;
+    const urnField = block.header.find(h => h.toLowerCase() === 'urn');
+    const textUrnField = block.header.find(h => h.toLowerCase() === 'texturn');
+    if (!urnField || !textUrnField) continue;
+    for (const row of block.rows) {
+      if (!wanted.has(collectionOfObject(row[urnField]) ?? '')) continue;
+      if (String(row.accepted ?? '').trim().toLowerCase() !== 'true') continue;
+      const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(row[textUrnField] ?? '');
+      const version = m && ctsVersionOf(m[1]);
+      if (!m || !version || !m[2]) continue;
+      const key = version + m[2];
+      const list = out.get(key);
+      if (list) list.push(row); else out.set(key, [row]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Does a record scan this text?  The text the scansion was made from is the text with the quantity marks left out and the
+ * white space collapsed (as hexametergrid-archive.html makes it).
+ * @param {Record<string, string>} record
+ * @param {string} rawText  The text of the line as the release has it.
+ */
+function recordScansText(record, rawText) {
+  return String(record.text ?? '').trim() === Hexameter.clean(cleanScanText(rawText));
+}
+
+/** The index of the syllable that a caesura code (`3.1`: after the first syllable of the third foot) follows, or -1.  @param {{foot: boolean}[]} syllables @param {string} code */
+function caesuraIndexOf(syllables, code) {
+  const m = /^(\d+)\.(\d+)$/.exec((code || '').trim());
+  if (!m) return -1;
+  let foot = 0, first = 0;
+  /** @type {number[]} */ const starts = [];
+  syllables.forEach((s, i) => { if (i === 0 || s.foot) { foot++; starts[foot] = i; } });
+  first = starts[Number(m[1])];
+  return first === undefined ? -1 : first + Number(m[2]) - 1;
+}
+
+/**
+ * The syllables of a record for display.  The record has the feet (`foot1`–`foot6`) and the syllables of each foot
+ * (`syll1`–`syll6`, space-separated, which cannot always tell where a syllable with a space in it begins).  So the text of the
+ * record is scanned again, and the reading of it that has the record's feet and syllables is used: `exact` is true, and each syllable has its own
+ * value.  If no reading agrees (the record was edited) the record is taken as it is: a foot whose syllables
+ * and feet match in number is shown syllable by syllable, any other foot as one block with its pattern above.  The caesura is
+ * always the record's own.
+ * @param {Record<string, string>} record
+ * `bucolicAfter` is the index of the last syllable of the fourth foot if the line has bucolic diaeresis (the record's `bucolic`, or
+ * worked out from its text and syllables if it has none), -1 if not.
+ * @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, bucolicAfter: number, exact: boolean}}
+ */
+function recordReading(record) {
+  const r = recordReadingBase(record);
+  let b = String(record.bucolic ?? '').trim().toLowerCase();
+  if (b !== 'true' && b !== 'false') b = bucolicOfFields(String(record.text ?? ''), [1, 2, 3, 4].map(i => String(record['syll' + i] ?? '')));
+  let bucolicAfter = -1;
+  if (b === 'true') { let n = 0; r.syllables.forEach((s, i) => { if (s.foot && ++n === 4) bucolicAfter = i - 1; }); }
+  return { ...r, bucolicAfter };
+}
+
+/** @param {Record<string, string>} record  @returns {{syllables: import('./scan-view.js').ViewSyllable[], caesuraAfter: number, exact: boolean}} */
+function recordReadingBase(record) {
+  const feet = [1, 2, 3, 4, 5, 6].map(i => String(record['foot' + i] ?? '').trim());
+  const sylls = [1, 2, 3, 4, 5, 6].map(i => String(record['syll' + i] ?? '').trim());
+  let found = null;
+  try {
+    const a = Hexameter.analyse(Hexameter.clean(cleanScanText(String(record.text ?? ''))));
+    found = a.readings.find((/** @type {any} */ r) => r.layout.feet.length === 6 && r.layout.feet.join('|') === feet.join('|') && r.layout.syllables.join('|') === sylls.join('|'));
+  } catch { /* no reading */ }
+  if (found) {
+    const d = readingDisplay(found);
+    return { syllables: d.syllables, caesuraAfter: caesuraIndexOf(d.syllables, record.caesura), exact: true };
+  }
+  /** @type {import('./scan-view.js').ViewSyllable[]} */ const syllables = [];
+  let aligned = true;
+  feet.forEach((pattern, f) => {
+    const tokens = sylls[f].split(/\s+/).filter(Boolean);
+    if (tokens.length === pattern.length) {
+      tokens.forEach((t, i) => syllables.push({ text: t, q: pattern[i] === 'u' ? 'u' : pattern[i] === 'x' ? 'x' : '-', foot: f > 0 && i === 0, wordEnd: false }));
+    } else {
+      aligned = false;
+      syllables.push({ text: tokens.join(' '), q: '-', qText: [...pattern].map(ch => QUANTITY_MARKS[ch === 'u' ? 'u' : ch === 'x' ? 'x' : '-']).join(''), foot: f > 0, wordEnd: false });
+    }
+  });
+  return { syllables, caesuraAfter: aligned ? caesuraIndexOf(syllables, record.caesura) : -1, exact: false };
+}
+
+</script>
+<script>
 // @ts-check
 /**
- * Logic for the lemmatized search app: reading the (very large) lemmatization data set
- * `token|passage|type|lemma|pos` as a stream into a compact index by lemma, reading the
- * metadata of lemmatization releases, relating a token URN to the passage it belongs to,
- * finding a token in the text of its passage, and the location hash.
+ * Tokenizing the texts of a release, so that later work (lemmatization, meter, indexing to named entities) can refer to
+ * tokens with reliable, canonical identifiers rather than to strings of text.  Pure functions; no DOM access.
+ *
+ * A passage is divided into tokens of two types:
+ *
+ * - `lexical`: a run of lexical characters.  These are letters, combining marks and digits (Unicode categories L, M, N), and
+ *   the five characters in `LEXICAL_EXTRA` that HMT editions use inside or at the end of words and that are *not*
+ *   punctuation: plus sign (floating diaeresis), underscore (macron), circumflex (breve), U+2E0C (omission bracket) and
+ *   apostrophe U+0027 (Greek elision, so `δ'` is one token).
+ * - `punctuation`: any other character that is not white space.  Each such character is a token of its own.
+ *
+ * The backtick (`) is neither: the scholia use it to mark a quoted letter or word (`` τοῦ `ἔξω` ἐπιρρήματος ``), so it is *omitted*.  Like white
+ * space it separates tokens, but it is not a token, has no identifier and is not counted: `ἔξω` is a lexical token with no backtick
+ * before or after it.  (`OMITTED_CHARS`.)
+ *
+ * White space separates tokens and is not part of any.  A token never spans white space or a punctuation character.
+ *
+ * Identifiers are made within a citable passage.  The lexical tokens are `t1`, `t2`, ... (1-origin).  A punctuation token is
+ * identified by the identifier of the lexical token before it with letters added: if `t3` is followed by a comma, the comma
+ * is `t3a`; if the comma is followed by a second punctuation character, that is `t3b`; after `z` come `aa`, `ab`, ...  A
+ * passage that begins with punctuation has no lexical token before it: those tokens are `t0a`, `t0b`, ...
+ *
+ * An edition (a text with a diplomatic or normalized exemplar) is tokenized to a text of its own, whose version id is that of
+ * the edition with `-tokens` added (`diplomatic` gives `diplomatic-tokens`, `normalized` gives `normalized-tokens`), cited to
+ * the token: the first token of *Iliad* 1.1 in the Venetus A is
+ * `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic-tokens:1.1.t1`.  The passages of the edition are the passages of the
+ * tokens, so a scholion, which the release cites as `1.28.lemma` and `1.28.comment`, has tokens `1.28.lemma.t1` and
+ * `1.28.comment.t1`.  The type of a token is in its identifier: `t` and a number is lexical, anything longer punctuation.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** @typedef {import('./text-index.js').TextIndex} TextIndex */
+
+/**
+ * One token of a passage.
+ * @typedef {Object} Token
+ * @property {string} id    `t1`, `t2`, ... for lexical tokens; `t3a`, `t3b`, ... for punctuation after `t3`.
+ * @property {'lexical' | 'punctuation'} type
+ * @property {string} text
+ * @property {number} start  Offset of the token in the passage (in UTF-16 code units, as `String.prototype.slice` counts).
+ * @property {number} end    Offset just after the token, so `passage.slice(start, end)` is `text`.
+ */
+
+/** Characters that count as lexical in HMT texts although they are not letters: plus, underscore, circumflex, omission bracket, apostrophe (elision). */
+const LEXICAL_EXTRA = '+_^\u2E0C\u0027';
+
+/** Characters that are in no token: the backtick, which marks quoted text.  They separate tokens, as white space does. */
+const OMITTED_CHARS = '`';
+
+const LEXICAL_RE = /[\p{L}\p{M}\p{N}]/u;
+const SPACE_RE = /[\s\p{Z}]/u;
+
+/** Is this character part of a lexical token?  @param {string} ch  One character (a code point). */
+function isLexicalChar(ch) { return LEXICAL_EXTRA.includes(ch) || LEXICAL_RE.test(ch); }
+
+/** Is this character white space (a separator)?  @param {string} ch */
+function isSpaceChar(ch) { return SPACE_RE.test(ch); }
+
+/**
+ * Letters for the n-th punctuation token after a lexical token (1-origin): `a` ... `z`, `aa`, `ab`, ... `az`, `ba`, ...
+ * @param {number} n
+ */
+function alphaSuffix(n) {
+  let s = '';
+  for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(97 + ((k - 1) % 26)) + s;
+  return s;
+}
+
+/**
+ * The tokens of one passage, in order.
+ * @param {string} text
+ * @returns {Token[]}
+ */
+function tokenizePassage(text) {
+  /** @type {Token[]} */
+  const out = [];
+  let lexical = 0;      // lexical tokens so far
+  let after = 0;        // punctuation tokens since the last lexical token
+  let run = '';         // the lexical token being read
+  let at = 0;           // offset of the next character
+  let runStart = 0;
+  const endRun = () => {
+    if (!run) return;
+    lexical++; after = 0;
+    out.push({ id: `t${lexical}`, type: 'lexical', text: run, start: runStart, end: runStart + run.length });
+    run = '';
+  };
+  for (const ch of text) {            // by code point
+    const here = at;
+    at += ch.length;
+    if (isLexicalChar(ch)) { if (!run) runStart = here; run += ch; continue; }
+    endRun();
+    if (isSpaceChar(ch) || OMITTED_CHARS.includes(ch)) continue;
+    after++;
+    out.push({ id: `t${lexical}${alphaSuffix(after)}`, type: 'punctuation', text: ch, start: here, end: at });
+  }
+  endRun();
+  return out;
+}
+
+/**
+ * The URN of the token text for an edition: the exemplar `diplomatic` or `normalized` of the work-component URN gets `-tokens`
+ * added.  Anything else (a version with no exemplar, a text already tokenized) gives null.
+ * @param {string} workUrn  `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic:`
+ * @returns {string | null}  `urn:cts:greekLit:tlg0012.tlg001.msA.diplomatic-tokens:`
+ */
+function tokenTextUrn(workUrn) {
+  const m = /^(urn:cts:[^:]+:[^:]+\.(?:diplomatic|normalized))(:)$/.exec(workUrn);
+  return m ? m[1] + '-tokens' + m[2] : null;
+}
+
+/**
+ * A tokenized edition: a text cited to the token, in the shape of a `TextIndex` (`urn`, `refs`, `texts`, `pos`), with the
+ * type of each token and the passage it is in.
+ * @typedef {TextIndex & {types: ('lexical' | 'punctuation')[], passages: string[]}} TokenText
+ */
+
+/**
+ * Tokenize a whole edition.  A diplomatic text is tokenized as the release has it (`raw`), so that the reader's choice of
+ * whether to show `_`, `^` and `+` does not change the tokens.
+ * @param {TextIndex} edition  The text of an exemplar `diplomatic` or `normalized`.
+ * @returns {TokenText | null}  Null if the text is not an edition (see `tokenTextUrn`).
+ */
+function tokenizeEdition(edition) {
+  const urn = tokenTextUrn(edition.urn);
+  if (!urn) return null;
+  const source = edition.raw ?? edition.texts;
+  /** @type {TokenText} */
+  const out = { urn, refs: [], texts: [], pos: new Map(), types: [], passages: [] };
+  edition.refs.forEach((ref, i) => {
+    for (const t of tokenizePassage(source[i])) {
+      const tokenRef = `${ref}.${t.id}`;
+      if (!out.pos.has(tokenRef)) out.pos.set(tokenRef, out.refs.length);
+      out.refs.push(tokenRef);
+      out.texts.push(t.text);
+      out.types.push(t.type);
+      out.passages.push(ref);
+    }
+  });
+  return out;
+}
+
+/**
+ * The lines of a `#!ctsdata` block for a tokenized text: `<token URN>|<token>`.
+ * @param {TokenText} tokens
+ * @returns {string[]}
+ */
+function tokenCtsData(tokens) {
+  return tokens.refs.map((ref, i) => `${tokens.urn}${ref}|${tokens.texts[i]}`);
+}
+
+/**
+ * The tokenized editions of every edition in a text index, as `diplomatic-tokens` and `normalized-tokens` texts, in the order
+ * of the index.
+ * @param {Map<string, TextIndex>} textIndex  From `buildTextIndex`.
+ * @returns {Map<string, TokenText>}  Token text URN to text.
+ */
+function tokenizeAll(textIndex) {
+  /** @type {Map<string, TokenText>} */
+  const out = new Map();
+  for (const edition of textIndex.values()) {
+    const t = tokenizeEdition(edition);
+    if (t) out.set(t.urn, t);
+  }
+  return out;
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * The metrical position of every token of a scanned line of the *Iliad*.  A scansion (see `scansion-data.js`) divides a line into
+ * syllables and the syllables into six feet; the position of a syllable is its `foot.syllable` id: `1.1` is the first syllable of the
+ * first foot, `3.2` the second of the third.  A token (see `tokenize.js`) has the positions of the syllables that its characters
+ * are in.  A syllable can hold characters of two tokens (`δ' ἰφ`), and a token can lie in several syllables (`Πηληϊάδεω` is `3.2` to `5.1`).
  * Pure functions; no DOM access.
  *
  * Convention for inlining (see scripts/build.js): imports are single-line.
  */
 
 
-
-/** Where the lemmatization data and its metadata are published. */
-const LEMMATA_URL = 'https://shot.holycross.edu/hmt/lemmatization/lemmata-current.cex';
-const LEMMATA_RELEASES_URL = 'https://shot.holycross.edu/hmt/lemmatization/lemmata-releases.cex';
-
-// ---------------------------------------------------------------------------
-// Release metadata
-// ---------------------------------------------------------------------------
-
 /**
- * @typedef {Object} LemmataRelease
- * @property {string} release  e.g. `lemmata-current`.
- * @property {string} date
- * @property {string} archive  Identifier of the HMT archive release the lemmatization was built from.
- * @property {string} llm      The language model used.
+ * A syllable of a scanned line, with its position.
+ * @typedef {Object} Slot
+ * @property {number} foot   1 to 6.
+ * @property {number} syll   Position in the foot, from 1.
+ * @property {string} id     `foot.syll`.
+ * @property {string} q      `-` long, `u` short, `x` anceps.
  */
 
 /**
- * Rows of `lemmata-releases.cex` (`release|date|archive|llm`).  A header line, blank lines and
- * comments are skipped.
- * @param {string} text
- * @returns {LemmataRelease[]}
+ * The positions of the syllables of a reading, in order.  A syllable starts a foot if it is the first or if its `foot` is true.
+ * @param {{foot: boolean, q: string}[]} syllables
+ * @returns {Slot[]}
  */
-function parseReleasesCex(text) {
-  const out = [];
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line || line.startsWith('//') || line.startsWith('#!')) continue;
-    const f = line.split('|').map(s => s.trim());
-    if (f.length < 3 || (f[0] === 'release' && f[1] === 'date')) continue;
-    out.push({ release: f[0], date: f[1], archive: f[2], llm: f[3] ?? '' });
+function syllableSlots(syllables) {
+  let foot = 0, syll = 0;
+  return syllables.map((s, i) => {
+    if (i === 0 || s.foot) { foot++; syll = 0; }
+    syll++;
+    return { foot, syll, id: `${foot}.${syll}`, q: s.q };
+  });
+}
+
+/** The characters of a text that count in a comparison: decomposed, with no white space, no quantity marks and none of the characters that are in no token (the backtick).  @param {string} text */
+function significant(text) {
+  return [...text.normalize('NFD')].filter(c => !/\s/u.test(c) && !MARK_CHARS.includes(c) && !OMITTED_CHARS.includes(c));
+}
+
+/**
+ * Which syllables each token is in.  The characters of the tokens, taken together, must be those of the syllables (apart from white
+ * space and the quantity marks `_ ^ +`, which the scansion leaves out): that is what shows that the scansion is of this text.
+ * @param {{id: string, text: string}[]} tokens  From `tokenizePassage`.
+ * @param {{text: string}[]} syllables
+ * @returns {Map<string, number[]> | null}  Token id to the indexes of its syllables (ascending); null if the texts differ.
+ */
+function alignTokens(tokens, syllables) {
+  /** @type {number[]} */ const owner = [];
+  syllables.forEach((s, i) => { for (const _ of significant(s.text)) owner.push(i); });
+  /** @type {Map<string, number[]>} */ const out = new Map();
+  let at = 0;
+  for (const t of tokens) {
+    /** @type {number[]} */ const got = [];
+    for (const c of significant(t.text)) {
+      if (at >= owner.length) return null;
+      if (!got.includes(owner[at])) got.push(owner[at]);
+      at++;
+    }
+    out.set(t.id, got);
+  }
+  if (at !== owner.length) return null;
+  // the characters must agree, not only in number
+  const flat = tokens.flatMap(t => significant(t.text)).join('');
+  const sy = syllables.flatMap(s => significant(s.text)).join('');
+  return flat === sy ? out : null;
+}
+
+/**
+ * How the position of a token is written: one syllable `2.1`, syllables that follow one another `3.2–5.1`, otherwise the runs separated
+ * by commas.
+ * @param {Slot[]} slots  From `syllableSlots`.
+ * @param {number[]} indexes  Ascending.
+ */
+function slotLabel(slots, indexes) {
+  if (!indexes.length) return '';
+  /** @type {number[][]} */ const runs = [];
+  for (const i of indexes) {
+    const last = runs[runs.length - 1];
+    if (last && i === last[last.length - 1] + 1) last.push(i); else runs.push([i]);
+  }
+  return runs.map(r => r.length === 1 ? slots[r[0]].id : `${slots[r[0]].id}\u2013${slots[r[r.length - 1]].id}`).join(', ');
+}
+
+/**
+ * Where the feet of a line begin, in the text of its tokens: before the first character of the first syllable of each foot after the
+ * first.  A foot can begin at the start of a word (`θεὰ, | Πηληϊάδεω`: the position is the start of that token) or in the middle of
+ * one (`Πηλη|ϊάδεω`: an offset into the token).  Characters that the scansion leaves out (the quantity marks `_ ^ +`) are skipped,
+ * so a boundary never comes before one of them.  A boundary at the start of a syllable that holds the end of one word and the
+ * beginning of the next (`δ' ἰφ`) is before its first character (`πολλὰς | δ' ἰφθίμους`).
+ * @param {{id: string, text: string}[]} tokens  All the tokens of the line, punctuation included.
+ * @param {{text: string, foot: boolean}[]} syllables
+ * @returns {Map<string, number[]> | null}  Token id to the offsets in its text (UTF-16 code units, ascending) that a bar comes before; null if the tokens are not the text of the syllables.
+ */
+function footBreaks(tokens, syllables) {
+  if (!alignTokens(tokens, syllables)) return null;
+  /** @type {number[]} */ const firstChar = [];     // index of the first significant character of each syllable
+  let n = 0;
+  syllables.forEach((s, i) => { firstChar[i] = n; n += significant(s.text).length; });
+  /** @type {Map<string, number[]>} */ const out = new Map();
+  syllables.forEach((s, i) => {
+    if (i === 0 || !s.foot) return;
+    let start = 0;                                   // index of the first character of the token being looked at
+    for (const t of tokens) {
+      const len = significant(t.text).length;
+      if (firstChar[i] < start + len) {
+        const offset = offsetOfChar(t.text, firstChar[i] - start);
+        const list = out.get(t.id);
+        if (list) list.push(offset); else out.set(t.id, [offset]);
+        return;
+      }
+      start += len;
+    }
+  });
+  return out;
+}
+
+/** The offset in `text` of the character that is the k-th significant one (0-origin), or of the first one that contains it.  @param {string} text @param {number} k */
+function offsetOfChar(text, k) {
+  let counted = 0, at = 0;
+  for (const ch of text) {
+    const n = significant(ch).length;
+    if (n > 0 && counted + n > k) return at;
+    counted += n; at += ch.length;
+  }
+  return text.length;
+}
+
+/**
+ * The positions of the tokens of a line.
+ * @param {string} text  The text of the line, as the release has it (the quantity marks may be in it).
+ * @param {{syllables: {text: string, foot: boolean, q: string}[]}} reading  A reading of the line (`recordReading`).
+ * @returns {{tokens: import('./tokenize.js').Token[], slots: Slot[], positions: Map<string, {indexes: number[], label: string}>, breaks: Map<string, number[]>} | null}  Null if the reading is not of this text.  `breaks` is from `footBreaks`.
+ */
+function lineSlots(text, reading) {
+  const tokens = tokenizePassage(text);
+  const found = alignTokens(tokens, reading.syllables);
+  if (!found) return null;
+  const slots = syllableSlots(reading.syllables);
+  /** @type {Map<string, {indexes: number[], label: string}>} */ const positions = new Map();
+  for (const t of tokens) {
+    if (t.type !== 'lexical') continue;
+    const indexes = found.get(t.id) ?? [];
+    positions.set(t.id, { indexes, label: slotLabel(slots, indexes) });
+  }
+  return { tokens, slots, positions, breaks: /** @type {Map<string, number[]>} */ (footBreaks(tokens, reading.syllables)) };
+}
+
+</script>
+<script>
+// @ts-check
+/**
+ * Logic for `meterforstring.html`: a line of the *Iliad* shown as the template of a hexameter with the words that a string search
+ * found written in at their metrical positions.  The template is `¯ ⏔ | ¯ ⏔ | ¯ ⏔ | ¯ ⏔ | ¯ ⏔ | ¯ ×`: in each foot a long first syllable
+ * `¯` and a second slot `⏔` that is a long syllable or two short ones; the last foot has `¯ ×` (the last syllable is anceps).  Where
+ * a word lies in a foot, the foot is drawn as the line scans there: the word's text takes the slots of its syllables, and any other
+ * slot of the foot has the quantity of its syllable, `¯` long, `⏑` short, `×` anceps.  A foot that holds none of the words stays as
+ * in the template.  Pure functions; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** The quantities as the display writes them. */
+const METER_MARKS = { '-': '\u00af', u: '\u23d1', x: '\u00d7' };
+/** The second slot of a foot of the template: a long syllable or two short ones. */
+const FOOT_SLOT = '\u23d4';
+
+/** The template of the line: the feet as they are before any word is written in. */
+const TEMPLATE_FEET = ['\u00af \u23d4', '\u00af \u23d4', '\u00af \u23d4', '\u00af \u23d4', '\u00af \u23d4', '\u00af \u00d7'];
+
+/**
+ * @typedef {Object} MeterPiece
+ * @property {string} text   What is written.
+ * @property {boolean} word  True for the text of a word, false for a quantity or a slot of the template.
+ * @property {string} [token]  For a word, the ID of its token (a word that lies in several feet has a piece in each).
+ */
+
+/**
+ * The plain text of the feet: the feet are separated by ` | `, except where a word goes on from one foot into the next: there the bar
+ * is tight (`ἄ|ναξ`).
+ * @param {MeterPiece[][]} feet
+ */
+function feetText(feet) {
+  let out = '';
+  feet.forEach((pieces, f) => {
+    if (f) out += feetJoint(feet[f - 1], pieces);
+    out += pieces.map(x => x.text).join(' ');
+  });
+  return out;
+}
+
+/** What goes between two feet: ` | `, or a tight `|` where one word goes on from the one into the other. @param {MeterPiece[]} before @param {MeterPiece[]} after */
+function feetJoint(before, after) {
+  const a = before[before.length - 1], b = after[0];
+  return a && b && a.word && b.word && a.token === b.token ? '|' : ' | ';
+}
+
+/**
+ * The template of a line with some of its words written in.
+ * @param {string} text  The text of the line, as the release has it (the texts of the normalized edition have no quantity marks).
+ * @param {{syllables: {text: string, foot: boolean, q: string}[]}} reading  A reading of the line (`recordReading`).
+ * @param {{start: number, end: number}[]} matches  Stretches of `text`; every lexical token that one of them touches is written in.
+ * @returns {{feet: MeterPiece[][], text: string, words: string[], label: string} | null}  The six feet, each a list of pieces, and the plain text of the display (feet
+ *   separated by ` | `); the words written in, in order; `label` the metrical range of the words (`4.2–6.2`, from `slotLabel`; "" if there is none).  Null if the reading is not of this text, or is not of six feet.
+ */
+function meterForMatches(text, reading, matches) {
+  const l = lineSlots(text, reading);
+  if (!l) return null;
+  const footsOf = l.slots.map(s => s.foot);
+  if (Math.max(0, ...footsOf) !== 6) return null;
+  const picked = l.tokens.filter(t => t.type === 'lexical' && matches.some(m => t.start < m.end && t.end > m.start));
+  /** What goes at a slot: the word text for the first slot of a word in a foot (a piece), '' for its other slots there. @type {Map<number, {text: string, token: string}>} */
+  const written = new Map();
+  /** @type {Set<number>} */ const covered = new Set();
+  for (const t of picked) {
+    const indexes = l.positions.get(t.id)?.indexes ?? [];
+    if (!indexes.length) continue;
+    // the text of the word, cut where a foot begins inside it
+    const cuts = (l.breaks.get(t.id) ?? []).filter(c => c > 0);
+    const chunks = [];
+    let from = 0;
+    for (const c of cuts) { chunks.push(t.text.slice(from, c)); from = c; }
+    chunks.push(t.text.slice(from));
+    let foot = -1, k = -1;
+    for (const i of indexes) {
+      covered.add(i);
+      if (l.slots[i].foot !== foot) {
+        foot = l.slots[i].foot;
+        k++;
+        written.set(i, { text: chunks[Math.min(k, chunks.length - 1)], token: t.id });     // the first slot of the word in this foot
+      } else written.set(i, { text: '', token: t.id });
+    }
+  }
+  /** @type {MeterPiece[][]} */ const feet = [];
+  for (let f = 1; f <= 6; f++) {
+    const idx = l.slots.map((s, i) => (s.foot === f ? i : -1)).filter(i => i >= 0);
+    if (!idx.some(i => covered.has(i))) { feet.push(TEMPLATE_FEET[f - 1].split(' ').map(text => ({ text, word: false }))); continue; }
+    /** @type {MeterPiece[]} */ const pieces = [];
+    for (const i of idx) {
+      if (!covered.has(i)) pieces.push({ text: /** @type {Record<string, string>} */ (METER_MARKS)[l.slots[i].q] ?? '?', word: false });
+      else if (written.get(i)?.text) pieces.push({ text: /** @type {any} */ (written.get(i)).text, word: true, token: /** @type {any} */ (written.get(i)).token });
+    }
+    feet.push(pieces);
+  }
+  return { feet, text: feetText(feet), words: picked.map(t => t.text), label: slotLabel(l.slots, [...covered].sort((x, y) => x - y)) };
+}
+
+/**
+ * The syllables (indexes into the reading's syllables) that the words touched by the matches lie in, for marking them in the scanned line.
+ * @param {string} text  As for `meterForMatches`.
+ * @param {{syllables: {text: string, foot: boolean, q: string}[]}} reading
+ * @param {{start: number, end: number}[]} matches
+ * @returns {Set<number> | null}  Null if the reading is not of this text.
+ */
+function matchedSyllables(text, reading, matches) {
+  const l = lineSlots(text, reading);
+  if (!l) return null;
+  /** @type {Set<number>} */ const out = new Set();
+  for (const t of l.tokens) {
+    if (t.type !== 'lexical' || !matches.some(m => t.start < m.end && t.end > m.start)) continue;
+    for (const i of l.positions.get(t.id)?.indexes ?? []) out.add(i);
   }
   return out;
 }
 
-/** The row for `lemmata-current`, or null. @param {LemmataRelease[]} rows */
-const currentLemmataRelease = rows => rows.find(r => r.release === 'lemmata-current') ?? null;
-
-/** The release identifier (`2024c`) in a string, or null. @param {string} s */
-function releaseIdOf(s) {
-  const m = /(?<![A-Za-z0-9])(\d{4}[a-z])(?![A-Za-z0-9])/i.exec(s ?? '');
-  return m ? m[1].toLowerCase() : null;
-}
-
+</script>
+<script>
+// @ts-check
 /**
- * Compare the archive release a lemmatization was built from with the release in use.
- * @param {string} archive  The `archive` value of the lemmatization release.
- * @param {{urn?: string, name?: string}} library  Library metadata of the HMT release.
- * @returns {{status: 'same' | 'different' | 'unknown', lemmata: string, release: string}}
+ * Logic for `stringformeter.html`: the inverse of `meterforstring.html`.  Given a metrical position (`3.2`) or a range of them
+ * (`3.2-5.2`), find the tokens of the scanned lines of the *Iliad* that lie there.  A single position is matched four ways: a
+ * token that `begins` with the syllable at that position, `ends` with it, `follows` it (begins with the next syllable of the line),
+ * or `precedes` it (ends with the syllable before it).  A range matches the tokens that begin at its first position and end at its
+ * last.  Pure functions; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
  */
-function compareArchives(archive, library) {
-  const have = releaseIdOf(archive);
-  const want = releaseIdOf(library.urn ?? '') ?? releaseIdOf(library.name ?? '');
-  if (have && want) return { status: have === want ? 'same' : 'different', lemmata: have, release: want };
-  const a = (archive ?? '').trim().toLowerCase();
-  const text = `${library.urn ?? ''} ${library.name ?? ''}`.toLowerCase();
-  return { status: a && text.includes(a) ? 'same' : 'unknown', lemmata: have ?? archive ?? '', release: want ?? library.name ?? '' };
-}
 
-// ---------------------------------------------------------------------------
-// The lemmatization data
-// ---------------------------------------------------------------------------
+/** The four ways to match a single position. */
+const SLOT_MODES = /** @type {const} */ (['begins', 'ends', 'follows', 'precedes']);
 
 /**
- * @typedef {Object} LemmaEntry  One lemma and all its tokens, as parallel arrays.
- * @property {string} lemma
- * @property {string} folded   Lemma without diacritics, case or punctuation.
- * @property {number[]} v      Index in `LemmaData.versions`.
- * @property {number[]} pr     Index in `LemmaData.refs` (passage reference, without the token part).
- * @property {number[]} tn     Token number within the passage (0 if the URN had none).
- * @property {string[]} t      The token as written.
- * @property {number[]} p      Index in `LemmaData.poses`.
+ * @typedef {Object} SlotQuery
+ * @property {string} from  The position, `foot.syllable`.
+ * @property {string | null} to  The last position of a range, null for a single position.
  */
 
 /**
- * @typedef {Object} LemmaData
- * @property {string[]} versions   Token-level version URNs (`urn:cts:ns:work.version.exemplar-tokens:`).
- * @property {Map<string, number>} versionIx
- * @property {string[]} refs       Distinct passage references.
- * @property {Map<string, number>} refIx
- * @property {string[]} poses      Distinct part-of-speech codes.
- * @property {Map<string, number>} posIx
- * @property {Map<string, LemmaEntry>} lemmas
- * @property {LemmaEntry[]} list   Entries, alphabetical (after `finishLemmaData`).
- * @property {number} lexical      Lexical tokens kept.
- * @property {number} punctuation  Punctuation tokens ignored.
- * @property {number} malformed    Lines that could not be read.
+ * Read a position or a range: `3.2`, `3.2-5.2` (a hyphen or an en dash, with or without spaces).  A foot is 1 to 6 and a syllable 1 to 4.
+ * @param {string} input
+ * @returns {{query: SlotQuery} | {error: string}}
  */
-
-/**
- * A copy of a string that does not keep the text it was cut from alive (V8 shares the text of long
- * substrings; over millions of lines that would hold the whole file in memory).
- * @param {string} s
- */
-const ownString = s => (s.length < 13 ? s : Array.from(s).join(''));
-
-/** @returns {LemmaData} */
-function createLemmaData() {
-  return {
-    versions: [], versionIx: new Map(), refs: [], refIx: new Map(), poses: [], posIx: new Map(),
-    lemmas: new Map(), list: [], lexical: 0, punctuation: 0, malformed: 0,
-  };
-}
-
-/** Index of a value in an interning table, adding it if new. */
-function intern(list, ix, value) {
-  let i = ix.get(value);
-  if (i === undefined) { value = ownString(value); i = list.length; list.push(value); ix.set(value, i); }
-  return i;
+function parseSlotQuery(input) {
+  const text = String(input ?? '').trim();
+  if (!text) return { error: 'Enter a position such as 3.2, or a range such as 3.2-5.2.' };
+  const m = /^(\d+)\.(\d+)(?:\s*[-\u2010-\u2015]\s*(\d+)\.(\d+))?$/.exec(text);
+  if (!m) return { error: `“${text}” is not a position (foot.syllable, such as 3.2) or a range (3.2-5.2).` };
+  const ok = (/** @type {string} */ f, /** @type {string} */ s) => Number(f) >= 1 && Number(f) <= 6 && Number(s) >= 1 && Number(s) <= 4;
+  if (!ok(m[1], m[2]) || (m[3] !== undefined && !ok(m[3], m[4]))) return { error: 'A foot is 1 to 6, and a syllable 1 to 4.' };
+  return { query: { from: `${Number(m[1])}.${Number(m[2])}`, to: m[3] === undefined ? null : `${Number(m[3])}.${Number(m[4])}` } };
 }
 
 /**
- * Add one line of the data set.  Header, comment and blank lines, punctuation tokens and
- * malformed lines are not kept (the last are counted).
- * @param {LemmaData} d
- * @param {string} line
- */
-function addLemmaLine(d, line) {
-  if (!line || line.startsWith('//') || line.startsWith('#!')) return;
-  const f = line.split('|');
-  if (f.length < 5) { d.malformed++; return; }
-  const type = f[2].trim();
-  if (type !== 'lexical') {
-    if (type === 'punctuation') d.punctuation++;
-    else if (!(f[0] === 'token' && f[1] === 'passage')) d.malformed++;   // the header names the columns
-    return;
-  }
-  const u = f[1].trim();
-  const i1 = u.indexOf(':', 8);
-  const i2 = i1 < 0 ? -1 : u.indexOf(':', i1 + 1);
-  const lemma = f[3];
-  if (i2 < 0 || !lemma) { d.malformed++; return; }
-  const ref = u.slice(i2 + 1);
-  const j = ref.lastIndexOf('.t');
-  const num = j >= 0 && /^\d+$/.test(ref.slice(j + 2)) ? Number(ref.slice(j + 2)) : 0;
-  let e = d.lemmas.get(lemma);
-  if (!e) {
-    const own = ownString(lemma);
-    e = { lemma: own, folded: fold(own), v: [], pr: [], tn: [], t: [], p: [] };
-    d.lemmas.set(own, e);
-  }
-  e.v.push(intern(d.versions, d.versionIx, u.slice(0, i2 + 1)));
-  e.pr.push(intern(d.refs, d.refIx, num ? ref.slice(0, j) : ref));
-  e.tn.push(num);
-  e.t.push(ownString(f[0]));
-  e.p.push(intern(d.poses, d.posIx, f[4].trim()));
-  d.lexical++;
-}
-
-/** Sort the entries once all lines are in. @param {LemmaData} d */
-function finishLemmaData(d) {
-  d.list = [...d.lemmas.values()].sort((a, b) => (a.folded < b.folded ? -1 : a.folded > b.folded ? 1 : a.lemma < b.lemma ? -1 : a.lemma > b.lemma ? 1 : 0));
-  return d;
-}
-
-/** Parse a whole text (for tests and small files). @param {string} text */
-function parseLemmata(text) {
-  const d = createLemmaData();
-  for (const line of text.split('\n')) addLemmaLine(d, line.endsWith('\r') ? line.slice(0, -1) : line);
-  return finishLemmaData(d);
-}
-
-/**
- * Give each line of a byte stream (a fetch body or `File.stream()`) to a function, as it is read, so the whole text is never in memory at once.
- * @param {ReadableStream<Uint8Array>} stream
- * @param {(line: string) => void} onLine
- * @param {(read: number) => void} [onChunk]  Told the number of bytes read so far, after each chunk.
- */
-async function forEachLine(stream, onLine, onChunk) {
-  const reader = stream.getReader();
-  const dec = new TextDecoder('utf-8');
-  let tail = '', read = 0, last = Date.now();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    read += value.length;
-    const lines = (tail + dec.decode(value, { stream: true })).split('\n');
-    tail = /** @type {string} */ (lines.pop());
-    for (const l of lines) onLine(l.endsWith('\r') ? l.slice(0, -1) : l);
-    if (onChunk) onChunk(read);
-    if (Date.now() - last > 50) { await new Promise(r => setTimeout(r, 0)); last = Date.now(); }   // let the page paint
-  }
-  tail += dec.decode();
-  if (tail) onLine(tail.endsWith('\r') ? tail.slice(0, -1) : tail);
-  if (onChunk) onChunk(read);
-}
-
-/**
- * Read the data set from a byte stream (a fetch body or `File.stream()`), line by line, so the whole
- * text is never in memory at once.
- * @param {ReadableStream<Uint8Array>} stream
- * @param {{onProgress?: (p: {read: number, rows: number}) => void}} [opt]
- * @returns {Promise<LemmaData>}
- */
-async function readLemmata(stream, opt = {}) {
-  const d = createLemmaData();
-  await forEachLine(stream, line => addLemmaLine(d, line), read => { if (opt.onProgress) opt.onProgress({ read, rows: d.lexical }); });
-  return finishLemmaData(d);
-}
-
-/** The header line of the lemmatization data. */
-const LEMMATA_HEADER = 'token|passage|type|lemma|pos';
-
-/**
- * The lemmata of the lemmatization data, folded (without case or diacritics): which lemmata the texts have.  Read from a byte stream
- * without keeping the tokens.
- * @param {ReadableStream<Uint8Array>} stream
- * @param {{onProgress?: (p: {read: number, rows: number}) => void}} [opt]
- * @returns {Promise<{folded: Set<string>, lexical: number}>}  `lexical` is the number of lexical tokens.
- */
-async function readLemmaSet(stream, opt = {}) {
-  /** @type {Set<string>} */ const folded = new Set();
-  /** @type {Set<string>} */ const seen = new Set();      // the lemmata as written, so that each is folded once
-  let lexical = 0;
-  await forEachLine(stream, line => {
-    if (!line || line.startsWith('//') || line.startsWith('#!')) return;
-    const f = line.split('|');
-    if (f.length < 5 || f[2].trim() !== 'lexical' || !f[3]) return;
-    lexical++;
-    if (!seen.has(f[3])) { seen.add(ownString(f[3])); folded.add(fold(f[3])); }
-  }, read => { if (opt.onProgress) opt.onProgress({ read, rows: lexical }); });
-  folded.delete('');
-  return { folded, lexical };
-}
-
-/**
- * Lemmata that contain the query, in the Blackwell order (the lemma that is the query, then lemmata that begin with it, then lemmata that
- * contain it; alphabetical within each).
- * @param {LemmaData} d
- * @param {string} query folded query
- * @returns {LemmaEntry[]}
- */
-function searchLemmata(d, query) {
-  if (query.length < MIN_QUERY) return [];
-  return d.list.filter(e => e.folded.includes(query)).sort(blackwellCompare(query, e => e.folded));
-}
-
-/**
- * @typedef {Object} Occurrence
- * @property {string} token
- * @property {string} pos
- * @property {string} lemma
- * @property {string} version     Version URN of the text (`urn:cts:ns:work.version:`), as in passage keys.
- * @property {string} tokenUrn    URN of the token.
- * @property {string} passageUrn  URN of the passage (version of the text without `-tokens`).
- * @property {string | null} key  Passage key (see propernames.js `passageKey`).
- * @property {number} n           Token number within the passage (or within its part, for a scholion); 0 if unknown.
- * @property {string} part        `lemma` or `comment` for a scholion, otherwise empty.
+ * @typedef {Object} LineToken
+ * @property {string} id
+ * @property {string} text
+ * @property {number} start  Offsets in the text of the line.
+ * @property {number} end
+ * @property {number} first  Index of the first syllable of the token, in the line.
+ * @property {number} last   Index of the last one.
+ * @property {string} label  The position of the token as the metrical-slot display writes it (`4.2–6.2`).
  */
 
-/** The `i`th token of a lemma. @param {LemmaData} d @param {LemmaEntry} e @param {number} i @returns {Occurrence} */
-function occurrenceOf(d, e, i) {
-  const tokenVersion = d.versions[e.v[i]];
-  const base = tokenVersion.replace(/-tokens(?=:$)/, '');
-  const pref = d.refs[e.pr[i]];
-  const key = passageKey(base + pref);
-  const n = e.tn[i];
-  return {
-    token: e.t[i], pos: d.poses[e.p[i]], lemma: e.lemma, n, key, part: (/\.(lemma|comment)$/.exec(pref) ?? [])[1] ?? '',
-    version: ctsVersionOf(base) ?? base,
-    tokenUrn: n ? `${tokenVersion}${pref}.t${n}` : `${tokenVersion}${pref}`,
-    passageUrn: base + pref,
-  };
-}
-
 /**
- * Indices of a lemma's tokens in the order to list them: by text (Iliad, then scholia, then others;
- * in `versionOrder` within each), then as in the data.
- * @param {LemmaData} d
- * @param {LemmaEntry} e
- * @param {string[]} versionOrder base version URNs in catalogue order
- * @returns {number[]}
+ * @typedef {Object} ScannedLine
+ * @property {string} text    The text of the line.
+ * @property {string[]} slots  The position ids of its syllables, in order (`1.1`, `1.2`, …).
+ * @property {string[]} quantities  The quantities of its syllables, in order: `-` long, `u` short, `x` anceps.
+ * @property {LineToken[]} tokens  Its lexical tokens that have positions.
  */
-function orderOccurrences(d, e, versionOrder) {
-  const rank = { iliad: 0, scholia: 1, other: 2 };
-  const vr = d.versions.map(v => {
-    const base = v.replace(/-tokens(?=:$)/, '');
-    return rank[sectionOf(base + '1')] * 10000 + (versionOrder.indexOf(ctsVersionOf(base) ?? base) + 1 || 9999);
-  });
-  return e.v.map((_, i) => i).sort((a, b) => vr[e.v[a]] - vr[e.v[b]] || a - b);
-}
 
 /**
- * The distinct forms of a lemma's tokens, most frequent first.  Accents, breathings and case are ignored (`groupForms`): each form is
- * named by its most frequent spelling.
- * @param {LemmaEntry} e
- * @returns {{form: string, count: number}[]}
- */
-function lemmaForms(e) {
-  return groupForms(e.t, t => t).map(g => ({ form: g.form, count: g.items.length }));
-}
-
-// ---------------------------------------------------------------------------
-// Finding a token in its passage
-// ---------------------------------------------------------------------------
-
-const TOKEN_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|[^\s`]/gu;      // a backtick (marking quoted text) is in no token; see tokenize.js
-const SPLIT_RE = /[\p{L}\p{M}\p{N}]+|[^\s`]/gu;      // the elision mark as a token of its own
-const LEGACY_RE = /[\p{L}\p{M}\p{N}]+['’ʼ᾽]?|\S/gu;   // as lemmatizations made before the backtick was left out count tokens
-
-/**
- * Tokens of a passage text: runs of letters (with a following elision mark) and single
- * punctuation marks, as `{text, start, end, lexical}`.  The lemmatization is not consistent about the
- * elision mark (`δ'` is one token, `μυρί` `'` two), so it can be taken as part of the word or on its own.
- * A backtick, which marks quoted text, is in no token.
+ * The tokens of a scanned line with their positions.
  * @param {string} text
- * @param {boolean} [splitElision]
- * @param {boolean} [legacy]  Count the backtick as a token, as lemmatizations made before it was left out do.
+ * @param {{syllables: {text: string, foot: boolean, q: string}[]}} reading
+ * @returns {ScannedLine | null}  Null if the reading is not of this text.
  */
-function tokenizeGreek(text, splitElision = false, legacy = false) {
-  return [...text.matchAll(legacy ? LEGACY_RE : splitElision ? SPLIT_RE : TOKEN_RE)].map(m => ({
-    text: m[0], start: /** @type {number} */ (m.index), end: /** @type {number} */ (m.index) + m[0].length,
-    lexical: /[\p{L}\p{N}]/u.test(m[0][0]),
-  }));
-}
-
-const sameToken = (a, b) => a.normalize('NFC') === b.normalize('NFC') || (fold(a) !== '' && fold(a) === fold(b));
-
-/**
- * Where a token is in the text of its passage (the parts of `passageText`: a scholion has `lemma`
- * and `comment`).  In the real data the token number counts punctuation, and a scholion's tokens are
- * numbered again from 1 in its lemma and in its comment; but the numbering is not always exact.  So
- * the number is tried in several ways (within the named part; over the whole passage; counting only
- * lexical tokens; with the elision mark as a token of its own) and accepted only where the text is
- * the token.  Failing that the token is looked for by its string: if the passage has it once, that is
- * it; if more than once, the one whose position is nearest to the number; if not at all, nothing.
- * @param {{part: string, text: string}[]} parts
- * @param {string} token
- * @param {number} n token number (0 if unknown)
- * @param {string} [partName] `lemma` or `comment` when the number counts within that part
- * @returns {{hits: {part: number, start: number, end: number}[], how: 'number' | 'lexical-number' | 'part-number' | 'string' | 'nearest' | 'none'}}
- */
-function locateToken(parts, token, n, partName = '') {
-  const tokens = (split, legacy = false) => { const all = []; parts.forEach((p, part) => { for (const t of tokenizeGreek(p.text, split, legacy)) all.push({ ...t, part }); }); return all; };
-  const all = tokens(false);
-  const hit = t => ({ part: t.part, start: t.start, end: t.end });
-  const lexical = list => list.filter(t => t.lexical);
-  if (n > 0) {
-    const pi = partName ? parts.findIndex(p => p.part === partName) : -1;
-    if (pi >= 0) {                                         // numbered within the part
-      for (const list of [all, tokens(true), tokens(false, true)]) {
-        const mine = list.filter(t => t.part === pi);
-        const t = [mine[n - 1], lexical(mine)[n - 1]].find(x => x && sameToken(x.text, token));
-        if (t) return { hits: [hit(t)], how: 'part-number' };
-      }
-    }
-    for (const list of [all, tokens(true), tokens(false, true)]) {   // over the passage: elision mark with the word, then on its own
-      const a = list[n - 1];
-      if (a && sameToken(a.text, token)) return { hits: [hit(a)], how: 'number' };
-    }
-    const b = lexical(all)[n - 1];
-    if (b && sameToken(b.text, token)) return { hits: [hit(b)], how: 'lexical-number' };
-    if (parts.length > 1) {                                // numbering that starts again in each part
-      const found = [];
-      parts.forEach((_, part) => {
-        const mine = all.filter(t => t.part === part);
-        const t = [mine[n - 1], lexical(mine)[n - 1]].find(x => x && sameToken(x.text, token));
-        if (t) found.push(hit(t));
-      });
-      if (found.length === 1) return { hits: found, how: 'part-number' };
-    }
+function scannedLine(text, reading) {
+  const l = lineSlots(text, reading);
+  if (!l) return null;
+  /** @type {LineToken[]} */ const tokens = [];
+  for (const t of l.tokens) {
+    if (t.type !== 'lexical') continue;
+    const p = l.positions.get(t.id);
+    if (!p || !p.indexes.length) continue;
+    tokens.push({ id: t.id, text: t.text, start: t.start, end: t.end, first: p.indexes[0], last: p.indexes[p.indexes.length - 1], label: p.label });
   }
-  const same = lexical(all).filter(t => sameToken(t.text, token));
-  if (same.length === 1 || n <= 0) return { hits: same.map(hit), how: same.length ? 'string' : 'none' };
-  if (!same.length) return { hits: [], how: 'none' };
-  const lex = lexical(all);
-  const dist = t => Math.min(Math.abs(all.indexOf(t) + 1 - n), Math.abs(lex.indexOf(t) + 1 - n));
-  const nearest = same.reduce((best, t) => (dist(t) < dist(best) ? t : best));
-  return { hits: [hit(nearest)], how: 'nearest' };
+  return { text, slots: l.slots.map(s => s.id), quantities: l.slots.map(s => s.q), tokens };
 }
-
-// ---------------------------------------------------------------------------
-// Location hash
-// ---------------------------------------------------------------------------
 
 /**
- * `#q=<string>[&l=<lemma>][&o=<token URN without urn:cts:>]`.
- * @param {{q: string, lemma?: string, token?: string}} w
+ * The tokens of a line that match a query.
+ * @param {ScannedLine} line
+ * @param {SlotQuery} query
+ * @param {'begins' | 'ends' | 'follows' | 'precedes'} [mode]  For a single position; a range ignores it.
+ * @returns {LineToken[]}
  */
-function formatLemmaHash(w) {
-  let h = `#q=${encodeURIComponent(w.q)}`;
-  if (w.lemma) h += `&l=${encodeURIComponent(w.lemma)}`;
-  if (w.token) h += `&o=${encodeURIComponent(w.token.replace(/^urn:cts:/, ''))}`;
-  return h;
+function tokensAt(line, query, mode = 'begins') {
+  const from = line.slots.indexOf(query.from);
+  if (from < 0) return [];
+  if (query.to !== null) {
+    const to = line.slots.indexOf(query.to);
+    if (to < 0) return [];
+    return line.tokens.filter(t => t.first === from && t.last === to);
+  }
+  switch (mode) {
+    case 'ends': return line.tokens.filter(t => t.last === from);
+    case 'follows': return line.tokens.filter(t => t.first === from + 1);
+    case 'precedes': return line.tokens.filter(t => t.last === from - 1);
+    default: return line.tokens.filter(t => t.first === from);
+  }
 }
 
-/** @param {string} hash @returns {{q: string, lemma: string, token: string} | null} */
-function parseLemmaHash(hash) {
-  const p = new URLSearchParams(hash.replace(/^#/, ''));
-  const q = p.get('q');
-  if (!q) return null;
-  const o = p.get('o');
-  return { q, lemma: p.get('l') ?? '', token: o ? `urn:cts:${o}` : '' };
+</script>
+<script>
+// @ts-check
+/**
+ * Logic for `metersearch.html`: find the tokens of the scanned lines of the *Iliad* whose syllables have a given sequence of quantities.
+ * A pattern is written with `-` for a long syllable and `u` for a short one (`-u` is a token of two syllables, long and short).  The
+ * quantities are those of the scansion of the line in that manuscript, not of the token taken out of context: a token that is
+ * scanned as five syllables in its line has five, whatever it would have alone.  An anceps syllable (the last of a line) counts as long.
+ * Pure functions; no DOM access.
+ *
+ * Convention for inlining (see scripts/build.js): imports are single-line.
+ */
+
+/** Most syllables a line of a hexameter has. */
+const MAX_SYLLABLES = 17;
+
+/**
+ * Read a pattern.  `-` (also the en dash, the em dash, the minus sign, `_` and the macron `¯`) is a long syllable; `u` or `U` (also
+ * `⏑` and the breve `˘`) is a short one.  White space is ignored.
+ * @param {string} input
+ * @returns {{pattern: string} | {error: string}}  The pattern in the canonical form, `-` and `u` only.
+ */
+function parsePattern(input) {
+  const text = String(input ?? '').replace(/\s+/g, '');
+  if (!text) return { error: 'Enter a pattern of long (-) and short (u) syllables, such as -u.' };
+  let out = '';
+  for (const c of text) {
+    if ('-\u2010\u2011\u2012\u2013\u2014\u2212_\u00af\u203e'.includes(c)) out += '-';
+    else if ('uU\u23d1\u02d8\u222a'.includes(c)) out += 'u';
+    else return { error: `“${c}” is not - (long) or u (short).` };
+  }
+  if (out.length > MAX_SYLLABLES) return { error: `A line has at most ${MAX_SYLLABLES} syllables.` };
+  return { pattern: out };
+}
+
+/**
+ * The quantities of the syllables of a token, in the canonical form (`-` for long and anceps, `u` for short; `?` for anything else).
+ * @param {{quantities: string[]}} line
+ * @param {{first: number, last: number}} token
+ */
+function tokenPattern(line, token) {
+  let out = '';
+  for (let i = token.first; i <= token.last; i++) {
+    const q = line.quantities[i];
+    out += q === 'u' ? 'u' : (q === '-' || q === 'x') ? '-' : '?';
+  }
+  return out;
+}
+
+/**
+ * The tokens of a line whose syllables have exactly the pattern.
+ * @template {{first: number, last: number}} T
+ * @param {{quantities: string[], tokens: T[]}} line
+ * @param {string} pattern  From `parsePattern`.
+ * @returns {T[]}
+ */
+function tokensWithPattern(line, pattern) {
+  return line.tokens.filter(t => t.last - t.first + 1 === pattern.length && tokenPattern(line, t) === pattern);
+}
+
+</script>
+<script>
+// A scanned line of Homeric verse for display: each syllable in a column with its metrical value above its text.  Used by
+// hexametergrid.html and scansion.html (with src/scan-view.css).  Needs QUANTITY_MARKS from src/hexameter.js.
+
+/**
+ * @typedef {{text: string, q: string, foot: boolean, wordEnd: boolean, qText?: string}} ViewSyllable
+ *   `q` is `-` (long), `u` (short) or `x` (anceps); `qText`, if there is one, is shown instead of the mark of `q`.
+ */
+
+/**
+ * @param {{syllables: ViewSyllable[], caesuraAfter: number, bucolicAfter?: number}} reading  `caesuraAfter` is the index of the syllable the main caesura follows (-1 for none); `bucolicAfter`, if there is one, is the index of the syllable that the bucolic diaeresis follows (the last syllable of the fourth foot; -1 or missing for none).
+ * @param {{showCaesura?: boolean}} [opts]  The caesura (and the bucolic diaeresis, if the reading has one) is marked only if `showCaesura` is true.
+ * @returns {HTMLElement}
+ */
+function renderScannedLine(reading, opts = {}) {
+  const box = document.createElement('span');
+  box.className = 'sc-line';
+  reading.syllables.forEach((s, i) => {
+    const c = document.createElement('span');
+    c.className = 'sc-syl' + (s.foot ? ' sc-foot' : '') + (s.wordEnd && i < reading.syllables.length - 1 ? ' sc-gap' : '');
+    const q = document.createElement('span');
+    q.className = 'sc-q'; q.textContent = s.qText ?? QUANTITY_MARKS[s.q] ?? '?';
+    const t = document.createElement('span');
+    t.className = 'sc-t'; t.lang = 'grc'; t.textContent = s.text;
+    c.append(q, t);
+    box.appendChild(c);
+    if (opts.showCaesura && i === reading.bucolicAfter && i !== reading.caesuraAfter) {
+      const m = document.createElement('span');
+      m.className = 'sc-buc'; m.textContent = '|'; m.title = 'bucolic diaeresis';
+      box.appendChild(m);
+    }
+    if (opts.showCaesura && i === reading.caesuraAfter) {
+      const m = document.createElement('span');
+      m.className = 'sc-caes'; m.textContent = '\u2016'; m.title = 'main caesura';
+      box.appendChild(m);
+    }
+  });
+  return box;
 }
 
 </script>
@@ -3700,39 +4679,41 @@ if (typeof document !== 'undefined') {
 
 </script>
 <script>
-// Browser UI for the lemmatized search app: search the lemmata of the lemmatization data set,
-// see the matching lemmata as a folding list (accordion) with their tokens, choose a token and
-// see the page of its passage with the token marked.  Uses the shared sources inlined ahead of
-// this file.
+// Browser UI for the meter-search app: enter a pattern of long (-) and short (u) syllables and see the words of the scanned lines of the
+// Iliad, in one manuscript, whose syllables are scanned so in their lines, grouped under the word, as in the string search.  Choose a line to see its page, scanned, with the
+// word marked.  Uses the shared sources inlined ahead of this file.
 //
-// Location hash: `#q=<string>[&l=<lemma>][&o=<token URN without urn:cts:>]`.
+// Location hash: `#q=<pattern>[&m=<version URN>][&sort=count][&p=<passage>][&tok=<word>]`.
 (function () {
   const $ = id => document.getElementById(id);
-  const LIMIT = 60;                // tokens listed at once under a lemma
-  const LEMMA_LIMIT = 200;         // lemmata listed at once
-  const EXPAND_LIMIT = 30;         // "Expand all" opens this many at most
+  const LIMIT = 60;                // passages listed at once, per word
   const DEBOUNCE = 250;
+  const EXPAND_LIMIT = 30;         // "Expand all" opens this many at most
 
   /** @type {any} */ let release = null;
-  /** @type {LemmaData | null} */ let lemmata = null;
-  /** @type {LemmataRelease[] | null} */ let meta = null;
   /** @type {Map<string, any>} */ let textIndex = new Map();
   /** @type {Map<string, string>} */ let versionLabels = new Map();
   /** @type {Map<string, string>} */ let pageLabels = new Map();
   /** @type {Map<string, string[]>} */ let surfacesOf = new Map();
   /** @type {any} */ let pageView = null;
-  let ready = false;
-  let query = '', typed = '';
-  /** @type {LemmaEntry[]} */ let found = [];
-  let shownLemmata = 0;
-  /** @type {{entry: LemmaEntry, occ: Occurrence, loc: any} | null} */ let sel = null;
+  /** The accepted scansion records by passage. @type {Map<string, Record<string, string>[]>} */ let scanIdx = new Map();
+  /** The versions of the Iliad (manuscripts) that have at least one accepted scansion. @type {Set<string>} */ let scannedVersions = new Set();
+  /** The scanned lines of a version, in text order, made when it is first searched. @type {Map<string, {pk: string, line: ScannedLine}[]>} */ const linesOf = new Map();
+  /** @type {{pattern: string} | null} */ let current = null;   // the search on show
+  /** The tokens that match, by word (folded) and passage; and by passage. @type {Map<string, Map<string, LineToken>>} */ let occ = new Map();
+  /** @type {Map<string, LineToken[]>} */ let hitsByKey = new Map();
+  let groups = [];                 // {token, form, keys}
+  let typed = '';
+  let selPassage = '';
+  let selGroup = '';               // folded token of the group the chosen passage was chosen under: the word marked on its page
   let ownHash = null;
   let timer = 0;
+  let serial = 0;                  // each search has one: a slower one that is overtaken is dropped
 
   const plural = (n, one, many) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
-  const mb = n => `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB`;
+  const textKind = () => 'normalized';      // the text that was scanned
+  const sortOrder = () => /** @type {HTMLSelectElement} */ ($('sort')).value;     // 'alpha' or 'count'
   const setStatus = msg => { $('status').textContent = msg; };
-  const versionOrder = () => [...versionLabels.keys()];
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -3741,456 +4722,354 @@ if (typeof document !== 'undefined') {
     return e;
   }
 
-  // --- progress ---------------------------------------------------------------------------------
+  // --- loading -------------------------------------------------------------------
 
-  /** @param {string} id row of the loading panel */
-  function progress(id, text, read, total) {
-    const row = $(id);
-    row.querySelector('.t').textContent = text;
-    const bar = row.querySelector('progress');
-    if (total && read <= total) { bar.max = total; bar.value = read; } else bar.removeAttribute('value');
-  }
-  function finished(id, text, failed = false) {
-    const row = $(id);
-    row.querySelector('.t').textContent = text;
-    row.classList.add(failed ? 'fail' : 'done');
-  }
-
-  /** Fetch a URL, reporting the bytes read.  @returns {Promise<Response>} */
-  async function get(url) {
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    return resp;
-  }
-  const lengthOf = resp => Number(resp.headers.get('content-length')) || 0;
-
-  /** Read a response as text, reporting progress. */
-  async function readText(resp, label, id) {
-    const total = lengthOf(resp);
-    const reader = /** @type {ReadableStream<Uint8Array>} */ (resp.body).getReader();
-    const dec = new TextDecoder('utf-8');
-    let text = '', read = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      read += value.length;
-      text += dec.decode(value, { stream: true });
-      progress(id, `${label}: ${mb(read)}${total ? ` of ${mb(total)}` : ''}`, read, total);
-    }
-    return text + dec.decode();
-  }
-
-  // --- loading -------------------------------------------------------------------------------------
-
-  /** Words for a failed fetch: a TypeError ("Load failed", "Failed to fetch") means the browser stopped the request, most often because the server does not allow other sites to read the file (CORS), or is unreachable. */
-  const why = e => (e instanceof TypeError
-    ? `${e.message || 'network error'}: the browser could not read the file. Either the server cannot be reached, or it does not allow pages from other sites to read it (CORS)`
-    : (e.message || String(e)));
-
-  const problems = [];
-  function problem(msg) {
-    problems.push(msg);
-    $('problem').textContent = problems.join(' ');
-    $('drop').hidden = false;
-  }
-
-  async function loadReleaseNet() {
-    progress('ld-release', 'HMT release: connecting…', 0, 0);
-    const given = await requestSharedRelease();   // a release dropped on the app that opened this one
-    if (given) {
-      try {
-        const rel = parseRelease(given.text);
-        setSharedRelease(given.name, given.text);
-        setRelease(rel);
-        return;
-      } catch (e) { /* not a release after all: use the default one */ }
-    }
-    try {
-      const resp = await get(DEFAULT_RELEASE_URL);
-      const text = await readText(resp, 'HMT release', 'ld-release');
-      progress('ld-release', 'HMT release: reading…', 0, 0);
-      await new Promise(r => setTimeout(r, 0));
-      setRelease(parseRelease(text));
-    } catch (e) {
-      finished('ld-release', 'HMT release: not loaded', true);
-      problem(`Could not load the HMT release (${why(e)}).`);
-    }
-  }
-
-  async function loadLemmataNet() {
-    progress('ld-lemmata', 'Lemmatization data: connecting…', 0, 0);
-    try {
-      const resp = await get(LEMMATA_URL);
-      const total = lengthOf(resp);
-      const d = await readLemmata(/** @type {ReadableStream<Uint8Array>} */ (resp.body), {
-        onProgress: p => progress('ld-lemmata', `Lemmatization data: ${mb(p.read)}${total ? ` of ${mb(total)}` : ''} · ${p.rows.toLocaleString('en')} tokens read`, p.read, total),
-      });
-      setLemmata(d);
-    } catch (e) {
-      finished('ld-lemmata', 'Lemmatization data: not loaded', true);
-      problem(`Could not load the lemmatization data (${why(e)}). Download ${LEMMATA_URL} and load the saved file here instead.`);
-    }
-  }
-
-  async function loadMetaNet() {
-    progress('ld-meta', 'Lemmatization metadata: connecting…', 0, 0);
-    try {
-      const resp = await get(LEMMATA_RELEASES_URL);
-      setMeta(parseReleasesCex(await readText(resp, 'Lemmatization metadata', 'ld-meta')));
-    } catch (e) {
-      finished('ld-meta', 'Lemmatization metadata: not loaded', true);
-      meta = [];
-      showVersionInfo();
-    }
-  }
-
-  /** What kind of file a dropped file is, from its first lines. @param {File} file */
-  async function sniff(file) {
-    const head = await file.slice(0, 4096).text();
-    if (/^#!(cexversion|citelibrary)/m.test(head)) return 'release';
-    if (/^release\|date\|archive\|llm/m.test(head) || /^lemmata-[^|\n]*\|/m.test(head)) return 'meta';
-    return 'lemmata';
-  }
-
-  async function loadFile(file) {
-    try {
-      const kind = await sniff(file);
-      if (kind === 'release') {
-        $('ld-release').classList.remove('fail', 'done');
-        $('loading').hidden = false;
-        progress('ld-release', `HMT release: reading ${file.name}…`, 0, 0);
-        await new Promise(r => setTimeout(r, 0));
-        setRelease(await readDroppedRelease(file));
-      } else if (kind === 'meta') {
-        setMeta(parseReleasesCex(await file.text()));
-      } else {
-        $('ld-lemmata').classList.remove('fail', 'done');
-        $('loading').hidden = false;
-        const d = await readLemmata(file.stream(), {
-          onProgress: p => progress('ld-lemmata', `Lemmatization data (${file.name}): ${mb(p.read)} of ${mb(file.size)} · ${p.rows.toLocaleString('en')} tokens read`, p.read, file.size),
-        });
-        setLemmata(d);
-      }
-    } catch (e) {
-      problem(`${file.name}: ${e.message || e}`);
-    }
-  }
-
-  function setRelease(rel) {
+  function start(rel) {
     release = rel;
-    finished('ld-release', 'HMT release: loaded');
-    showVersionInfo();
-    maybeReady();
-  }
-
-  function setLemmata(d) {
-    lemmata = d;
-    finished('ld-lemmata', `Lemmatization data: ${d.lexical.toLocaleString('en')} lexical tokens of ${plural(d.list.length, 'lemma', 'lemmata')}`);
-    showVersionInfo();
-    maybeReady();
-  }
-
-  function setMeta(rows) {
-    meta = rows;
-    finished('ld-meta', 'Lemmatization metadata: loaded');
-    showVersionInfo();
-  }
-
-  /** The line that compares the archive release behind the lemmatization with the release in use. */
-  function showVersionInfo() {
-    const box = $('versioninfo');
-    if (meta === null && !lemmata && !release) return;
-    const cur = meta ? currentLemmataRelease(meta) : null;
-    box.hidden = false;
-    box.classList.remove('warn');
-    if (meta === null) { box.textContent = 'Reading the lemmatization metadata…'; return; }
-    if (!cur) { box.textContent = 'No “lemmata-current” row in the lemmatization metadata, so its source release is unknown.'; box.classList.add('warn'); return; }
-    const built = `Lemmatization “${cur.release}”: ${cur.date}, built from HMT archive release ${cur.archive}${cur.llm ? `, using ${cur.llm}` : ''}.`;
-    if (!release) { box.textContent = `${built} (Release not loaded yet, so not compared.)`; return; }
-    const c = compareArchives(cur.archive, release.library);
-    if (c.status === 'same') box.textContent = `✓ ${built} This is the release loaded here (${c.release}).`;
-    else if (c.status === 'different') { box.textContent = `⚠ ${built} The release loaded here is ${c.release}, so some passages may differ from the lemmatized tokens.`; box.classList.add('warn'); }
-    else { box.textContent = `${built} The release loaded here is “${c.release}”; the two could not be compared.`; box.classList.add('warn'); }
-  }
-
-  /** Both the release and the lemmatization are in: build what the page view needs and enable the search. */
-  function maybeReady() {
-    if (ready || !release || !lemmata) return;
-    ready = true;
-    setStatus('Preparing…');
+    setStatus('Reading the texts…');
     setTimeout(() => {
-      textIndex = buildTextIndex(release);
-      versionLabels = new Map(release.ctsCatalog().map(c => [c.urn, `${c.workTitle} — ${c.versionLabel}`]));
-      const ip = indexPages(release);
+      textIndex = buildTextIndex(rel);
+      versionLabels = new Map(rel.ctsCatalog().map(c => [c.urn, `${c.workTitle} — ${c.versionLabel}`]));
+      const ip = indexPages(rel);
       surfacesOf = ip.surfacesOf;
-      for (const c of codices(release)) for (const p of c.pages) pageLabels.set(p.urn, `${c.label}, ${p.short}`);
-      pageView = createPageView({ release, textIndex, versionLabels, pageLabels, surfacesOf, passagesOn: ip.passagesOn });
-      const bases = new Set(lemmata.versions.map(v => ctsVersionOf(v.replace(/-tokens(?=:$)/, ''))));
-      const missing = [...bases].filter(v => v && !versionLabels.has(v));
-      const notes = [];
-      if (missing.length) notes.push(`The lemmatization covers texts that are not in this release: ${missing.join(', ')}.`);
-      if (lemmata.malformed) notes.push(`${plural(lemmata.malformed, 'line', 'lines')} of the lemmatization data could not be read.`);
-      if (notes.length) { $('versioninfo').hidden = false; $('versioninfo').classList.add('warn'); $('versioninfo').textContent += ' ' + notes.join(' '); }
-      setStatus(`${release.library.name} · ${plural(lemmata.list.length, 'lemma', 'lemmata')}, ${lemmata.lexical.toLocaleString('en')} tokens`);
-      $('loading').hidden = true;
-      if (!problems.length) $('drop').hidden = true;
-      for (const e of [$('q'), $('go')]) e.disabled = false;
+      pageLabels = new Map();
+      for (const c of codices(rel)) for (const p of c.pages) pageLabels.set(p.urn, `${c.label}, ${p.short}`);
+      pageView = createPageView({ release: rel, textIndex, versionLabels, pageLabels, surfacesOf, passagesOn: ip.passagesOn });
+      scanIdx = scansionRecords(rel);
+      scannedVersions = new Set([...scanIdx.keys()].map(k => versionOf(k)));
+      linesOf.clear();
+      // the menu of manuscripts: those with at least one scanned line of the Iliad, the Venetus A to start with
+      const menu = $('ms');
+      menu.textContent = '';
+      const vs = [...scannedVersions].sort((x, y) => (versionLabels.get(x) ?? x).localeCompare(versionLabels.get(y) ?? y));
+      for (const v of vs) menu.appendChild(new Option((versionLabels.get(v) ?? v).replace(/^.*? — /, ''), v));
+      const venetusA = vs.find(v => /Venetus A\b/.test(versionLabels.get(v) ?? '')) ?? vs[0];
+      if (venetusA) menu.value = venetusA;
+      setStatus(vs.length
+        ? `${rel.library.name}: ${plural(vs.length, 'manuscript', 'manuscripts')} with scanned lines of the Iliad`
+        : `${rel.library.name}: this release has no scansions of the Iliad, so there is nothing to search`);
+      menu.disabled = vs.length === 0;
+      for (const e of [$('q'), $('go')]) e.disabled = vs.length === 0;
+      $('drop').hidden = true;
       route();
-      if (!query) $('q').focus();
+      if (!current) $('q').focus();
     }, 0);
   }
 
-  // --- the list of lemmata ---------------------------------------------------------------------------
+  function showProblem(msg) {
+    setStatus('');
+    $('problem').textContent = msg;
+    $('drop').hidden = false;
+  }
 
+  async function loadFile(file) {
+    setStatus(`Reading ${file.name}…`);
+    try { start(await readDroppedRelease(file)); }
+    catch (e) { showProblem(`${file.name}: ${e.message || e}`); }
+  }
+
+  // --- the scanned lines of a manuscript -----------------------------------------------
+
+  /** The scanned lines of a version with the positions of their tokens: made in pieces, so that the page stays alive. */
+  function scannedLines(version) {
+    const done = linesOf.get(version);
+    if (done) return Promise.resolve(done);
+    const texts = textsOfVersion(textIndex, version);
+    const x = texts.find(t => t.kind === textKind()) ?? texts[0];
+    const t = x && textIndex.get(x.urn);
+    /** @type {{pk: string, line: ScannedLine}[]} */ const out = [];
+    if (!t) { linesOf.set(version, out); return Promise.resolve(out); }
+    const refs = hexameterRefs(t.refs);
+    return new Promise(resolve => {
+      let at = 0;
+      const step = () => {
+        const end = Math.min(refs.length, at + 400);
+        setStatus(`Reading the scansions of ${(versionLabels.get(version) ?? version).replace(/^.*? — /, '')}… ${Math.round(100 * at / refs.length)}%`);
+        for (; at < end; at++) {
+          const ref = refs[at];
+          const records = scanIdx.get(version + ref);
+          if (!records) continue;
+          const raw = (t.raw || t.texts)[t.pos.get(ref)];
+          for (const r of records) {
+            if (!recordScansText(r, raw)) continue;
+            const line = scannedLine(raw, recordReading(r));
+            if (line) { out.push({ pk: version + ref, line }); break; }
+          }
+        }
+        if (at < refs.length) setTimeout(step, 0);
+        else { linesOf.set(version, out); setStatus(`${release.library.name}: ${plural(vs(), 'manuscript', 'manuscripts')} with scanned lines of the Iliad`); resolve(out); }
+      };
+      step();
+    });
+  }
+  const vs = () => scannedVersions.size;
+
+  // --- the page ---------------------------------------------------------------------------
+
+  /** An Iliad line that has an accepted scansion of its text, drawn as scansion.html draws it, with the matching words' syllables marked. */
+  function fillScanned(box, pk) {
+    const m = /^(urn:cts:[^:]+:[^:]+:)(.*)$/.exec(pk);
+    const version = m && ctsVersionOf(m[1]);
+    if (!m || !version || sectionOf(pk) !== 'iliad') return false;
+    const texts = textsOfVersion(textIndex, version);
+    const x = texts.find(t => t.kind === textKind()) ?? texts[0];
+    const t = x && textIndex.get(x.urn);
+    const i = t ? t.pos.get(m[2]) : undefined;
+    if (!t || i === undefined) return false;
+    const raw = (t.raw || t.texts)[i];
+    const ok = (scanIdx.get(version + m[2]) || []).filter(r => recordScansText(r, raw));
+    // only the word the chosen row is for is marked, not every word of the line (or of the page) at that position
+    const tok = pk === selPassage ? occ.get(selGroup)?.get(pk) : null;
+    const matches = tok ? [{ start: tok.start, end: tok.end }] : [];
+    let done = false;
+    for (const r of ok) {
+      const reading = recordReading(r);
+      const line = renderScannedLine(reading, { showCaesura: $('show-caes').checked });
+      const hit = matchedSyllables(raw, reading, matches);
+      if (!hit) continue;
+      [...line.querySelectorAll('.sc-syl')].forEach((s, k) => { if (hit.has(k)) s.classList.add('hit'); });
+      const w = el('div');
+      w.appendChild(line);
+      box.appendChild(w);
+      done = true;
+    }
+    if (done) box.classList.add('scanned');
+    return done;
+  }
+
+  /** The text of a passage in a container; a scholion's lemma and comment in their own parts. */
+  function fillText(box, pk) {
+    box.lang = 'grc';
+    if (fillScanned(box, pk)) return;
+    const parts = passageText(textIndex, pk, textKind()).parts;
+    if (!parts.length) { box.appendChild(el('span', 'hint', '(text not available in this release)')); return; }
+    parts.forEach((p, i) => {
+      if (parts.length === 1 && !p.part) { box.append(p.text); return; }
+      if (i) box.appendChild(document.createTextNode(' '));
+      box.appendChild(el('span', p.part === 'lemma' ? 'lemma' : '', p.text));
+    });
+  }
+
+  const isHit = pk => pk === selPassage;
+
+  // --- searching ---------------------------------------------------------------------
+
+  const ABOUT = $('about').innerHTML;
   function setAbout(msg) { $('about').textContent = msg; }
-  const HINT = 'Search the lemmata of the lemmatized tokens. Type at least two letters; accents, breathings and capitals do not matter.';
 
-  /** Run the search in the form; `how`: 'push', 'replace' or 'none' (the hash is already right). */
-  function search(how) {
+  /** Run the search in the form; `how`: 'push' to add a history entry, 'replace' to replace it, 'none' for none (the hash is already right). */
+  async function search(how) {
     clearTimeout(timer);
+    const mine = ++serial;
     typed = $('q').value.trim();
-    query = parseQuery(typed);
-    sel = null;
-    $('page').replaceChildren(el('p', 'hint', 'Choose a token to see its page.'));
-    if (query.length < MIN_QUERY) {
-      query = ''; found = [];
-      $('passages').replaceChildren(el('p', 'hint', 'Enter a lemma, or part of one, to search for.'));
-      setAbout(typed ? 'Type at least two letters.' : HINT);
+    selPassage = '';
+    current = null; groups = []; occ = new Map(); hitsByKey = new Map(); selGroup = '';
+    const parsed = parsePattern(typed);
+    if (!typed || 'error' in parsed) {
+      $('passages').replaceChildren(el('p', 'hint', 'Enter a pattern to search for.'));
+      $('page').replaceChildren(el('p', 'hint', 'Choose a passage to see its page.'));
+      if (!typed) $('about').innerHTML = ABOUT; else setAbout(/** @type {any} */ (parsed).error);
       go(how);
       return;
     }
-    found = searchLemmata(/** @type {LemmaData} */ (lemmata), query);
-    const tokens = found.reduce((n, e) => n + e.t.length, 0);
-    setAbout(found.length
-      ? `${plural(found.length, 'lemma matches', 'lemmata match')} “${typed}”, with ${plural(tokens, 'token', 'tokens')}. Open a lemma to list its tokens.`
-      : `No lemma contains “${typed}”.`);
-    shownLemmata = 0;
+    const pattern = parsed.pattern;
+    const version = $('ms').value;
+    if (!version) return;
+    $('passages').replaceChildren(el('p', 'hint', 'Searching…'));
+    const lines = await scannedLines(version);
+    if (mine !== serial) return;
+    current = { pattern };
+    /** @type {Map<string, {keys: string[], forms: Map<string, number>}>} */ const byToken = new Map();
+    for (const { pk, line } of lines) {
+      for (const tok of tokensWithPattern(line, pattern)) {
+        const key = fold(tok.text);
+        let g = byToken.get(key);
+        if (!g) byToken.set(key, g = { keys: [], forms: new Map() });
+        g.keys.push(pk);
+        const f = tok.text.toLowerCase();
+        g.forms.set(f, (g.forms.get(f) ?? 0) + 1);
+        let o = occ.get(key);
+        if (!o) occ.set(key, o = new Map());
+        o.set(pk, tok);
+        const h = hitsByKey.get(pk);
+        if (h) h.push(tok); else hitsByKey.set(pk, [tok]);
+      }
+    }
+    groups = [...byToken].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([token, g]) => ({
+      token, keys: g.keys,
+      form: [...g.forms].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0][0],
+    }));
+    const what = `scanned ${pattern}`;
+    setAbout(hitsByKey.size
+      ? `${plural(hitsByKey.size, 'line', 'lines')} have a word ${what}, in ${plural(groups.length, 'different word form', 'different word forms')}.`
+      : `No word ${what} in the scanned lines of this manuscript.`);
     renderList();
+    $('page').replaceChildren(el('p', 'hint', hitsByKey.size ? 'Choose a passage to see its page.' : ''));
     go(how);
   }
 
+  /** Matching passages grouped under their words, as folding blocks (closed, but for the one with the chosen passage, or the only one). */
   function renderList() {
     const box = $('passages');
     box.textContent = '';
-    if (!found.length) { box.appendChild(el('p', 'hint', 'No matches. Try fewer letters.')); return; }
-    const tools = el('div', 'lemmatools');
-    const open = el('button', 'btn', found.length > EXPAND_LIMIT ? `Expand first ${EXPAND_LIMIT}` : 'Expand all');
+    if (!groups.length) { box.appendChild(el('p', 'hint', 'No matches.')); return; }
+    const order = sortOrder();
+    if (order === 'count') groups = [...groups].sort((x, y) => y.keys.length - x.keys.length || (x.token < y.token ? -1 : x.token > y.token ? 1 : 0));
+    else groups = [...groups].sort((x, y) => (x.token < y.token ? -1 : x.token > y.token ? 1 : 0));
+    const tools = el('div', 'toktools');
+    const open = el('button', 'btn', groups.length > EXPAND_LIMIT ? `Expand first ${EXPAND_LIMIT}` : 'Expand all');
     const shut = el('button', 'btn', 'Collapse all');
     open.type = shut.type = 'button';
-    open.addEventListener('click', () => { for (const d of [...box.querySelectorAll('details.lem')].slice(0, EXPAND_LIMIT)) d.open = true; });
-    shut.addEventListener('click', () => { for (const d of box.querySelectorAll('details.lem')) d.open = false; });
+    open.addEventListener('click', () => { for (const d of [...box.querySelectorAll('details.tok')].slice(0, EXPAND_LIMIT)) d.open = true; });
+    shut.addEventListener('click', () => { for (const d of box.querySelectorAll('details.tok')) d.open = false; });
     tools.append(open, shut);
     box.appendChild(tools);
-    const list = el('div', 'lemlist');
-    box.appendChild(list);
-    const more = el('button', 'btn more');
-    more.type = 'button';
-    more.addEventListener('click', () => addLemmata(list, more));
-    box.appendChild(more);
-    addLemmata(list, more);
-    if (found.length === 1) /** @type {HTMLDetailsElement} */ (list.querySelector('details.lem')).open = true;
+    for (const g of groups) {
+      const d = tokenBlock(g);
+      box.appendChild(d);
+      if (groups.length === 1 || (selPassage && g.keys.includes(selPassage))) { fillToken(d, g); d.open = true; }
+    }
   }
 
-  /** @param {number} [upTo] list lemmata up to this many in all */
-  function addLemmata(list, more, upTo) {
-    const end = Math.min(found.length, upTo ?? shownLemmata + LEMMA_LIMIT);
-    for (; shownLemmata < end; shownLemmata++) list.appendChild(lemmaBlock(found[shownLemmata]));
-    more.hidden = shownLemmata >= found.length;
-    more.textContent = `Show more lemmata (${found.length - shownLemmata} left)`;
-  }
-
-  /** A folding block for one lemma; its tokens are listed when it is first opened. */
-  function lemmaBlock(entry) {
-    const d = /** @type {HTMLDetailsElement} */ (el('details', 'lem'));
-    d.dataset.lemma = entry.lemma;
+  /** A folding block for one word; its passages are listed when it is first opened. */
+  function tokenBlock(g) {
+    const d = /** @type {HTMLDetailsElement} */ (el('details', 'tok'));
+    d.dataset.token = g.token;
     const sum = el('summary');
-    const lm = el('span', 'lm', entry.lemma);
+    const lm = el('span', 'lm', g.form);
     lm.lang = 'grc';
-    sum.append(lm, el('span', 'n', ` — ${plural(entry.t.length, 'token', 'tokens')}`));
+    sum.append(lm, el('span', 'n', ` (${g.keys.length.toLocaleString('en')})`));
     d.appendChild(sum);
-    d.addEventListener('toggle', () => { if (d.open && !d.dataset.built) fillLemma(d, entry); });
+    d.addEventListener('toggle', () => { if (d.open) fillToken(d, g); });
     return d;
   }
 
-  /** @param {HTMLDetailsElement} d @param {LemmaEntry} entry @param {string} [wantUrn] token URN that must be listed */
-  function fillLemma(d, entry, wantUrn) {
+  function fillToken(d, g) {
+    if (d.dataset.built) return;
     d.dataset.built = '1';
-    const forms = lemmaForms(entry);
-    const f = el('p', 'forms');
-    f.lang = 'grc';
-    f.textContent = `Forms: ${forms.slice(0, 8).map(x => `${x.form} ${x.count}`).join(' · ')}${forms.length > 8 ? ` · and ${forms.length - 8} more` : ''}`;
-    d.appendChild(f);
-    const order = orderOccurrences(/** @type {LemmaData} */ (lemmata), entry, versionOrder());
-    const rows = el('div', 'rows');
+    const rows = el('div');
     d.appendChild(rows);
     let shown = 0;
     const more = el('button', 'btn more');
     more.type = 'button';
     const step = upTo => {
-      const end = Math.min(order.length, upTo ?? shown + LIMIT);
-      for (; shown < end; shown++) rows.appendChild(rowFor(entry, order[shown]));
-      more.hidden = shown >= order.length;
-      more.textContent = `Show more (${order.length - shown} left)`;
+      const end = Math.min(g.keys.length, upTo ?? shown + LIMIT);
+      for (; shown < end; shown++) rows.appendChild(rowFor(g.keys[shown], g.token));
+      more.hidden = shown >= g.keys.length;
+      more.textContent = `Show more (${g.keys.length - shown} left)`;
     };
     more.addEventListener('click', () => step());
     d.appendChild(more);
-    let at = -1;
-    if (wantUrn) at = order.findIndex(i => occurrenceOf(/** @type {LemmaData} */ (lemmata), entry, i).tokenUrn === wantUrn);
+    const at = selPassage ? g.keys.indexOf(selPassage) : -1;     // the chosen passage must be listed, however far down
     step(at >= 0 ? Math.max(LIMIT, at + 1) : undefined);
   }
 
-  /** Passage text parts of an occurrence (normalized: the text that was lemmatized). */
-  const partsOf = occ => (occ.key ? passageText(textIndex, occ.key, 'normalized').parts : []);
-
-  function rowFor(entry, i) {
-    const occ = occurrenceOf(/** @type {LemmaData} */ (lemmata), entry, i);
+  /** A row: the position of the word in bold and the passage in parentheses, the page, and the line around the word. */
+  function rowFor(pk, token) {
+    const tok = /** @type {LineToken} */ (occ.get(token)?.get(pk));
     const b = pvRowEl();
-    b.dataset.lemma = entry.lemma;
-    b.dataset.token = occ.tokenUrn;
-    b.dataset.i = String(i);
-    if (sel && sel.occ.tokenUrn === occ.tokenUrn) b.classList.add('on');
-    const t = el('span', 'tok', occ.token);
-    t.lang = 'grc';
-    b.appendChild(t);
-    if (occ.key) { const r = pvRefEl('ref', occ.key, refOf(occ.key)); if (occ.n) r.append(` · token ${occ.n}`); b.appendChild(r); }
-    else b.appendChild(el('span', 'ref', occ.tokenUrn));
-    const pages = occ.key ? surfacesOf.get(occ.key) : null;
-    const where = occ.key
-      ? `${versionLabels.get(occ.version) ?? occ.version} · ${pages ? (pageLabels.get(pages[0]) ?? pages[0]) : 'no page in the DSE records'}`
-      : 'passage not recognised';
-    b.appendChild(el('span', 'pg', `${where}${occ.pos ? ` · ${occ.pos}` : ''}`));
-    const parts = partsOf(occ);
-    if (!parts.length) {
-      b.appendChild(el('span', 'pg', 'passage text not in this release'));
-    } else {
-      const loc = locateToken(parts, occ.token, occ.n, occ.part);
-      const h = loc.hits[0];
-      if (h) {
-        const text = parts[h.part].text;
-        const s = el('span', 'snip');
-        s.lang = 'grc';
-        s.appendChild(document.createTextNode(text.slice(Math.max(0, h.start - 36), h.start)));
-        s.appendChild(el('mark', 'hit', text.slice(h.start, h.end)));
-        s.appendChild(document.createTextNode(text.slice(h.end, h.end + 36)));
-        b.appendChild(s);
-      }
-    }
+    b.dataset.passage = pk;
+    b.dataset.token = token;
+    if (pk === selPassage) b.classList.add('on');
+    const ref = el('span', 'ref');
+    ref.append(el('strong', 'slots', tok.label), ' (', pvPassageLink(pk, refOf(pk)), ')');
+    b.appendChild(ref);
+    const pages = surfacesOf.get(pk);
+    b.appendChild(el('span', 'pg', `${versionLabels.get(versionOf(pk)) ?? versionOf(pk)} · ${pages ? (pageLabels.get(pages[0]) ?? pages[0]) : 'no page in the DSE records'}`));
+    const text = lineText(pk);
+    const from = Math.max(0, tok.start - 36), to = Math.min(text.length, tok.end + 36);
+    const s = el('span', 'snip');
+    s.lang = 'grc';
+    s.append((from > 0 ? '…' : '') + text.slice(from, tok.start));
+    s.appendChild(el('mark', 'hit', text.slice(tok.start, tok.end)));
+    s.append(text.slice(tok.end, to) + (to < text.length ? '…' : ''));
+    b.appendChild(s);
     return b;
   }
 
-  // --- the page of a token ---------------------------------------------------------------------------
-
-  function appendMarked(parent, text, ranges, title) {
-    let at = 0;
-    for (const r of [...ranges].sort((a, b) => a.start - b.start)) {
-      if (r.start > at) parent.appendChild(document.createTextNode(text.slice(at, r.start)));
-      const m = el('mark', 'hit', text.slice(r.start, r.end));
-      m.title = title;
-      parent.appendChild(m);
-      at = r.end;
-    }
-    if (at < text.length) parent.appendChild(document.createTextNode(text.slice(at)));
+  /** The text of a scanned line. @param {string} pk */
+  function lineText(pk) {
+    const hit = linesOf.get(versionOf(pk))?.find(x => x.pk === pk);
+    return hit ? hit.line.text : '';
   }
 
-  function fillText(box, pk) {
-    box.lang = 'grc';
-    const parts = passageText(textIndex, pk, 'normalized').parts;
-    if (!parts.length) { box.appendChild(el('span', 'hint', '(text not available in this release)')); return; }
-    const here = sel && pk === sel.occ.key ? sel : null;
-    parts.forEach((p, i) => {
-      const ranges = here ? here.loc.hits.filter(h => h.part === i) : [];
-      const title = here ? `${here.occ.lemma}${here.occ.pos ? ` · ${here.occ.pos}` : ''}` : '';
-      if (parts.length === 1 && !p.part) { appendMarked(box, p.text, ranges, title); return; }
-      if (i) box.appendChild(document.createTextNode(' '));
-      const holder = el('span', p.part === 'lemma' ? 'lemma' : '');
-      appendMarked(holder, p.text, ranges, title);
-      box.appendChild(holder);
-    });
+  /** @param {string} pk @param {string} [token] The word (folded) of the group the row is in; the first group with the passage if not given. */
+  function showPassage(pk, token) {
+    selPassage = pk;
+    selGroup = token ?? groups.find(g => g.keys.includes(pk))?.token ?? '';
+    for (const r of $('passages').querySelectorAll('.row')) r.classList.toggle('on', r.dataset.passage === pk);
+    pageView.show($('page'), pk, { textKind, fillText, isHit, hitLabel: `“${typed}”`, hitNoun: 'match' });
   }
 
-  function showToken(entry, i) {
-    const occ = occurrenceOf(/** @type {LemmaData} */ (lemmata), entry, i);
-    for (const r of $('passages').querySelectorAll('.row')) r.classList.toggle('on', r.dataset.token === occ.tokenUrn);
-    const page = $('page');
-    if (!occ.key) {
-      page.replaceChildren(el('p', 'warnnote', `The token URN ${occ.tokenUrn} does not name a passage this app can read.`));
-      sel = null;
-      return;
-    }
-    const loc = locateToken(partsOf(occ), occ.token, occ.n, occ.part);
-    sel = { entry, occ, loc };
-    pageView.show(page, occ.key, { textKind: () => 'normalized', fillText, isHit: pk => pk === occ.key, hitLabel: `“${occ.token}”`, hitNoun: 'token' });
-    if (!partsOf(occ).length) page.prepend(el('p', 'warnnote', `The passage ${occ.passageUrn} is not in the loaded release. Is it the release the lemmatization was made from?`));
-    else if (loc.how === 'none') page.prepend(el('p', 'warnnote', `The token “${occ.token}” was not found in the normalized text of this passage, so nothing is marked.`));
-    else if (loc.how === 'nearest') page.prepend(el('p', 'warnnote', `“${occ.token}” occurs more than once in this passage and its token number (${occ.n}) does not fit the text exactly, so the nearest one is marked.`));
-    else if (loc.how === 'string' && loc.hits.length > 1) page.prepend(el('p', 'warnnote', `Every “${occ.token}” in the passage is marked.`));
-  }
-
-  // --- navigation (location hash) -----------------------------------------------------------------------
+  // --- navigation (location hash) --------------------------------------------------------
 
   function go(how) {
     if (how === 'none') return;
-    const hash = query ? formatLemmaHash({ q: typed, lemma: sel?.occ.lemma ?? openLemma(), token: sel?.occ.tokenUrn }) : '';
+    let hash = '';
+    if (current) {
+      const p = new URLSearchParams({ q: typed, m: $('ms').value });
+      if (sortOrder() !== 'alpha') p.set('sort', sortOrder());
+      if (selPassage) { p.set('p', selPassage); if (selGroup) p.set('tok', selGroup); }
+      hash = `#${p.toString()}`;
+    }
     ownHash = hash || '#';
     if (how === 'replace') history.replaceState(null, '', hash || location.pathname + location.search);
     else if (hash) location.hash = hash;
     else history.pushState(null, '', location.pathname + location.search);
   }
 
-  /** The first open lemma, if exactly one is open. */
-  function openLemma() {
-    const open = [...$('passages').querySelectorAll('details.lem[open]')];
-    return open.length === 1 ? /** @type {HTMLElement} */ (open[0]).dataset.lemma ?? '' : '';
-  }
-
-  function route() {
-    const w = parseLemmaHash(location.hash);
-    if (!w) { if (query) { $('q').value = ''; search('none'); } return; }
-    $('q').value = w.q;
-    search('none');
-    if (!w.lemma) return;
-    const at = found.findIndex(e => e.lemma === w.lemma);
-    if (at < 0) return;
-    const list = /** @type {HTMLElement} */ ($('passages').querySelector('.lemlist'));
-    if (at >= shownLemmata) addLemmata(list, /** @type {HTMLElement} */ ($('passages').querySelector('.more')), at + 1);
-    const d = /** @type {HTMLDetailsElement} */ ([...list.children][at]);
-    if (!d.dataset.built) fillLemma(d, found[at], w.token);   // (before opening: opening would list the first tokens only)
-    d.open = true;
-    if (w.token) {
-      const row = [...d.querySelectorAll('.row')].find(r => /** @type {HTMLElement} */ (r).dataset.token === w.token);
-      if (row) { showToken(found[at], Number(/** @type {HTMLElement} */ (row).dataset.i)); row.scrollIntoView({ block: 'nearest' }); }
+  async function route() {
+    const p = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const q = p.get('q');
+    if (!q) { if (current) { $('q').value = ''; await search('none'); } return; }
+    $('q').value = q;
+    const m = p.get('m');
+    if (m && [...$('ms').options].some(o => o.value === m)) $('ms').value = m;
+    if (p.get('sort') === 'count') /** @type {HTMLSelectElement} */ ($('sort')).value = 'count';
+    await search('none');
+    const sel = p.get('p');
+    if (sel && hitsByKey.has(sel)) {
+      selPassage = sel;
+      renderList();
+      showPassage(sel, p.get('tok') ?? undefined);
     }
   }
 
-  // --- wiring --------------------------------------------------------------------------------------------
+  // --- wiring ------------------------------------------------------------------------------
 
-  $('controls').addEventListener('submit', e => { e.preventDefault(); if (ready) search('push'); });
-  $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => ready && search('replace'), DEBOUNCE); });
+  $('sort').addEventListener('change', () => {   // the same results in the other order
+    if (!current) return;
+    renderList();
+    go('replace');
+  });
+  $('ms').addEventListener('change', () => { if (release) search('push'); });
+  $('controls').addEventListener('submit', e => { e.preventDefault(); search('push'); });
+  $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => search('replace'), DEBOUNCE); });
+  $('show-caes').addEventListener('change', () => { if (selPassage) showPassage(selPassage, selGroup); });
   $('passages').addEventListener('click', e => {
-    const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.row'));
-    if (!row || /** @type {HTMLElement} */ (e.target).closest('a.plink')) return;   // a passage link is the link's own click
-    const entry = found.find(x => x.lemma === row.dataset.lemma);
-    if (!entry) return;
-    showToken(entry, Number(row.dataset.i));
+    const row = e.target.closest('.row');
+    if (!row || e.target.closest('a.plink')) return;   // a passage link is the link's own click
+    showPassage(row.dataset.passage, row.dataset.token);
     go('push');
   });
   window.addEventListener('hashchange', () => {
     const h = location.hash || '#';
     if (ownHash === h) { ownHash = null; return; }
     ownHash = null;
-    if (ready) route();
+    if (release) route();
   });
-  $('file').addEventListener('change', e => { for (const f of /** @type {HTMLInputElement} */ (e.target).files ?? []) loadFile(f); });
+  $('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
   window.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
   window.addEventListener('dragleave', () => document.body.classList.remove('dragging'));
   window.addEventListener('drop', e => {
     e.preventDefault(); document.body.classList.remove('dragging');
-    for (const f of e.dataTransfer?.files ?? []) loadFile(f);
+    if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
   });
 
-  loadReleaseNet();
-  loadLemmataNet();
-  loadMetaNet();
+  (async function init() {
+    try { start(await loadRelease()); }
+    catch (e) { showProblem(`Could not load the HMT release (${e.message || e}). If you are offline, load a copy of the release from your computer.`); }
+  })();
 })();
 
 </script>
