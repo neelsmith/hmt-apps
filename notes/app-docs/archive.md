@@ -48,3 +48,6 @@ None to other apps. The header has links to the home page of the apps and to thi
 ## Citation URNs of `TEIDivDivLine` texts (the Anthology)
 
 The levels of a `TEIDivDivLine` text nest: the outer `div` carries the first part of the reference, the inner `div` the second, the `l` the third (line 1 of `div` 387 in `div` 9 is `9.387.1`). The passage of the citation URN selects part of the text in the same way: `…msA:9` reads every poem of book 9, `…msA:9.387` only poem 387 of book 9, and `…msA:` everything (`divDivLinePassages` in `src/mom.js`). One row per poem makes one edition block for each. A catalog line may carry such a passage (`…msA:9.387`): it is taken to name its version (`catalogHasText` in `src/mom.js`, and the catalog check in `src/text-catalog-check.js`), so there is no warning that the version is missing. Other apps key the catalog by version, though, so the usual form is a catalog line `…msA:` for the whole text.
+
+## Scholia not found (msAmeta)
+A `TEIThreeDivsGrouped` row selects `/TEI/text/group[@n=<passage of the URN>]/text[@n=<work id of the URN>]`. For `urn:cts:greekLit:tlg5026.msAmeta.hmt:1` that is group `1`, text `msAmeta`; `scholia/VenetusA-Scholia-meta.xml` has `<group n="4"><text n="msA">` (one scholion, `div n="subscription"`), so nothing matches. The warning now says what was looked for and what the file holds (`scholiaInventory`).

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parseXml, decodeEntities, localName, childrenNamed } from '../src/xml-lite.js';
 import {
   parseCitation, splitCtsUrn, catalogHasText, teiText, divLinePassages, divAbPassages, nameIndexRows, nameIndexBlock, teiTextWithNames, simpleAbPassages, divDivLinePassages, scholiaPassages, makeEditions, ctsDataBlock, cexNames,
-  scholiaCommentary, commentaryBlocks, hasSourceBackTick, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
+  scholiaInventory, scholiaCommentary, commentaryBlocks, hasSourceBackTick, assembleRelease, mergeRelationSets, namesInListing, webSource, folderSource, memorySource,
 } from '../src/mom.js';
 import { parseRelease } from '../src/hmt-release.js';
 import { codices } from '../src/codices.js';
@@ -473,4 +473,15 @@ test('catalogHasText: a catalog line names a version, or a poem of it', () => {
   assert.equal(catalogHasText(a, 'urn:cts:greekLit:tlg7000.tlg001.msA:9.387'), true);
   assert.equal(catalogHasText(a, 'urn:cts:greekLit:tlg7000.tlg001.msA:9'), true);
   assert.equal(catalogHasText(a, 'urn:cts:greekLit:tlg7000.tlg001.msB:9'), false);
+});
+
+test('scholia that are not found: the warning says what the file holds (a text n or a group n that does not match the URN)', () => {
+  const root = parseXml('<TEI><text><group n="4"><text n="msA"><div n="subscription" type="scholion"><div n="lemma"/><div n="ref"><p>x</p></div><div n="comment"><p>a comment</p></div></div></text></group></text></TEI>');
+  assert.equal(scholiaInventory(root), 'group n="4" with text n="msA"');
+  const row = { urn: 'urn:cts:greekLit:tlg5026.msAmeta.hmt:1', file: 'scholia/meta.xml', scheme: 'TEIThreeDivsGrouped' };
+  const r = makeEditions(row, root);
+  assert.deepEqual(r.editions.map(e => e.passages.length), [0, 0]);
+  assert.match(r.warnings[0], /no passages found in scholia\/meta\.xml \(looked for text n="msAmeta" in group n="1"; the file has group n="4" with text n="msA"\)/);
+  // the group and the text that the file has are found
+  assert.equal(makeEditions({ ...row, urn: 'urn:cts:greekLit:tlg5026.msA.hmt:4' }, root).editions[0].passages.length, 1);
 });

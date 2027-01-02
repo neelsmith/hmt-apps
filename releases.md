@@ -3,9 +3,13 @@
 ## Repository version tag
 
 
-Current version:  **0.37.0**
+Current version:  **0.37.1**
 
-**0.37.0**, 
+
+**0.37.0**, *?*:
+- fixes to archive.html
+
+**0.37.0**, *Jan. 1, 2027*:
 
 - replaces former apps `stringsearch.html` and `lemmatizedsearchc.html` with new app `textsearch.html`
 - replaces former apps `quires.html` and `quires-diagram.html` with new app `quireanalysis.html`

@@ -369,6 +369,22 @@ export function scholionDivs(root, work, book) {
   return out;
 }
 
+/**
+ * What a file of scholia holds, for a message about a text that was not found: `group n="4" with text n="msA"`.
+ * @param {import('./xml-lite.js').XmlElement} root
+ * @returns {string}
+ */
+export function scholiaInventory(root) {
+  /** @type {string[]} */ const out = [];
+  for (const top of childrenNamed(root, 'text')) {
+    for (const group of childrenNamed(top, 'group')) {
+      const works = childrenNamed(group, 'text').map(t => t.attrs.n).filter(Boolean);
+      out.push(`group n="${group.attrs.n ?? ''}" with ${works.length ? works.map(w => `text n="${w}"`).join(', ') : 'no text n'}`);
+    }
+  }
+  return out.length ? out.join('; ') : 'no group elements';
+}
+
 /** The relation set that indexes scholia to *Iliad* passages, and the data model it follows. */
 export const MOM_COMMENTARY_URN = 'urn:cite2:hmt:commentary.v1:all';
 export const MOM_COMMENTARY_MODEL = 'urn:cite2:cite:datamodels.v1:commentarymodel';
@@ -535,7 +551,12 @@ export function makeEditions(row, root) {
     : row.scheme === 'TEIDivAb' ? divAbPassages(root, passage)
     : row.scheme === 'simpleAb' ? simpleAbPassages(root, passage)
     : scholiaPassages(root, work, passage);
-  if (!found.length) warnings.push(`${row.urn}: no passages found in ${row.file}`);
+  if (!found.length) {
+    const why = row.scheme === 'TEIThreeDivsGrouped'
+      ? ` (looked for text n="${work}" in ${passage ? `group n="${passage}"` : 'any group'}; the file has ${scholiaInventory(root)})`
+      : '';
+    warnings.push(`${row.urn}: no passages found in ${row.file}${why}`);
+  }
   /** @type {Edition[]} */
   const editions = [];
   for (const kind of /** @type {const} */ (['diplomatic', 'normalized'])) {
